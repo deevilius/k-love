@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { clipId, normalizeSpoken } from './clip'
+import { SPEECH_VOICES, clipDir, clipId, normalizeSpoken } from './clip'
 import { DRAMA_SENTENCES, LESSONS, LETTERS, compose, makeRound, spokenTexts } from './hangul'
 
 /** Reproduzierbarer Zufall (mulberry32) */
@@ -59,10 +59,10 @@ describe('Aufnahmen decken alles ab, was vorgelesen wird', () => {
     for (const s of DRAMA_SENTENCES) expect(spoken.has(s.ko)).toBe(true)
   })
 
-  it('index.json enthält für jeden Text eine Aufnahme (sobald erzeugt)', () => {
-    const dir = path.join(process.cwd(), 'public', 'audio', 'ko')
+  it.each(SPEECH_VOICES)('Stimme %s: index.json enthält für jeden Text eine Aufnahme', (voice) => {
+    const dir = path.join(process.cwd(), 'public', clipDir(voice))
     const index = path.join(dir, 'index.json')
-    if (!fs.existsSync(index)) return
+    expect(fs.existsSync(index), `${clipDir(voice)}/index.json fehlt – bitte \`npm run audio\` ausführen`).toBe(true)
     const ids = new Set<string>(JSON.parse(fs.readFileSync(index, 'utf8')))
     const missing = [...spoken].filter((t) => !ids.has(clipId(t)))
     expect(missing, 'Neue Texte ohne Aufnahme – bitte `npm run audio` ausführen').toEqual([])
