@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.9.0 – 2026-11-28
+
 Ein ruhigerer Start: neue Startseite, leiser Lofi-Song im Hintergrund und koreanisches Radio, wann immer du magst.
 
 ### ✨ Neu
