@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { compose, type OrderQuestion, type TilesQuestion } from '../../lib/hangul'
 import { speakKorean } from '../../lib/speech'
 import { cx } from '../../lib/util'
-import { PromptCard, Tile, useExerciseKeys, type ExerciseProps } from './shared'
+import { ListenButtons, PromptCard, Tile, useAutoListen, useExerciseKeys, type AnswerExtra, type ExerciseProps } from './shared'
 
 /**
  * Kacheln in die richtige Reihenfolge bringen – für Wörter (Silben antippen) und Sätze (Sätze bauen).
@@ -19,7 +19,7 @@ function Arrange({
   tiles: string[]
   answer: string[]
   answered: boolean
-  onAnswer: (ok: boolean) => void
+  onAnswer: (ok: boolean, results?: undefined, extra?: AnswerExtra) => void
   /** '' für Silben, ' ' für Wörter */
   joiner: string
   /** Zusätzliche Anzeige über der Zeile (z. B. der fertige Silbenblock) */
@@ -43,7 +43,7 @@ function Arrange({
     // Vergleich über den Text: gleiche Kacheln (z. B. 심심해) sind austauschbar
     const ok = built.join(joiner) === answer.join(joiner)
     setResult(ok)
-    onAnswer(ok)
+    onAnswer(ok, undefined, { given: built.join(joiner) })
   }
 
   useExerciseKeys(!answered, (e) => {
@@ -134,15 +134,26 @@ function tryCompose(parts: string[]): string | undefined {
 /** Silben antippen: Bedeutung (mit Emoji) sehen und das koreanische Wort zusammensetzen */
 export function TilesExercise({ q, header, answered, onAnswer }: ExerciseProps<TilesQuestion>) {
   const jamo = q.answer.length !== [...q.word.replace(/\s/g, '')].length
+  // Diktat: nur hören, die Bedeutung kommt erst nach der Antwort
+  useAutoListen(q.audio ? q.say : undefined, true)
   return (
     <>
       <PromptCard header={header} caption={q.caption}>
-        {q.emoji && (
-          <div className="text-6xl" aria-hidden>
-            {q.emoji}
-          </div>
+        {q.audio && q.say ? (
+          <>
+            <ListenButtons text={q.say} big className="py-2" />
+            {answered && <div className="animate-pop text-xl font-semibold">{q.prompt}</div>}
+          </>
+        ) : (
+          <>
+            {q.emoji && (
+              <div className="text-6xl" aria-hidden>
+                {q.emoji}
+              </div>
+            )}
+            <div className="text-3xl leading-snug font-bold">{q.prompt}</div>
+          </>
         )}
-        <div className="text-3xl leading-snug font-bold">{q.prompt}</div>
       </PromptCard>
       <Arrange
         tiles={q.tiles}

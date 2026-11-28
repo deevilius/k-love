@@ -33,7 +33,24 @@ import {
   streak,
   titleCards,
   todayPoints,
+  recordMistake,
+  openMistakes,
+  isOldMistake,
+  makeMistakesRound,
+  whyWrong,
+  answerText,
+  difficultyFor,
+  interleave,
+  splitItem,
+  skillLevels,
+  wordOfDay,
+  practicedCards,
+  makeBlitz,
+  DIALOGS,
+  CAFE_WORDS,
+  FAMILY_WORDS,
 } from './hangul'
+import { STORIES } from './koreanStories'
 
 /** Reproduzierbarer Zufall */
 function seeded(seed = 1) {
@@ -106,8 +123,10 @@ describe('Daten', () => {
 function expectValid(q: Question) {
   switch (q.type) {
     case 'choice':
-      expect(q.options).toHaveLength(4)
-      expect(new Set(q.options).size).toBe(4)
+      // Laut-Kontraste haben 2–3 Antworten, sonst 3–6 je nach Schwierigkeit
+      expect(q.options.length).toBeGreaterThanOrEqual(2)
+      expect(q.options.length).toBeLessThanOrEqual(6)
+      expect(new Set(q.options).size).toBe(q.options.length)
       expect(q.options).toContain(q.answer)
       break
     case 'tiles':
@@ -254,11 +273,15 @@ describe('makeRound', () => {
 })
 
 describe('Fortschritt', () => {
-  it('richtig steigt bis 5, falsch setzt zurück', () => {
+  it('richtig steigt bis 5, falsch senkt den Lernstand (statt alles auf 0)', () => {
     let p = emptyProgress()
     for (let i = 0; i < 7; i++) p = recordAnswer(p, 'ㄱ', true)
     expect(p.items['ㄱ']).toBe(5)
-    expect(recordAnswer(p, 'ㄱ', false).items['ㄱ']).toBe(0)
+    const after = recordAnswer(p, 'ㄱ', false).items['ㄱ']
+    expect(after).toBeLessThan(5)
+    expect(after).toBeGreaterThan(0)
+    // Ein neues Zeichen, gleich falsch, bleibt bei 0
+    expect(recordAnswer(emptyProgress(), 'ㄴ', false).items['ㄴ']).toBe(0)
   })
 
   it('schaltet Stufen ab 8 von 10 frei, behält das beste Ergebnis', () => {
@@ -315,5 +338,84 @@ describe('Fortschritt', () => {
     expect(streak(['2026-11-25'], '2026-11-27')).toBe(0)
     // über den Monatswechsel
     expect(streak(['2026-11-30', '2026-12-01'], '2026-12-01')).toBe(2)
+  })
+})
+
+describe('Lernkern: Fehlerheft, Schwierigkeit, Mischen', () => {
+  it('Fehler landen im Fehlerheft und verschwinden erst an einem späteren Tag', () => {
+    let p = recordMistake(emptyProgress(), 'm:사랑해', 'Danke', '2026-11-28')
+    p = recordAnswer(p, 'm:사랑해', false, '2026-11-28')
+    expect(openMistakes(p).map((m) => m.id)).toEqual(['m:사랑해'])
+    // Am selben Tag richtig (Wiederholung in der Runde) – bleibt drin
+    p = recordAnswer(p, 'm:사랑해', true, '2026-11-28')
+    expect(openMistakes(p)).toHaveLength(1)
+    expect(isOldMistake(p, 'm:사랑해', '2026-11-29')).toBe(true)
+    p = recordAnswer(p, 'm:사랑해', true, '2026-11-29')
+    expect(openMistakes(p)).toHaveLength(0)
+    expect(makeMistakesRound(recordMistake(p, 'ㄱ', 'k', '2026-11-29'), seeded(1)).map((q) => q.itemId)).toEqual(['ㄱ'])
+  })
+
+  it('erklärt, warum eine Antwort falsch war', () => {
+    const q = questionForItem('m:사랑해', () => 0.9)!
+    expect(whyWrong(q, 'Danke')).toContain('고마워')
+    const l = questionForItem('ㅓ', () => 0.9)!
+    expect(whyWrong(l, 'o')).toContain('ㅗ')
+    expect(whyWrong(l, answerText(l))).toBeUndefined()
+  })
+
+  it('Schwierigkeit folgt der Trefferquote (Ziel etwa 85 %)', () => {
+    expect(difficultyFor(emptyProgress())).toBe('normal')
+    expect(difficultyFor({ ...emptyProgress(), recent: [1, 1, 0.95] })).toBe('hard')
+    expect(difficultyFor({ ...emptyProgress(), recent: [0.5, 0.6] })).toBe('easy')
+    const hard = makeRound(lesson('vokale1'), { ...emptyProgress(), recent: [1, 1, 1] }, seeded(2))
+    for (const q of hard) if (q.type === 'choice') expect(q.options).toHaveLength(6)
+    const easy = makeRound(lesson('bedeutung'), { ...emptyProgress(), recent: [0.4, 0.5] }, seeded(2))
+    expect(easy.filter((q) => q.type === 'tiles')).toHaveLength(1)
+  })
+
+  it('verwechselbare Zeichen kommen als Ablenker dran', () => {
+    let hits = 0
+    for (let s = 1; s <= 20; s++) {
+      const q = questionForItem('ㅋ', seeded(s))!
+      if (q.type === 'choice' && q.options.some((o) => ['ㄱ', 'ㄲ', 'g / k', 'kk'].includes(o))) hits++
+    }
+    expect(hits).toBe(20)
+  })
+
+  it('Mischen: nie zwei gleiche Fragearten hintereinander, wenn es anders geht', () => {
+    const ids = ['m:a', 'm:b', 'm:c', 'ㄱ', 'ㄴ', 'o:x']
+    const out = interleave(ids, seeded(3))
+    expect([...out].sort()).toEqual([...ids].sort())
+    for (let i = 1; i < out.length; i++) expect(splitItem(out[i])[0] === splitItem(out[i - 1])[0] && splitItem(out[i])[0] === 'm').toBe(false)
+  })
+
+  it('Fähigkeiten, Wort des Tages, Spiele', () => {
+    let p = emptyProgress()
+    for (let i = 0; i < 4; i++) p = recordAnswer(p, 'ㄱ', true)
+    const read = skillLevels(p).find((s) => s.skill === 'read')!
+    expect(read.sure).toBe(1)
+    expect(read.value).toBeGreaterThan(0)
+    expect(wordOfDay('2026-11-28').ko).toBe(wordOfDay('2026-11-28').ko)
+    for (const c of 'ㅏㅓㅗㅜㅡㅣ') p = recordAnswer(p, c, true)
+    const cards = practicedCards(p)
+    expect(cards.length).toBeGreaterThanOrEqual(6)
+    const blitz = makeBlitz(cards, 40, seeded(4))
+    expect(blitz).toHaveLength(40)
+    expect(blitz.some((b) => !b.ok) && blitz.some((b) => b.ok)).toBe(true)
+    for (const b of blitz.filter((x) => !x.ok)) expect(cards.find((c) => c.ko === b.ko)!.de).not.toBe(b.de)
+  })
+
+  it('Geschichten: Wörter ergeben die Sätze, Fragen sind lösbar, Stufen gibt es', () => {
+    for (const s of STORIES) {
+      for (const line of s.lines) expect(line.tokens.map((t) => t.ko).join(' ')).toBe(line.ko)
+      for (const q of s.questions) expect(q.options).toContain(q.answer)
+      expect(LESSONS.some((l) => l.id === s.requires)).toBe(true)
+    }
+  })
+
+  it('Dialoge und neue Wortlisten sind eindeutig', () => {
+    expect(new Set(DIALOGS.map((d) => d.b.ko)).size).toBe(DIALOGS.length)
+    expect(new Set(DIALOGS.map((d) => d.a.ko)).size).toBe(DIALOGS.length)
+    for (const w of [...CAFE_WORDS, ...FAMILY_WORDS]) expect(w.ko).not.toMatch(/[?!.,]/)
   })
 })

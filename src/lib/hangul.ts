@@ -4,8 +4,27 @@
  */
 
 import { localDay } from './util'
-import { normalizeSpoken } from './clip'
-import { DRAMA_SENTENCES, DRAMA_WORDS, FEELING_WORDS, FOOD_WORDS, NUMBER_WORDS, POLITE_WORDS, emojiFor, type Sentence, type Word } from './koreanContent'
+import { normalizeSpoken, type SpeechVoice } from './clip'
+import { addDays, cardFromLevel, LEVEL_DAYS, levelFor, review, type Grade, type SrsCard } from './srs'
+import {
+  CAFE_WORDS,
+  CONTRASTS,
+  DIALOGS,
+  DRAMA_SENTENCES,
+  DRAMA_WORDS,
+  FAMILY_WORDS,
+  FEELING_WORDS,
+  FOOD_WORDS,
+  NUMBER_WORDS,
+  POLITE_WORDS,
+  emojiFor,
+  type Contrast,
+  type Dialog,
+  type Sentence,
+  type Word,
+} from './koreanContent'
+import { STORIES } from './koreanStories'
+import type { GameState } from './gamify'
 
 // ---------- Silbenblöcke zerlegen und zusammensetzen (Unicode-Arithmetik) ----------
 
@@ -110,7 +129,24 @@ export const letter = (ch: string) => LETTERS.find((l) => l.ch === ch)
 
 // ---------- Wörter und Titel ----------
 
-export { DRAMA_SENTENCES, DRAMA_WORDS, FEELING_WORDS, FOOD_WORDS, NUMBER_WORDS, POLITE_WORDS, emojiFor, type Sentence, type Word } from './koreanContent'
+export {
+  CAFE_WORDS,
+  CONTRASTS,
+  DIALOGS,
+  DRAMA_SENTENCES,
+  DRAMA_WORDS,
+  FAMILY_WORDS,
+  FEELING_WORDS,
+  FOOD_WORDS,
+  NUMBER_WORDS,
+  POLITE_WORDS,
+  emojiFor,
+  type Contrast,
+  type Dialog,
+  type Sentence,
+  type Word,
+} from './koreanContent'
+export { addDays } from './srs'
 
 export interface TitleCard {
   ko: string
@@ -169,6 +205,16 @@ export type Lesson =
   | { id: string; title: string; kind: 'spell'; words: Word[]; requires?: string }
   /** Sätze bauen: Wort-Kacheln in die richtige Reihenfolge bringen (distractors: zusätzliche falsche Kacheln) */
   | { id: string; title: string; kind: 'sentences'; sentences: Sentence[]; distractors: number; requires?: string }
+  /** Hören: ähnliche Laute unterscheiden (ㄱ/ㅋ/ㄲ …) */
+  | { id: string; title: string; kind: 'listen'; contrasts: Contrast[]; requires?: string }
+  /** Hören: Wort hören → Schrift oder Bedeutung wählen, dazu Diktat */
+  | { id: string; title: string; kind: 'listenWords'; words: Word[]; requires?: string }
+  /** Lückensätze: das fehlende Wort einsetzen */
+  | { id: string; title: string; kind: 'cloze'; sentences: Sentence[]; requires?: string }
+  /** Dialoge: die passende Antwort wählen */
+  | { id: string; title: string; kind: 'dialog'; dialogs: Dialog[]; requires?: string }
+  /** Nachsprechen (Shadowing): hören, aufnehmen, vergleichen */
+  | { id: string; title: string; kind: 'speak'; words: Word[]; sentences: Sentence[]; requires?: string }
 
 const BASIC_CONSONANTS = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'
 
@@ -193,11 +239,33 @@ export const LESSONS: Lesson[] = [
   { id: 'antippen', title: 'Wörter schreiben', kind: 'spell', words: DRAMA_WORDS, requires: 'woerter' },
   { id: 'saetze1', title: 'Erste Drama-Sätze', kind: 'sentences', sentences: DRAMA_SENTENCES.filter((s) => s.tokens.length <= 3), distractors: 0, requires: 'bedeutung' },
   { id: 'saetze2', title: 'Längere Sätze', kind: 'sentences', sentences: DRAMA_SENTENCES.filter((s) => s.tokens.length >= 4), distractors: 1, requires: 'saetze1' },
+  { id: 'hoeren1', title: 'Laute unterscheiden', kind: 'listen', contrasts: CONTRASTS, requires: 'doppelt' },
+  { id: 'hoeren2', title: 'Wörter hören', kind: 'listenWords', words: DRAMA_WORDS, requires: 'bedeutung' },
+  { id: 'cafe', title: 'Café & Alltag', kind: 'meaning', words: CAFE_WORDS, requires: 'hoeflich' },
+  { id: 'familie', title: 'Familie & Anrede', kind: 'meaning', words: FAMILY_WORDS, requires: 'bedeutung' },
+  { id: 'luecken', title: 'Lückensätze', kind: 'cloze', sentences: DRAMA_SENTENCES, requires: 'saetze1' },
+  { id: 'dialoge1', title: 'Dialoge', kind: 'dialog', dialogs: DIALOGS, requires: 'saetze1' },
+  {
+    id: 'nachsprechen',
+    title: 'Nachsprechen',
+    kind: 'speak',
+    words: POLITE_WORDS,
+    sentences: DRAMA_SENTENCES.filter((s) => s.tokens.length <= 3),
+    requires: 'hoeflich',
+  },
 ]
 
-/** Stufen zum Lesen (Zeichen, Silben, Titel), zum Verstehen (Wörter) und für ganze Drama-Sätze */
-export const lessonGroup = (l: Lesson): 'read' | 'understand' | 'drama' =>
-  l.kind === 'sentences' ? 'drama' : l.kind === 'meaning' || l.kind === 'spell' ? 'understand' : 'read'
+export type LessonGroup = 'read' | 'understand' | 'drama' | 'hear'
+
+/** Stufen zum Lesen (Zeichen, Silben, Titel), zum Verstehen (Wörter), für ganze Drama-Sätze und zum Hören & Sprechen */
+export const lessonGroup = (l: Lesson): LessonGroup =>
+  l.kind === 'sentences' || l.kind === 'cloze' || l.kind === 'dialog'
+    ? 'drama'
+    : l.kind === 'meaning' || l.kind === 'spell'
+      ? 'understand'
+      : l.kind === 'listen' || l.kind === 'listenWords' || l.kind === 'speak'
+        ? 'hear'
+        : 'read'
 
 export const ROUND_SIZE = 10
 /** So viele richtige Antworten in einer Runde schalten die nächste Stufe frei */
@@ -208,8 +276,17 @@ const MAX_LEVEL = 5
 
 // ---------- Fortschritt ----------
 
+export interface Mistake {
+  /** Eintrag (wie in items) */
+  id: string
+  /** Was man geantwortet hat */
+  given: string
+  /** Wann (JJJJ-MM-TT) */
+  day: string
+}
+
 export interface HangulProgress {
-  /** Zeichen/Silbe/Wort → Lernstand 0–5 (richtig +1, falsch → 0) */
+  /** Zeichen/Silbe/Wort → Lernstand 0–5 (abgeleitet aus der Stabilität in srs) */
   items: Record<string, number>
   /** Bestes Rundenergebnis je Stufe */
   best: Record<string, number>
@@ -221,8 +298,16 @@ export interface HangulProgress {
   points?: number
   /** Herzen am heutigen Tag (für das Tagesziel) */
   today?: { day: string; points: number }
-  /** Verteilte Wiederholung: Eintrag → Tag (JJJJ-MM-TT), ab dem er wieder dran ist */
+  /** Alte Leitner-Wiederholung: Eintrag → Tag, ab dem er wieder dran ist (nur noch für Einträge ohne srs) */
   due?: Record<string, string>
+  /** Adaptive Wiederholung je Eintrag */
+  srs?: Record<string, SrsCard>
+  /** Fehlerheft: falsche Antworten, die noch nicht an einem späteren Tag richtig waren */
+  mistakes?: Mistake[]
+  /** Trefferquote (0–1) der letzten Runden – für die Schwierigkeit */
+  recent?: number[]
+  /** XP, Quests, Abzeichen, Season … (gamify.ts) */
+  game?: GameState
 }
 
 export const emptyProgress = (): HangulProgress => ({ items: {}, best: {}, days: [], points: 0 })
@@ -243,19 +328,17 @@ export function normalizeProgress(p: Partial<HangulProgress> | undefined): Hangu
     points: p?.points ?? pointsFromHistory(p ?? {}),
     today: p?.today,
     due: p?.due,
+    srs: p?.srs,
+    mistakes: p?.mistakes,
+    recent: p?.recent,
+    game: p?.game,
   }
 }
 
-// ---------- Verteilte Wiederholung (Leitner) ----------
+// ---------- Verteilte Wiederholung (adaptiv, srs.ts) ----------
 
-/** Abstand bis zur nächsten Wiederholung in Tagen, je Lernstand 0–5 */
-export const INTERVALS = [0, 1, 2, 4, 7, 14]
-
-export function addDays(day: string, n: number): string {
-  const d = new Date(`${day}T12:00:00`)
-  d.setDate(d.getDate() + n)
-  return localDay(d)
-}
+/** Abstand bis zur nächsten Wiederholung je Lernstand – nur noch für Einträge aus der Zeit vor der adaptiven Wiederholung */
+export const INTERVALS = LEVEL_DAYS
 
 /**
  * Ab wann ein Eintrag wieder dran ist. Einträge von vor der Wiederholungs-Funktion haben kein Datum:
@@ -264,6 +347,8 @@ export function addDays(day: string, n: number): string {
 export function dueDay(p: HangulProgress, itemId: string): string | undefined {
   const level = p.items[itemId]
   if (level === undefined) return undefined
+  const card = p.srs?.[itemId]
+  if (card?.due) return card.due
   const stored = p.due?.[itemId]
   if (stored) return stored
   const last = p.days[p.days.length - 1]
@@ -273,6 +358,15 @@ export function dueDay(p: HangulProgress, itemId: string): string | undefined {
 export const isDue = (p: HangulProgress, itemId: string, today: string) => {
   const d = dueDay(p, itemId)
   return d !== undefined && d <= today
+}
+
+/** Die Wiederholungs-Karte eines Eintrags – alte Einträge bekommen eine aus ihrem Lernstand */
+export function cardOf(p: HangulProgress, itemId: string): SrsCard | undefined {
+  const card = p.srs?.[itemId]
+  if (card) return card
+  const level = p.items[itemId]
+  if (level === undefined) return undefined
+  return cardFromLevel(level, dueDay(p, itemId) || undefined, p.days[p.days.length - 1])
 }
 
 /** So viele Herzen am Tag sind das Tagesziel (etwa zwei Runden) */
@@ -320,27 +414,65 @@ export function isUnlocked(lesson: Lesson, p: HangulProgress): boolean {
 }
 
 /**
- * day: für Herzen, Tagesziel und nächste Wiederholung (ohne Tag nur der Lernstand).
+ * day: für Herzen, Tagesziel und nächste Wiederholung.
  * points: Herzen für eine richtige Antwort (Selbst-Zusammensetzen zählt mehr als Auswählen).
+ * grade: wie sicher (srs.ts) – ohne Angabe 2 (richtig) bzw. 0 (falsch).
+ * Eine richtige Antwort an einem späteren Tag streicht den Eintrag aus dem Fehlerheft.
  */
-export function recordAnswer(p: HangulProgress, itemId: string, correct: boolean, day?: string, points = 1): HangulProgress {
-  const level = correct ? Math.min(MAX_LEVEL, (p.items[itemId] ?? 0) + 1) : 0
-  const next = { ...p, items: { ...p.items, [itemId]: level } }
+export function recordAnswer(p: HangulProgress, itemId: string, correct: boolean, day?: string, points = 1, grade?: Grade): HangulProgress {
+  const g: Grade = correct ? (grade && grade > 0 ? grade : 2) : 0
+  const card = review(cardOf(p, itemId), g, day)
+  const next: HangulProgress = { ...p, items: { ...p.items, [itemId]: levelFor(card.s) }, srs: { ...p.srs, [itemId]: card } }
   if (!day) return next
-  next.due = { ...p.due, [itemId]: addDays(day, INTERVALS[level]) }
+  if (correct && p.mistakes?.some((m) => m.id === itemId && m.day < day)) next.mistakes = p.mistakes.filter((m) => m.id !== itemId)
   return correct ? addPoints(next, points, day) : next
 }
 
-const markDay = (days: string[], day: string) => (days.includes(day) ? days : [...days, day].sort().slice(-60))
+/** Steht der Eintrag im Fehlerheft und wurde an einem früheren Tag falsch beantwortet? */
+export const isOldMistake = (p: HangulProgress, itemId: string, day: string) => !!p.mistakes?.some((m) => m.id === itemId && m.day < day)
 
-export function finishRound(p: HangulProgress, lessonId: string, score: number, day: string): HangulProgress {
-  const next = { ...p, best: { ...p.best, [lessonId]: Math.max(p.best[lessonId] ?? 0, score) }, days: markDay(p.days, day) }
-  return addPoints(next, score === ROUND_SIZE ? PERFECT_BONUS : 0, day)
+/** Höchstens so viele Einträge im Fehlerheft */
+export const MAX_MISTAKES = 200
+
+/** Falsche Antwort ins Fehlerheft – je Eintrag nur die neueste */
+export function recordMistake(p: HangulProgress, id: string, given: string, day: string): HangulProgress {
+  const rest = (p.mistakes ?? []).filter((m) => m.id !== id)
+  return { ...p, mistakes: [...rest, { id, given, day }].slice(-MAX_MISTAKES) }
+}
+
+const markDay = (days: string[], day: string) => (days.includes(day) ? days : [...days, day].sort().slice(-60))
+/** Trefferquote einer Runde merken (die letzten sechs) */
+const markAccuracy = (p: HangulProgress, score: number, total: number) => (total > 0 ? [...(p.recent ?? []), Math.round((score / total) * 100) / 100].slice(-6) : p.recent)
+
+export function finishRound(p: HangulProgress, lessonId: string, score: number, day: string, total = ROUND_SIZE): HangulProgress {
+  const next = {
+    ...p,
+    best: { ...p.best, [lessonId]: Math.max(p.best[lessonId] ?? 0, score) },
+    days: markDay(p.days, day),
+    recent: markAccuracy(p, score, total),
+  }
+  return addPoints(next, score === total ? PERFECT_BONUS : 0, day)
 }
 
 /** Ende einer Mix-Runde: zählt als Übungstag, ändert aber keine Stufe */
 export function finishPractice(p: HangulProgress, score: number, total: number, day: string): HangulProgress {
-  return addPoints({ ...p, days: markDay(p.days, day) }, total > 0 && score === total ? PERFECT_BONUS : 0, day)
+  return addPoints({ ...p, days: markDay(p.days, day), recent: markAccuracy(p, score, total) }, total > 0 && score === total ? PERFECT_BONUS : 0, day)
+}
+
+/** Nur den Übungstag merken (Spiele, Geschichten) */
+export const markPracticed = (p: HangulProgress, day: string): HangulProgress => ({ ...p, days: markDay(p.days, day) })
+
+export type Difficulty = 'easy' | 'normal' | 'hard'
+
+/**
+ * Wünschenswerte Schwierigkeit: Am meisten lernt man bei etwa 85 % Treffern.
+ * Über 90 % werden die Runden schwerer (mehr Antworten, mehr selbst bauen), unter 75 % leichter.
+ */
+export function difficultyFor(p: HangulProgress): Difficulty {
+  const r = (p.recent ?? []).slice(-3)
+  if (r.length < 2) return 'normal'
+  const avg = r.reduce((a, b) => a + b, 0) / r.length
+  return avg > 0.9 ? 'hard' : avg < 0.75 ? 'easy' : 'normal'
 }
 
 /** Tage in Folge geübt – zählt bis heute oder gestern (heute darf noch kommen) */
@@ -380,6 +512,14 @@ export interface ChoiceQuestion extends QuestionBase {
   options: string[]
   optionLang: 'ko' | 'latin'
   answer: string
+  /** Hörfrage: Die Frage wird nicht gezeigt, nur vorgespielt */
+  audio?: boolean
+  /** Kleine Zeile unter der Frage (z. B. die Übersetzung) */
+  sub?: string
+  /** Stimme für say (Dialoge: zwei Stimmen) */
+  voice?: SpeechVoice
+  /** Nach der Antwort zusätzlich vorlesen (Dialoge: die Antwort mit der anderen Stimme) */
+  reply?: { say: string; voice: SpeechVoice }
 }
 
 /** Silben antippen: ein Wort aus Kacheln zusammensetzen */
@@ -394,6 +534,17 @@ export interface TilesQuestion extends QuestionBase {
   answer: string[]
   /** Alle Kacheln gemischt, mit Ablenkern */
   tiles: string[]
+  /** Diktat: Das Wort wird nur vorgespielt, die Bedeutung bleibt verborgen */
+  audio?: boolean
+}
+
+/** Nachsprechen: hören, selbst sprechen, vergleichen und sich selbst bewerten */
+export interface SpeakQuestion extends QuestionBase {
+  type: 'speak'
+  ko: string
+  rom?: string
+  de: string
+  say: string
 }
 
 /** Paare finden: Koreanisch ↔ Deutsch zuordnen; jedes Wort wird einzeln gewertet */
@@ -414,14 +565,23 @@ export interface OrderQuestion extends QuestionBase {
   gloss: { ko: string; de: string }[]
 }
 
-export type Question = ChoiceQuestion | TilesQuestion | PairsQuestion | OrderQuestion
+export type Question = ChoiceQuestion | TilesQuestion | PairsQuestion | OrderQuestion | SpeakQuestion
 
 /** Lösung als Text, z. B. für „Richtig wäre: …“ */
 export const answerText = (q: Question): string =>
-  q.type === 'choice' ? q.answer : q.type === 'tiles' ? q.word : q.type === 'order' ? q.sentence : ''
+  q.type === 'choice' ? q.answer : q.type === 'tiles' ? q.word : q.type === 'order' ? q.sentence : q.type === 'speak' ? q.ko : ''
+
+/** Selbst bauen oder sprechen (Abrufen statt Wiedererkennen) – zählt mehr */
+export const isProduction = (q: Question) => q.type === 'tiles' || q.type === 'order' || q.type === 'speak'
 
 /** Herzen für eine richtige Antwort: Selbst-Zusammensetzen ist schwerer als Auswählen */
-export const pointsFor = (q: Question) => (q.type === 'tiles' || q.type === 'order' ? 2 : 1)
+export const pointsFor = (q: Question) => (isProduction(q) ? 2 : 1)
+
+/** Hörfragen (für Fähigkeit, Quests und XP) */
+export const isListening = (q: Question) => (q.type === 'choice' || q.type === 'tiles') && !!q.audio
+
+/** Bis zu dieser Antwortzeit gilt eine richtige Antwort als schnell und sicher (srs.ts) */
+export const fastMs = (q: Question) => (q.type === 'tiles' ? 7000 : q.type === 'order' ? 10000 : 3000) + (isListening(q) ? 1500 : 0)
 
 export type Rng = () => number
 
@@ -434,11 +594,34 @@ const shuffle = <T>(list: T[], rng: Rng): T[] => {
   return a
 }
 
-/** Antwort + bis zu drei verschiedene Ablenker, gemischt */
-function options(answer: string, pool: string[], rng: Rng, n = 4): string[] {
-  const others = shuffle([...new Set(pool.filter((x) => x !== answer))], rng).slice(0, n - 1)
-  return shuffle([answer, ...others], rng)
+/**
+ * Antworten je Auswahlfrage – je nach Schwierigkeit 3, 4 oder 6.
+ * Wird nur während makeRound/makeMix umgestellt (withDifficulty), sonst immer 4.
+ */
+let optionCount = 4
+const OPTION_COUNT: Record<Difficulty, number> = { easy: 3, normal: 4, hard: 6 }
+
+function withDifficulty<T>(d: Difficulty, fn: () => T): T {
+  const before = optionCount
+  optionCount = OPTION_COUNT[d]
+  try {
+    return fn()
+  } finally {
+    optionCount = before
+  }
 }
+
+/** Antwort + verschiedene Ablenker, gemischt. prefer: Ablenker, die auf jeden Fall dabei sein sollen (höchstens zwei) */
+function options(answer: string, pool: string[], rng: Rng, prefer: string[] = []): string[] {
+  const n = optionCount
+  const preferred = shuffle([...new Set(prefer.filter((x) => x !== answer && pool.includes(x)))], rng).slice(0, Math.min(2, n - 1))
+  const rest = shuffle([...new Set(pool.filter((x) => x !== answer && !preferred.includes(x)))], rng)
+  return shuffle([answer, ...[...preferred, ...rest].slice(0, n - 1)], rng)
+}
+
+/** Zeichen, die man leicht verwechselt – kommen als Ablenker bevorzugt dran (Kontrast schärft den Blick) */
+const CONFUSABLE = ['ㄱㅋㄲ', 'ㄷㅌㄸ', 'ㅂㅍㅃ', 'ㅈㅊㅉ', 'ㅅㅆ', 'ㄴㄹ', 'ㅓㅗ', 'ㅜㅡ', 'ㅏㅓ', 'ㅐㅔ', 'ㅑㅕ', 'ㅕㅛ', 'ㅛㅠ', 'ㅒㅖ', 'ㅙㅚㅞ', 'ㅘㅝ']
+export const confusables = (ch: string) => [...new Set(CONFUSABLE.filter((g) => g.includes(ch)).flatMap((g) => [...g]))].filter((c) => c !== ch)
 
 /**
  * Zieht Einträge, schwache (niedriger Lernstand) öfter, nie zweimal direkt hintereinander.
@@ -471,12 +654,13 @@ function letterQuestion(l: Letter, pool: Letter[], rng: Rng): ChoiceQuestion {
   const sameKind = pool.filter((x) => x.kind === l.kind)
   const distract = sameKind.length >= 4 ? sameKind : pool
   const base = { type: 'choice' as const, itemId: l.ch, say: l.say, explain: l.hint }
+  const similar = confusables(l.ch)
   if (rng() < 0.35)
     return {
       ...base,
       prompt: l.rom,
       promptLang: 'latin',
-      options: options(l.ch, distract.map((x) => x.ch), rng),
+      options: options(l.ch, distract.map((x) => x.ch), rng, similar),
       optionLang: 'ko',
       answer: l.ch,
       caption: 'Welches Zeichen ist das?',
@@ -485,7 +669,7 @@ function letterQuestion(l: Letter, pool: Letter[], rng: Rng): ChoiceQuestion {
     ...base,
     prompt: l.ch,
     promptLang: 'ko',
-    options: options(l.rom, distract.map((x) => x.rom), rng),
+    options: options(l.rom, distract.map((x) => x.rom), rng, similar.map((c) => letter(c)!.rom)),
     optionLang: 'latin',
     answer: l.rom,
     caption: 'Wie klingt dieses Zeichen?',
@@ -671,11 +855,113 @@ function orderQuestion(s: Sentence, all: Sentence[], distractors: number, rng: R
   }
 }
 
+// ---------- Hören, Lückensätze, Dialoge, Nachsprechen ----------
+
+/** Hörfrage zu ähnlichen Lauten: Silbe hören → die richtige wählen */
+function listenQuestion(syl: string, c: Contrast, rng: Rng): ChoiceQuestion {
+  const i = c.syllables.indexOf(syl)
+  return {
+    type: 'choice',
+    itemId: `h:${syl}`,
+    prompt: '',
+    promptLang: 'ko',
+    audio: true,
+    options: shuffle(c.syllables, rng),
+    optionLang: 'ko',
+    answer: syl,
+    say: syl,
+    explain: `${syl}: ${c.notes[i]}. ${c.hint}`,
+    caption: 'Welche Silbe hörst du?',
+  }
+}
+
+/** Hörfrage zu einem Wort: meist die Schrift wählen, manchmal die Bedeutung */
+function listenWordQuestion(w: Word, words: Word[], rng: Rng): ChoiceQuestion {
+  const base = { type: 'choice' as const, itemId: `h:${w.ko}`, prompt: '', promptLang: 'ko' as const, audio: true, say: w.ko }
+  if (rng() < 0.6)
+    return {
+      ...base,
+      options: options(w.ko, words.map((x) => x.ko), rng),
+      optionLang: 'ko',
+      answer: w.ko,
+      explain: `${w.rom} – „${w.de}“`,
+      caption: 'Welches Wort hörst du?',
+    }
+  return {
+    ...base,
+    options: options(w.de, words.map((x) => x.de), rng),
+    optionLang: 'latin',
+    answer: w.de,
+    explain: `${w.ko} – ${w.rom}`,
+    caption: 'Was bedeutet das Wort, das du hörst?',
+  }
+}
+
+/** Diktat: Wort hören und aus Silben zusammensetzen */
+function dictationQuestion(w: Word, pool: Word[], rng: Rng): TilesQuestion {
+  return { ...tilesQuestion(w, pool, rng), itemId: `d:${w.ko}`, audio: true, emoji: undefined, explain: `„${w.de}“ – ${w.rom}`, caption: 'Hör zu und setz das Wort zusammen' }
+}
+
+/** Ein Satz ohne Satzzeichen am Wortende – zum Vergleichen von Lückenwörtern */
+const bare = (s: string) => s.replace(/[.,!?]/g, '')
+
+/** Lückensatz: ein Wort fehlt, das passende wählen */
+function clozeQuestion(s: Sentence, all: Sentence[], rng: Rng): ChoiceQuestion {
+  // Lieber Inhaltswörter als die erste Anrede ausblenden
+  const candidates = s.tokens.map((_, i) => i).filter((i) => s.tokens.length < 3 || i > 0)
+  const gap = candidates[Math.floor(rng() * candidates.length)]
+  const token = s.tokens[gap]
+  const pool = all
+    .filter((x) => x !== s)
+    .flatMap((x) => x.tokens.map((t) => t.ko))
+    .filter((t) => bare(t) !== bare(token.ko) && !s.tokens.some((o) => bare(o.ko) === bare(t)))
+  return {
+    type: 'choice',
+    itemId: `c:${s.ko}`,
+    prompt: s.tokens.map((t, i) => (i === gap ? '＿＿' : t.ko)).join(' '),
+    promptLang: 'ko',
+    sub: `„${s.de}“`,
+    options: options(token.ko, pool, rng),
+    optionLang: 'ko',
+    answer: token.ko,
+    say: s.ko,
+    explain: `${token.ko} = „${token.de}“`,
+    caption: 'Welches Wort fehlt?',
+  }
+}
+
+/** Dialog: Satz hören und lesen, die passende Antwort wählen – zwei Stimmen */
+function dialogQuestion(d: Dialog, all: Dialog[], rng: Rng): ChoiceQuestion {
+  return {
+    type: 'choice',
+    itemId: `g:${d.a.ko}`,
+    prompt: d.a.ko,
+    promptLang: 'ko',
+    sub: `„${d.a.de}“`,
+    options: options(d.b.ko, all.map((x) => x.b.ko), rng),
+    optionLang: 'ko',
+    answer: d.b.ko,
+    say: d.a.ko,
+    voice: 'm',
+    reply: { say: d.b.ko, voice: 'w' },
+    explain: `${d.b.ko} – „${d.b.de}“`,
+    caption: 'Was antwortest du?',
+  }
+}
+
+function speakQuestion(item: { ko: string; rom?: string; de: string }): SpeakQuestion {
+  return { type: 'speak', itemId: `sp:${item.ko}`, ko: item.ko, rom: item.rom, de: item.de, say: item.ko, caption: 'Hör zu und sprich nach' }
+}
+
+const speakItems = (l: Extract<Lesson, { kind: 'speak' }>) => [...l.words, ...l.sentences.map((s) => ({ ko: s.ko, de: s.de }))]
+const contrastSyllables = (l: Extract<Lesson, { kind: 'listen' }>) => l.contrasts.flatMap((c) => c.syllables.map((syl) => ({ syl, c })))
+
 /** Bedeutungs-Runden wechseln die Formate: meist Auswählen, dazu Antippen und eine Paare-Karte */
-function meaningRound(lesson: Extract<Lesson, { kind: 'meaning' }>, p: HangulProgress, rng: Rng): Question[] {
+function meaningRound(lesson: Extract<Lesson, { kind: 'meaning' }>, p: HangulProgress, rng: Rng, d: Difficulty): Question[] {
   const words = lesson.words
   const picked = pickWeighted(words, (w) => `m:${w.ko}`, p, ROUND_SIZE - 1, rng, true)
-  const tilesAt = new Set(shuffle([...picked.keys()], rng).slice(0, 3))
+  // Schwerer: mehr selbst bauen (Abrufen statt Wiedererkennen); leichter: mehr auswählen
+  const tilesAt = new Set(shuffle([...picked.keys()], rng).slice(0, d === 'hard' ? 5 : d === 'easy' ? 1 : 3))
   const qs: Question[] = picked.map((w, i) => (tilesAt.has(i) ? tilesQuestion(w, words, rng) : meaningQuestion(w, words, rng)))
   const pairWords = pickWeighted(words, (w) => `m:${w.ko}`, p, 5, rng, true)
   // Die Paare-Karte nie als allererste Frage
@@ -683,15 +969,20 @@ function meaningRound(lesson: Extract<Lesson, { kind: 'meaning' }>, p: HangulPro
   return qs
 }
 
-/** Eine Runde mit ROUND_SIZE Fragen für diese Stufe */
+/** Eine Runde mit ROUND_SIZE Fragen für diese Stufe – die Schwierigkeit passt sich der Trefferquote an */
 export function makeRound(lesson: Lesson, p: HangulProgress, rng: Rng = Math.random, library: { title: string; originalTitle?: string }[] = []): Question[] {
+  const d = difficultyFor(p)
+  return withDifficulty(d, () => buildRound(lesson, p, rng, library, d))
+}
+
+function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, library: { title: string; originalTitle?: string }[], d: Difficulty): Question[] {
   switch (lesson.kind) {
     case 'letters': {
       const own = [...lesson.letters].map((c) => letter(c)!)
       const earlier = earlierLetters(lesson)
       const pool = [...earlier, ...own]
-      // Zwei Wiederholungen aus früheren Stufen an zufälligen Stellen, der Rest neu
-      const review = earlier.length ? pickWeighted(earlier, (l) => l.ch, p, 2, rng) : []
+      // Wiederholungen aus früheren Stufen an zufälligen Stellen (verschachtelt üben), der Rest neu
+      const review = earlier.length ? pickWeighted(earlier, (l) => l.ch, p, d === 'hard' ? 3 : 2, rng) : []
       const picked = pickWeighted(own, (l) => l.ch, p, ROUND_SIZE - review.length, rng)
       for (const r of review) picked.splice(Math.floor(rng() * (picked.length + 1)), 0, r)
       return picked.map((l) => letterQuestion(l, pool, rng))
@@ -701,7 +992,7 @@ export function makeRound(lesson: Lesson, p: HangulProgress, rng: Rng = Math.ran
     case 'build':
       return pickWeighted(shuffle(allBlocks(lesson), rng), (s) => `b:${s}`, p, ROUND_SIZE, rng, true).map((s) => buildQuestion(s, lesson, rng))
     case 'meaning':
-      return meaningRound(lesson, p, rng)
+      return meaningRound(lesson, p, rng, d)
     case 'spell':
       return pickWeighted(lesson.words, (w) => `s:${w.ko}`, p, ROUND_SIZE, rng, true).map((w) => tilesQuestion(w, lesson.words, rng))
     case 'sentences':
@@ -718,6 +1009,20 @@ export function makeRound(lesson: Lesson, p: HangulProgress, rng: Rng = Math.ran
       for (const c of fromOwn) picked.splice(Math.floor(rng() * (picked.length + 1)), 0, c)
       return picked.map((c) => titleQuestion(c, cards, rng))
     }
+    case 'listen':
+      return pickWeighted(contrastSyllables(lesson), (x) => `h:${x.syl}`, p, ROUND_SIZE, rng).map((x) => listenQuestion(x.syl, x.c, rng))
+    case 'listenWords': {
+      const dictation = d === 'hard' ? 4 : d === 'easy' ? 2 : 3
+      const picked = pickWeighted(lesson.words, (w) => `h:${w.ko}`, p, ROUND_SIZE, rng, true)
+      const at = new Set(shuffle([...picked.keys()], rng).slice(0, dictation))
+      return picked.map((w, i) => (at.has(i) ? dictationQuestion(w, lesson.words, rng) : listenWordQuestion(w, lesson.words, rng)))
+    }
+    case 'cloze':
+      return pickWeighted(lesson.sentences, (s) => `c:${s.ko}`, p, ROUND_SIZE, rng, true).map((s) => clozeQuestion(s, lesson.sentences, rng))
+    case 'dialog':
+      return pickWeighted(lesson.dialogs, (x) => `g:${x.a.ko}`, p, ROUND_SIZE, rng, true).map((x) => dialogQuestion(x, lesson.dialogs, rng))
+    case 'speak':
+      return pickWeighted(speakItems(lesson), (x) => `sp:${x.ko}`, p, ROUND_SIZE, rng, true).map(speakQuestion)
   }
 }
 
@@ -725,11 +1030,17 @@ export function makeRound(lesson: Lesson, p: HangulProgress, rng: Rng = Math.ran
 
 const lessonsOf = <K extends Lesson['kind']>(kind: K) => LESSONS.filter((l): l is Extract<Lesson, { kind: K }> => l.kind === kind)
 
-/** Eine Frage zu einem schon geübten Eintrag – in dem Format, in dem er geübt wurde */
-export function questionForItem(itemId: string, rng: Rng = Math.random, library: { title: string; originalTitle?: string }[] = []): Question | undefined {
+type Library = { title: string; originalTitle?: string }[]
+
+/** Präfix und Schlüssel eines Eintrags: „m:사랑해“ → ['m', '사랑해'], „ㄱ“ → ['', 'ㄱ'] */
+export function splitItem(itemId: string): [string, string] {
   const colon = itemId.indexOf(':')
-  const prefix = colon < 0 ? '' : itemId.slice(0, colon)
-  const key = colon < 0 ? itemId : itemId.slice(colon + 1)
+  return colon < 0 ? ['', itemId] : [itemId.slice(0, colon), itemId.slice(colon + 1)]
+}
+
+/** Eine Frage zu einem schon geübten Eintrag – in dem Format, in dem er geübt wurde */
+export function questionForItem(itemId: string, rng: Rng = Math.random, library: Library = []): Question | undefined {
+  const [prefix, key] = splitItem(itemId)
   const findWord = (lessons: { words: Word[] }[]) => {
     for (const l of lessons) {
       const w = l.words.find((x) => x.ko === key)
@@ -773,31 +1084,137 @@ export function questionForItem(itemId: string, rng: Rng = Math.random, library:
       const c = cards.find((x) => x.ko === key)
       return c && titleQuestion(c, cards, rng)
     }
+    case 'h': {
+      for (const l of lessonsOf('listen')) {
+        const c = l.contrasts.find((x) => x.syllables.includes(key))
+        if (c) return listenQuestion(key, c, rng)
+      }
+      const found = findWord(lessonsOf('listenWords'))
+      return found && listenWordQuestion(found.w, found.words, rng)
+    }
+    case 'd': {
+      const found = findWord(lessonsOf('listenWords'))
+      return found && dictationQuestion(found.w, found.words, rng)
+    }
+    case 'c': {
+      const lesson = lessonsOf('cloze').find((x) => x.sentences.some((s) => s.ko === key))
+      const s = lesson?.sentences.find((x) => x.ko === key)
+      return lesson && s && clozeQuestion(s, lesson.sentences, rng)
+    }
+    case 'g': {
+      const lesson = lessonsOf('dialog').find((x) => x.dialogs.some((d) => d.a.ko === key))
+      const d = lesson?.dialogs.find((x) => x.a.ko === key)
+      return lesson && d && dialogQuestion(d, lesson.dialogs, rng)
+    }
+    case 'sp': {
+      for (const l of lessonsOf('speak')) {
+        const item = speakItems(l).find((x) => x.ko === key)
+        if (item) return speakQuestion(item)
+      }
+      return undefined
+    }
   }
 }
 
 /** Alle geübten Einträge, zu denen es (noch) eine Frage gibt */
-function practicedItems(p: HangulProgress, library: { title: string; originalTitle?: string }[]): string[] {
+function practicedItems(p: HangulProgress, library: Library): string[] {
   return Object.keys(p.items).filter((id) => questionForItem(id, () => 0.5, library))
 }
 
 /** So viele Einträge sind heute zur Wiederholung dran */
-export function dueCount(p: HangulProgress, today: string, library: { title: string; originalTitle?: string }[] = []): number {
+export function dueCount(p: HangulProgress, today: string, library: Library = []): number {
   return practicedItems(p, library).filter((id) => isDue(p, id, today)).length
 }
 
+/** Fähigkeit eines Eintrags – zum Mischen und für die Fortschrittsbalken */
+export type Skill = 'read' | 'listen' | 'understand' | 'speak'
+
+export function skillOf(itemId: string): Skill {
+  const [prefix] = splitItem(itemId)
+  if (prefix === 'h' || prefix === 'd') return 'listen'
+  if (prefix === 'sp') return 'speak'
+  if (prefix === 'm' || prefix === 's' || prefix === 'o' || prefix === 'c' || prefix === 'g') return 'understand'
+  return 'read'
+}
+
 /**
- * „Heute dran“: zuerst fällige Einträge (verteilte Wiederholung), aufgefüllt mit den schwächsten.
- * Leer, solange noch nichts geübt wurde.
+ * Verschachteln (Interleaving): Einträge so ordnen, dass möglichst nie zwei derselben Art
+ * (gleiches Präfix, z. B. zwei Bedeutungsfragen) direkt aufeinander folgen.
  */
-export function makeMix(p: HangulProgress, rng: Rng = Math.random, library: { title: string; originalTitle?: string }[] = [], today?: string): Question[] {
+export function interleave(ids: string[], rng: Rng): string[] {
+  const groups = new Map<string, string[]>()
+  for (const id of shuffle(ids, rng)) {
+    const k = splitItem(id)[0]
+    groups.set(k, [...(groups.get(k) ?? []), id])
+  }
+  const out: string[] = []
+  let prev = ''
+  while (out.length < ids.length) {
+    // Immer aus der größten Gruppe, die nicht gerade dran war – so gehen die Gruppen gleichmäßig auf
+    const order = [...groups.entries()].filter(([, v]) => v.length).sort((a, b) => b[1].length - a[1].length)
+    const pick = order.find(([k]) => k !== prev) ?? order[0]
+    out.push(pick[1].shift()!)
+    prev = pick[0]
+  }
+  return out
+}
+
+/**
+ * „Heute dran“: zuerst fällige Einträge (verteilte Wiederholung), aufgefüllt mit den schwächsten,
+ * verschachtelt über Stufen und Fragearten. Leer, solange noch nichts geübt wurde.
+ * Neue, noch nie gelernte Einträge kommen hier nie dran – die lernt man zuerst mit den Lernkarten.
+ */
+export function makeMix(p: HangulProgress, rng: Rng = Math.random, library: Library = [], today?: string): Question[] {
   const ids = practicedItems(p, library)
-  const due = today ? shuffle(ids.filter((id) => isDue(p, id, today)), rng).slice(0, ROUND_SIZE) : []
+  // Die ältesten Fälligkeiten zuerst – was am längsten wartet, droht am ehesten vergessen zu werden
+  const due = today
+    ? shuffle(ids.filter((id) => isDue(p, id, today)), rng)
+        .sort((a, b) => (dueDay(p, a) ?? '').localeCompare(dueDay(p, b) ?? ''))
+        .slice(0, ROUND_SIZE)
+    : []
   const rest = ids.filter((id) => !due.includes(id))
   const fill = pickWeighted(rest, (id) => id, p, Math.min(ROUND_SIZE - due.length, rest.length), rng, true)
-  return shuffle([...due, ...fill], rng)
+  return withDifficulty(difficultyFor(p), () =>
+    interleave([...due, ...fill], rng)
+      .map((id) => questionForItem(id, rng, library))
+      .filter((q): q is Question => !!q),
+  )
+}
+
+/** Fehlerheft: Einträge, die noch nicht an einem späteren Tag richtig waren (neueste zuerst) */
+export function openMistakes(p: HangulProgress, library: Library = []): Mistake[] {
+  return [...(p.mistakes ?? [])].reverse().filter((m) => questionForItem(m.id, () => 0.5, library))
+}
+
+/** Runde aus dem Fehlerheft – die ältesten Fehler zuerst, höchstens ROUND_SIZE */
+export function makeMistakesRound(p: HangulProgress, rng: Rng = Math.random, library: Library = []): Question[] {
+  const ids = openMistakes(p, library)
+    .reverse()
+    .slice(0, ROUND_SIZE)
+    .map((m) => m.id)
+  return interleave(ids, rng)
     .map((id) => questionForItem(id, rng, library))
     .filter((q): q is Question => !!q)
+}
+
+/** Fragen je Boss-Runde */
+export const BOSS_SIZE = 15
+/** So viele Fehler darf man sich in der Boss-Runde leisten (Leben) */
+export const BOSS_LIVES = 3
+
+/** Gruppen, deren Stufen alle bestanden sind – dort wartet der Boss */
+export const groupPassed = (group: LessonGroup, p: HangulProgress) => LESSONS.filter((l) => lessonGroup(l) === group).every((l) => (p.best[l.id] ?? 0) >= PASS_SCORE)
+
+/** Boss-Runde: gemischte Prüfung über alle geübten Einträge einer Gruppe, die schwächsten bevorzugt */
+export function makeBossRound(group: LessonGroup, p: HangulProgress, rng: Rng = Math.random, library: Library = []): Question[] {
+  const prefixes: Record<LessonGroup, string[]> = { read: ['', 'b', 'w', 't'], understand: ['m', 's'], drama: ['o', 'c', 'g'], hear: ['h', 'd', 'sp'] }
+  const ids = practicedItems(p, library).filter((id) => prefixes[group].includes(splitItem(id)[0]))
+  const picked = pickWeighted(ids, (id) => id, p, Math.min(BOSS_SIZE, ids.length), rng, true)
+  return withDifficulty('normal', () =>
+    interleave(picked, rng)
+      .map((id) => questionForItem(id, rng, library))
+      .filter((q): q is Question => !!q),
+  )
 }
 
 /**
@@ -807,6 +1224,196 @@ export function makeMix(p: HangulProgress, rng: Rng = Math.random, library: { ti
 export function requeue<T>(queue: T[], index: number, originalLength: number, maxExtra = 3): T[] {
   if (index >= originalLength || queue.length - originalLength >= maxExtra) return queue
   return [...queue, queue[index]]
+}
+
+// ---------- Fehler verstehen ----------
+
+const allWords = (): Word[] => {
+  const seen = new Map<string, Word>()
+  for (const w of [...DRAMA_WORDS, ...LESSONS.flatMap((l) => ('words' in l ? l.words : []))]) if (!seen.has(w.ko)) seen.set(w.ko, w)
+  return [...seen.values()]
+}
+
+/**
+ * Warum war die Antwort falsch? Ein kurzer Satz zur gewählten Antwort – Fehler werden zur Lerngelegenheit.
+ * Undefiniert, wenn es nichts Hilfreiches zu sagen gibt.
+ */
+export function whyWrong(q: Question, given: string | undefined): string | undefined {
+  if (!given || given === answerText(q)) return undefined
+  const [prefix] = splitItem(q.itemId)
+  if (q.type === 'choice') {
+    if (prefix === '' && letter(q.itemId)) {
+      const l = LETTERS.find((x) => x.ch === given || x.rom === given)
+      return l && `Deine Wahl ${l.ch} (${l.rom}): ${l.hint}`
+    }
+    if (prefix === 'h') {
+      const l = LETTERS.find((x) => x.say === given)
+      if (q.optionLang === 'ko' && decompose(given)) return `Deine Wahl ${given} (${romanizeSyllable(given)})${l ? ` – ${l.hint}` : ''}`
+    }
+    if (prefix === 'g') {
+      const d = DIALOGS.find((x) => x.b.ko === given)
+      return d && `„${given}“ heißt „${d.b.de}“ – das passt zu „${d.a.ko}“.`
+    }
+    if (prefix === 'c') {
+      const t = DRAMA_SENTENCES.flatMap((s) => s.tokens).find((x) => x.ko === given)
+      return t && `${given} heißt „${t.de}“.`
+    }
+    if (prefix === 't') return undefined
+    const words = allWords()
+    const byKo = words.find((w) => w.ko === given)
+    if (byKo) return `${given} heißt „${byKo.de}“.`
+    const byDe = words.find((w) => w.de === given)
+    if (byDe) return `„${given}“ wäre ${byDe.ko} (${byDe.rom}).`
+    const byRom = words.find((w) => w.rom === given)
+    if (byRom) return `${given} wäre ${byRom.ko}.`
+    return undefined
+  }
+  if (q.type === 'tiles' || q.type === 'order') return `Deine Antwort: ${given}`
+  return undefined
+}
+
+/** Kurze Beschriftung eines Eintrags (für das Fehlerheft) */
+export function itemLabel(itemId: string): string {
+  const [, key] = splitItem(itemId)
+  return key
+}
+
+// ---------- Fortschritt je Fähigkeit ----------
+
+export interface SkillLevel {
+  skill: Skill
+  /** 0–1: mittlerer Lernstand über alles, was es in dieser Fähigkeit zu lernen gibt */
+  value: number
+  /** So viele Einträge sitzen schon (Lernstand ≥ KNOWN_LEVEL) */
+  sure: number
+  total: number
+}
+
+/** Alle Einträge einer Fähigkeit, die sich lernen lassen (ohne die riesige Menge an Silbenblöcken) */
+function skillPool(skill: Skill): string[] {
+  const ids = new Set<string>()
+  for (const l of LESSONS) {
+    if (skill === 'read') {
+      if (l.kind === 'letters') [...l.letters].forEach((c) => ids.add(c))
+      if (l.kind === 'words') DRAMA_WORDS.forEach((w) => ids.add(`w:${w.ko}`))
+    }
+    if (skill === 'understand') {
+      if (l.kind === 'meaning') l.words.forEach((w) => ids.add(`m:${w.ko}`))
+      if (l.kind === 'sentences') l.sentences.forEach((s) => ids.add(`o:${s.ko}`))
+      if (l.kind === 'dialog') l.dialogs.forEach((d) => ids.add(`g:${d.a.ko}`))
+    }
+    if (skill === 'listen') {
+      if (l.kind === 'listen') l.contrasts.forEach((c) => c.syllables.forEach((s) => ids.add(`h:${s}`)))
+      if (l.kind === 'listenWords') l.words.forEach((w) => ids.add(`h:${w.ko}`))
+    }
+    if (skill === 'speak' && l.kind === 'speak') speakItems(l).forEach((x) => ids.add(`sp:${x.ko}`))
+  }
+  return [...ids]
+}
+
+export const SKILLS: { skill: Skill; label: string; emoji: string }[] = [
+  { skill: 'read', label: 'Lesen', emoji: '👀' },
+  { skill: 'listen', label: 'Hören', emoji: '👂' },
+  { skill: 'understand', label: 'Verstehen', emoji: '💬' },
+  { skill: 'speak', label: 'Sprechen', emoji: '🗣️' },
+]
+
+export function skillLevels(p: HangulProgress): SkillLevel[] {
+  return SKILLS.map(({ skill }) => {
+    const pool = skillPool(skill)
+    const levels = pool.map((id) => Math.min(MAX_LEVEL, p.items[id] ?? 0))
+    return {
+      skill,
+      value: pool.length ? levels.reduce((a, b) => a + b, 0) / (pool.length * MAX_LEVEL) : 0,
+      sure: levels.filter((l) => l >= KNOWN_LEVEL).length,
+      total: pool.length,
+    }
+  })
+}
+
+/** So viele Wörter sitzen (Bedeutung oder Lesen, Lernstand ≥ KNOWN_LEVEL) – für Abzeichen */
+export function sureWords(p: HangulProgress): number {
+  const words = new Set<string>()
+  for (const [id, level] of Object.entries(p.items)) {
+    const [prefix, key] = splitItem(id)
+    if ((prefix === 'm' || prefix === 'w' || prefix === 's') && level >= KNOWN_LEVEL) words.add(key)
+  }
+  return words.size
+}
+
+// ---------- Wort des Tages ----------
+
+/** Einfacher Hash über einen Text (für Auswahlen, die je Tag gleich bleiben) */
+export function hashString(s: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return h >>> 0
+}
+
+/** Jeden Tag ein anderes Wort – mit Bild, Aussprache und Merkhilfe */
+export function wordOfDay(day: string): Word & { emoji?: string } {
+  const words = allWords()
+  const w = words[hashString(`wort:${day}`) % words.length]
+  return { ...w, emoji: emojiFor(w.ko) }
+}
+
+// ---------- Spiele: Blitzrunde und Memory ----------
+
+export interface GameCard {
+  ko: string
+  de: string
+  emoji?: string
+}
+
+/** Alles Geübte, das sich als Paar Koreanisch ↔ Deutsch zeigen lässt: Wörter (Bedeutung) und Zeichen (Umschrift) */
+export function practicedCards(p: HangulProgress): GameCard[] {
+  const out = new Map<string, GameCard>()
+  const words = allWords()
+  for (const id of Object.keys(p.items)) {
+    const [prefix, key] = splitItem(id)
+    if (prefix === '' && letter(key)) out.set(key, { ko: key, de: letter(key)!.rom })
+    if (prefix === 'm' || prefix === 'w' || prefix === 's' || prefix === 'h' || prefix === 'd') {
+      const w = words.find((x) => x.ko === key)
+      if (w) out.set(w.ko, { ko: w.ko, de: w.de, emoji: emojiFor(w.ko) })
+    }
+  }
+  return [...out.values()]
+}
+
+export interface BlitzItem {
+  ko: string
+  de: string
+  /** Stimmt die Übersetzung? */
+  ok: boolean
+}
+
+/** Blitzrunde: Wort + Übersetzung, die Hälfte davon vertauscht */
+export function makeBlitz(cards: GameCard[], count: number, rng: Rng = Math.random): BlitzItem[] {
+  if (cards.length < 4) return []
+  const out: BlitzItem[] = []
+  for (let i = 0; i < count; i++) {
+    const c = cards[Math.floor(rng() * cards.length)]
+    const ok = rng() < 0.5
+    if (ok) out.push({ ko: c.ko, de: c.de, ok })
+    else {
+      // Vertauschte Übersetzung von derselben Art (Zeichen ↔ Zeichen, Wort ↔ Wort)
+      const sameKind = cards.filter((x) => x !== c && x.de !== c.de && (x.ko.length === 1) === (c.ko.length === 1))
+      const other = (sameKind.length ? sameKind : cards.filter((x) => x.de !== c.de))[Math.floor(rng() * Math.max(1, sameKind.length || cards.length - 1))]
+      out.push(other ? { ko: c.ko, de: other.de, ok: false } : { ko: c.ko, de: c.de, ok: true })
+    }
+  }
+  return out
+}
+
+/** Memory: so viele Paare je Spiel */
+export const MEMORY_PAIRS = 6
+
+export function makeMemory(cards: GameCard[], rng: Rng = Math.random): GameCard[] {
+  const words = cards.filter((c) => c.ko.length > 1)
+  return shuffle(words.length >= MEMORY_PAIRS ? words : cards, rng).slice(0, MEMORY_PAIRS)
 }
 
 // ---------- Aussprache ----------
@@ -821,12 +1428,17 @@ export function spokenTexts(): string[] {
     const s = normalizeSpoken(t)
     if (hasHangul(s)) out.add(s)
   }
+  const addSentence = (s: Sentence) => (add(s.ko), s.tokens.forEach((t) => add(t.ko)))
   for (const l of LETTERS) add(l.say)
   for (const l of LESSONS) {
     if (l.kind === 'syllables' || l.kind === 'build') allBlocks(l).forEach(add)
-    if (l.kind === 'meaning' || l.kind === 'spell') l.words.forEach((w) => add(w.ko))
-    if (l.kind === 'sentences') l.sentences.forEach((s) => (add(s.ko), s.tokens.forEach((t) => add(t.ko))))
+    if (l.kind === 'meaning' || l.kind === 'spell' || l.kind === 'listenWords') l.words.forEach((w) => add(w.ko))
+    if (l.kind === 'sentences' || l.kind === 'cloze') l.sentences.forEach(addSentence)
+    if (l.kind === 'listen') l.contrasts.forEach((c) => c.syllables.forEach(add))
+    if (l.kind === 'dialog') l.dialogs.forEach((d) => (add(d.a.ko), add(d.b.ko)))
+    if (l.kind === 'speak') speakItems(l).forEach((x) => add(x.ko))
   }
+  for (const s of STORIES) s.lines.forEach(addSentence)
   DRAMA_WORDS.forEach((w) => add(w.ko))
   FAMOUS_TITLES.forEach((t) => add(t.ko))
   return [...out].sort()
@@ -849,12 +1461,13 @@ export interface LessonCard {
 }
 
 const wordCard = (w: Word): LessonCard => ({ key: w.ko, ko: w.ko, rom: w.rom, de: w.de, hint: w.hint, emoji: emojiFor(w.ko), say: w.ko })
+const sentenceCard = (s: Sentence): LessonCard => ({ key: s.ko, ko: s.ko, de: s.de, say: s.ko, gloss: s.tokens })
 
 /**
  * Alles, was eine Stufe abfragt – zum Lernen vor der ersten Runde.
  * Silben- und Baukasten-Stufen haben keine Karten: Sie setzen nur gelernte Zeichen zusammen und werden mit Beispielen erklärt.
  */
-export function lessonCards(lesson: Lesson, library: { title: string; originalTitle?: string }[] = []): LessonCard[] {
+export function lessonCards(lesson: Lesson, library: Library = []): LessonCard[] {
   switch (lesson.kind) {
     case 'letters':
       return [...lesson.letters].map((c) => {
@@ -865,13 +1478,27 @@ export function lessonCards(lesson: Lesson, library: { title: string; originalTi
       return DRAMA_WORDS.map(wordCard)
     case 'meaning':
     case 'spell':
+    case 'listenWords':
       return lesson.words.map(wordCard)
     case 'sentences':
-      return lesson.sentences.map((s) => ({ key: s.ko, ko: s.ko, de: s.de, say: s.ko, gloss: s.tokens }))
+    case 'cloze':
+      return lesson.sentences.map(sentenceCard)
     case 'titles': {
       const { own, famous } = titleCards(library)
       return [...own, ...famous].map((c) => ({ key: c.ko, ko: c.ko, de: c.title, say: c.ko }))
     }
+    case 'listen':
+      return lesson.contrasts.map((c) => ({
+        key: c.syllables.join(''),
+        ko: c.syllables.join(' · '),
+        hint: c.hint,
+        say: c.syllables[0],
+        gloss: c.syllables.map((s, i) => ({ ko: s, de: c.notes[i] })),
+      }))
+    case 'dialog':
+      return lesson.dialogs.map((d) => ({ key: d.a.ko, ko: d.a.ko, de: d.a.de, say: d.a.ko, gloss: [d.a, d.b] }))
+    case 'speak':
+      return [...lesson.words.map(wordCard), ...lesson.sentences.map(sentenceCard)]
     default:
       return []
   }

@@ -1,5 +1,16 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import type { Grade } from '../../lib/srs'
+import type { SpeechVoice } from '../../lib/clip'
+import { speakKorean, useSpeech } from '../../lib/speech'
 import { cx } from '../../lib/util'
+
+/** Zusatzinfos zu einer Antwort */
+export interface AnswerExtra {
+  /** Was gewählt oder gebaut wurde – fürs Fehlerheft und die Erklärung */
+  given?: string
+  /** Eigene Bewertung (Nachsprechen) */
+  grade?: Grade
+}
 
 /** Gemeinsame Schnittstelle aller Übungen */
 export interface ExerciseProps<Q> {
@@ -9,16 +20,50 @@ export interface ExerciseProps<Q> {
   /** Die Frage ist beantwortet – Eingaben sind gesperrt */
   answered: boolean
   /** results: bei Übungen mit mehreren Wörtern (Paare) das Ergebnis je Wort */
-  onAnswer: (ok: boolean, results?: { itemId: string; ok: boolean }[]) => void
+  onAnswer: (ok: boolean, results?: { itemId: string; ok: boolean }[], extra?: AnswerExtra) => void
 }
+
+/** Gewähltes Kartendesign aus dem Seasonpass (Tailwind-Verlauf) */
+export const CardThemeContext = createContext('from-pink-500 to-purple-500')
+export const useCardTheme = () => useContext(CardThemeContext)
 
 /** Die große Karte oben mit Aufgabe und Frage */
 export function PromptCard({ header, caption, children }: { header?: ReactNode; caption: string; children?: ReactNode }) {
+  const theme = useCardTheme()
   return (
-    <div className="card relative flex flex-col items-center gap-2 px-6 pt-10 pb-8 text-center">
+    <div className="card relative flex flex-col items-center gap-2 overflow-hidden px-6 pt-10 pb-8 text-center">
+      <div className={cx('absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r', theme)} aria-hidden />
       {header}
       <div className="text-sm font-semibold text-stone-500 dark:text-rose-100/60">{caption}</div>
       {children}
+    </div>
+  )
+}
+
+/** Anhören und langsam anhören (🐢) */
+export function ListenButtons({ text, voice, big, className }: { text: string; voice?: SpeechVoice; big?: boolean; className?: string }) {
+  const speech = useSpeech()
+  if (!speech.canSpeak(text)) return null
+  return (
+    <div className={cx('flex items-center justify-center gap-2', className)}>
+      <button
+        type="button"
+        onClick={() => speakKorean(text, { voice })}
+        className={cx(big ? 'btn-primary px-6 py-4 text-3xl' : 'btn-ghost text-lg')}
+        aria-label="Anhören"
+        title="Anhören (R)"
+      >
+        🔊
+      </button>
+      <button
+        type="button"
+        onClick={() => speakKorean(text, { voice, slow: true })}
+        className={cx(big ? 'btn-outline px-5 py-4 text-3xl' : 'btn-ghost text-lg')}
+        aria-label="Langsam anhören"
+        title="Langsam anhören (L)"
+      >
+        🐢
+      </button>
     </div>
   )
 }
@@ -70,4 +115,20 @@ export function useExerciseKeys(active: boolean, onKey: (e: KeyboardEvent) => vo
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [active])
+}
+
+/** Hörfrage: beim Erscheinen einmal abspielen, R = nochmal, L = langsam */
+export function useAutoListen(text: string | undefined, active: boolean, voice?: SpeechVoice) {
+  useEffect(() => {
+    if (!text || !active) return
+    const t = setTimeout(() => speakKorean(text, { voice }), 250)
+    return () => clearTimeout(t)
+    // nur beim Erscheinen der Frage
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text])
+  useExerciseKeys(active && !!text, (e) => {
+    if (!text) return
+    if (e.key.toLowerCase() === 'r') speakKorean(text, { voice })
+    else if (e.key.toLowerCase() === 'l') speakKorean(text, { voice, slow: true })
+  })
 }

@@ -114,6 +114,10 @@ export interface Settings {
   ratingCategories?: RatingCategory[]
   /** Stimme der koreanischen Aussprache: w = weiblich, m = männlich (leer = männlich) */
   koVoice?: 'w' | 'm'
+  /** Koreanisch-Trainer: Soundeffekte (leer = an) */
+  koSfx?: boolean
+  /** Koreanisch-Trainer: Lernkarten und Auflösungen automatisch vorlesen (leer = an) */
+  koAutoplay?: boolean
   /** Lernstand im Hangul-Trainer */
   hangul?: HangulProgress
 }

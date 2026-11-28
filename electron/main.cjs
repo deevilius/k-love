@@ -54,6 +54,17 @@ function start() {
     },
   )
 
+  // Mikrofon nur für die eigenen Seiten (Nachsprechen im Koreanisch-Trainer) und nur Ton – keine Kamera, keine fremden Seiten.
+  // Alle anderen Berechtigungen bleiben wie bisher (Electron-Standard).
+  const devOrigin = DEV_URL ? new URL(DEV_URL).origin : undefined
+  const isAppPage = (url) => !!url && (url.startsWith(`${SCHEME}://${HOST}`) || (!!devOrigin && url.startsWith(devOrigin)))
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, cb, details) => {
+    if (permission !== 'media') return cb(true)
+    const audioOnly = (details.mediaTypes ?? []).every((t) => t === 'audio')
+    cb(isAppPage(details.requestingUrl) && audioOnly)
+  })
+  session.defaultSession.setPermissionCheckHandler((_wc, permission, origin) => permission !== 'media' || isAppPage(origin))
+
   ipcMain.handle('klove:check-updates', () => checkForUpdates(true))
   ipcMain.handle('klove:version', () => app.getVersion())
   // Für „Feedback senden“ – bewusst ohne Pfade oder Benutzernamen, das Issue ist öffentlich
