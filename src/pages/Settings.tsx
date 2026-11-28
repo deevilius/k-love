@@ -8,7 +8,7 @@ import { bestMatch, completeCandidate, searchFreePosters } from '../lib/freePost
 import { BackupSection } from '../components/BackupSection'
 import { openFeedback } from '../lib/diagnostics'
 import { showUpdateDialog, useUpdateState } from '../components/UpdateDialog'
-import { playIntro, setIntroEnabled, stopIntro, useIntroEnabled, useIntroPlaying } from '../lib/lofi'
+import { STATIONS, bgmTitle, playBgm, setBgmEnabled, setBgmSource, stopBgm, useBgm, useBgmEnabled, useBgmSource, type BgmSource } from '../lib/bgm'
 import { cx } from '../lib/util'
 import { STREAMING_PROVIDERS } from '../types'
 
@@ -242,23 +242,44 @@ function StreamingSection() {
 }
 
 function MusicSection() {
-  const on = useIntroEnabled()
-  const playing = useIntroPlaying()
+  const on = useBgmEnabled()
+  const bgm = useBgm()
+  const source = useBgmSource()
+  const options: { id: BgmSource; name: string; about: string }[] = [
+    ...STATIONS,
+    { id: 'lofi', name: 'Lofi-Song', about: 'Eingebaut, läuft auch ohne Internet' },
+  ]
   return (
     <section className="card space-y-3 p-5">
-      <h2 className="h-display text-lg font-bold">🎵 Startmusik</h2>
+      <h2 className="h-display text-lg font-bold">🎵 Hintergrundmusik</h2>
+      <p className="text-sm text-stone-600 dark:text-rose-100/70">
+        Läuft, solange K-Love offen ist – bis du sie oben mit 🔊 stummschaltest, hier stoppst oder einen OST-Song startest. Beim Vorlesen wird sie leiser, beim Nachsprechen ist sie still.
+      </p>
       <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="h-4 w-4 accent-pink-600"
-          checked={on}
-          onChange={(e) => setIntroEnabled(e.target.checked)}
-        />
-        Beim Start einen kurzen Lofi-Song spielen
+        <input type="checkbox" className="h-4 w-4 accent-pink-600" checked={on} onChange={(e) => setBgmEnabled(e.target.checked)} />
+        Beim Start automatisch abspielen
       </label>
-      <button className="btn-outline px-3 py-1 text-sm" onClick={() => (playing ? stopIntro() : playIntro())}>
-        {playing ? '⏹ Stoppen' : '▶ Probehören'}
-      </button>
+      <fieldset className="space-y-1.5">
+        <legend className="mb-1 text-sm font-semibold">Was soll laufen?</legend>
+        {options.map((o) => (
+          <label key={o.id} className="flex items-start gap-2 text-sm">
+            <input type="radio" name="bgm-source" className="mt-0.5 h-4 w-4 accent-pink-600" checked={source === o.id} onChange={() => setBgmSource(o.id)} />
+            <span>
+              <span className="font-semibold">{o.id === 'lofi' ? '🎧' : '📻'} {o.name}</span>
+              <span className="block text-xs text-stone-500 dark:text-rose-100/60">{o.about}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex flex-wrap items-center gap-3">
+        <button className="btn-outline px-3 py-1 text-sm" onClick={() => (bgm.status === 'off' ? playBgm() : stopBgm())}>
+          {bgm.status === 'off' ? '▶ Abspielen' : '⏹ Stoppen'}
+        </button>
+        <span className="text-xs text-stone-500 dark:text-rose-100/60" aria-live="polite">
+          {bgmTitle(bgm)}
+        </span>
+      </div>
+      <p className="text-xs text-stone-500 dark:text-rose-100/60">Die Radiosender sind freie Internetradios; wenn einer ausfällt oder du offline bist, springt der Lofi-Song ein.</p>
     </section>
   )
 }
