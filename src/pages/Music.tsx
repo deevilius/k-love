@@ -8,12 +8,13 @@ import { canFindOst, splitPlaylistSong } from '../lib/autoOst'
 import { isCollection } from '../lib/music'
 import { currentItem, playQueue, toQueueItem, usePlayer, type QueueItem } from '../lib/player'
 import { cx } from '../lib/util'
+import { STATIONS, pauseRadio, playRadio, setRadioVolume, useLofi, useRadio, useRadioVolume } from '../lib/bgm'
 import type { Drama, Song } from '../types'
 
 const muted = 'text-sm text-stone-500 dark:text-rose-100/60'
 
-/** Musik: alle OST-Songs und eigene Playlists */
-export default function Music() {
+/** Musik: alle OST-Songs, koreanisches Radio und eigene Playlists */
+export default function Music({ radio = false }: { radio?: boolean }) {
   const { playlistId } = useParams()
   const songs = useAllSongs()
   const dramas = useDramas()
@@ -47,6 +48,10 @@ export default function Music() {
           <NavLink to="/music" end className={({ isActive }) => side(isActive)}>
             <span>🎶 Alle Songs</span>
           </NavLink>
+          <NavLink to="/music/radio" className={({ isActive }) => side(isActive)}>
+            <span>📻 Radio</span>
+            <RadioDot />
+          </NavLink>
           <div className="px-3 pt-3 pb-1 text-xs font-bold tracking-wide text-stone-500 uppercase dark:text-rose-100/60">Meine Playlists</div>
           {playlists.map((p) => (
             <NavLink key={p.id} to={`/music/${p.id}`} className={({ isActive }) => side(isActive)}>
@@ -65,7 +70,9 @@ export default function Music() {
         </aside>
 
         <section className="min-w-0">
-          {playlistId && !playlist ? (
+          {radio ? (
+            <RadioView />
+          ) : playlistId && !playlist ? (
             <div className="card p-5">
               <p>Diese Playlist gibt es nicht mehr.</p>
               <Link to="/music" className="btn-ghost mt-2">
@@ -368,3 +375,68 @@ function PlaylistView({
   )
 }
 
+/** Kleiner Punkt in der Seitenleiste, solange das Radio läuft */
+function RadioDot() {
+  const r = useRadio()
+  if (r.status === 'off') return null
+  return <span className={cx('h-2 w-2 shrink-0 rounded-full bg-current', r.status === 'playing' && 'animate-pulse')} aria-label="läuft" />
+}
+
+/** Koreanische Internetradios – nur auf Wunsch, der Lofi-Song macht solange Platz */
+function RadioView() {
+  const radio = useRadio()
+  const volume = useRadioVolume()
+  const lofi = useLofi()
+  return (
+    <div className="card space-y-4 p-5">
+      <div>
+        <h2 className="h-display text-xl font-bold">📻 Koreanisches Radio</h2>
+        <p className={muted}>
+          Live aus dem Internet, rund um die Uhr.
+          {lofi.enabled && ' Solange das Radio läuft, pausiert der Lofi-Song und spielt danach weiter.'}
+        </p>
+      </div>
+      {radio.error && (
+        <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700 dark:bg-white/5 dark:text-rose-200">
+          😢 {radio.error} Probier einen anderen Sender oder später noch mal.
+        </p>
+      )}
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {STATIONS.map((st) => {
+          const current = radio.station === st.id && radio.status !== 'off'
+          const playing = current && radio.status === 'playing'
+          return (
+            <li key={st.id}>
+              <button
+                type="button"
+                onClick={() => (current ? pauseRadio() : playRadio(st.id))}
+                aria-pressed={current}
+                className={cx(
+                  'flex h-full w-full items-center gap-3 rounded-2xl border p-3 text-left transition',
+                  current ? 'border-pink-500 bg-pink-50 dark:bg-pink-500/10' : 'border-rose-100 hover:bg-rose-50 dark:border-white/10 dark:hover:bg-white/5',
+                )}
+              >
+                <span
+                  className={cx('grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-pink-500 to-violet-600 text-xl text-white shadow', playing && 'animate-pulse')}
+                  aria-hidden
+                >
+                  {current ? (radio.status === 'connecting' ? '…' : '⏸') : '▶'}
+                </span>
+                <span className="min-w-0">
+                  <span className="block leading-tight font-bold">{st.name}</span>
+                  <span className="block text-xs text-stone-500 dark:text-rose-100/60">{current && radio.status === 'connecting' ? 'Verbinde …' : st.about}</span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      <label className="flex max-w-xs items-center gap-3 text-sm">
+        <span aria-hidden>🔉</span>
+        <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setRadioVolume(Number(e.target.value))} className="flex-1 accent-pink-600" aria-label="Radio-Lautstärke" />
+        <span aria-hidden>🔊</span>
+      </label>
+      <p className="text-xs text-stone-500 dark:text-rose-100/60">Freie Internetradios – Verfügbarkeit liegt bei den Sendern. Ein OST-Song stoppt das Radio.</p>
+    </div>
+  )
+}

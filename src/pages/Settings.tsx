@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { allDramas, allSongs, newId, removeRatingCategory, saveRatingCategories, saveSettings, updateDrama, useRatingCategories, useSettings } from '../db/repo'
 import { alertDialog, confirmDialog, toast } from '../components/Dialogs'
 import { DEFAULT_RATING_CATEGORIES, MAX_RATING_CATEGORIES } from '../types'
@@ -8,7 +8,7 @@ import { bestMatch, completeCandidate, searchFreePosters } from '../lib/freePost
 import { BackupSection } from '../components/BackupSection'
 import { openFeedback } from '../lib/diagnostics'
 import { showUpdateDialog, useUpdateState } from '../components/UpdateDialog'
-import { STATIONS, bgmTitle, playBgm, setBgmEnabled, setBgmSource, stopBgm, useBgm, useBgmEnabled, useBgmSource, type BgmSource } from '../lib/bgm'
+import { setLofiEnabled, setLofiVolume, useLofi, useLofiVolume } from '../lib/bgm'
 import { cx } from '../lib/util'
 import { STREAMING_PROVIDERS } from '../types'
 
@@ -123,8 +123,8 @@ function RatingSection() {
 const SHORTCUTS: [string, string][] = [
   ['Strg + F', 'In der Bibliothek suchen'],
   ['Strg + N', 'Neues Drama hinzufügen'],
-  ['Alt + 1 … 6', 'Bibliothek, Entdecken, Musik, Koreanisch, Statistik, Einstellungen'],
-  ['Leertaste', 'Musik im Mini-Player anhalten / weiterspielen'],
+  ['Alt + 1 … 7', 'Start, Bibliothek, Entdecken, Musik, Koreanisch, Statistik, Einstellungen'],
+  ['Leertaste', 'OST-Song oder Radio anhalten / weiterspielen'],
   ['← / →', 'Herz-Bewertung ändern (wenn ausgewählt), Entf = keine Note'],
   ['Esc', 'Dialog schließen, Suche leeren'],
 ]
@@ -242,44 +242,30 @@ function StreamingSection() {
 }
 
 function MusicSection() {
-  const on = useBgmEnabled()
-  const bgm = useBgm()
-  const source = useBgmSource()
-  const options: { id: BgmSource; name: string; about: string }[] = [
-    ...STATIONS,
-    { id: 'lofi', name: 'Lofi-Song', about: 'Eingebaut, läuft auch ohne Internet' },
-  ]
+  const lofi = useLofi()
+  const volume = useLofiVolume()
   return (
     <section className="card space-y-3 p-5">
-      <h2 className="h-display text-lg font-bold">🎵 Hintergrundmusik</h2>
+      <h2 className="h-display text-lg font-bold">🎧 Hintergrundmusik</h2>
       <p className="text-sm text-stone-600 dark:text-rose-100/70">
-        Läuft, solange K-Love offen ist – bis du sie oben mit 🔊 stummschaltest, hier stoppst oder einen OST-Song startest. Beim Vorlesen wird sie leiser, beim Nachsprechen ist sie still.
+        Ein eingebauter, ruhiger Lofi-Song in Schleife – läuft auch ohne Internet. Oben mit 🔊 an- und ausschalten. Solange Radio oder ein OST-Song läuft, pausiert er; beim Vorlesen wird er leiser, beim Nachsprechen ist er still.
       </p>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" className="h-4 w-4 accent-pink-600" checked={on} onChange={(e) => setBgmEnabled(e.target.checked)} />
-        Beim Start automatisch abspielen
+        <input type="checkbox" className="h-4 w-4 accent-pink-600" checked={lofi.enabled} onChange={(e) => setLofiEnabled(e.target.checked)} />
+        Lofi-Song abspielen (auch beim Start)
       </label>
-      <fieldset className="space-y-1.5">
-        <legend className="mb-1 text-sm font-semibold">Was soll laufen?</legend>
-        {options.map((o) => (
-          <label key={o.id} className="flex items-start gap-2 text-sm">
-            <input type="radio" name="bgm-source" className="mt-0.5 h-4 w-4 accent-pink-600" checked={source === o.id} onChange={() => setBgmSource(o.id)} />
-            <span>
-              <span className="font-semibold">{o.id === 'lofi' ? '🎧' : '📻'} {o.name}</span>
-              <span className="block text-xs text-stone-500 dark:text-rose-100/60">{o.about}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
-        <button className="btn-outline px-3 py-1 text-sm" onClick={() => (bgm.status === 'off' ? playBgm() : stopBgm())}>
-          {bgm.status === 'off' ? '▶ Abspielen' : '⏹ Stoppen'}
-        </button>
-        <span className="text-xs text-stone-500 dark:text-rose-100/60" aria-live="polite">
-          {bgmTitle(bgm)}
-        </span>
-      </div>
-      <p className="text-xs text-stone-500 dark:text-rose-100/60">Die Radiosender sind freie Internetradios; wenn einer ausfällt oder du offline bist, springt der Lofi-Song ein.</p>
+      <label className="flex max-w-xs items-center gap-3 text-sm">
+        <span className="shrink-0">Lautstärke</span>
+        <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setLofiVolume(Number(e.target.value))} className="flex-1 accent-pink-600" aria-label="Lofi-Lautstärke" />
+      </label>
+      <p className="text-xs text-stone-500 dark:text-rose-100/60" aria-live="polite">
+        {!lofi.enabled ? 'Aus' : lofi.held ? 'Pausiert, solange Radio oder OST läuft' : lofi.playing ? '♪ Läuft' : 'Startet gleich'}
+        {' · '}Koreanisches Radio findest du unter{' '}
+        <Link to="/music/radio" className="font-semibold text-pink-600 hover:underline dark:text-pink-300">
+          Musik → 📻 Radio
+        </Link>
+        .
+      </p>
     </section>
   )
 }

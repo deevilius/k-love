@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { cx } from '../lib/util'
-import { bgmBarVisible, bgmTitle, pauseBgm, playBgm, setBgmVolume, stationOf, stepBgmSource, stopBgm, useBgm, useBgmSource, useBgmVolume } from '../lib/bgm'
+import { pauseRadio, playRadio, radioBarVisible, setRadioVolume, stationOf, stepRadio, stopRadio, useRadio, useRadioVolume } from '../lib/bgm'
 import { currentItem, cycleRepeat, getPlayer, next, prev, setPlaying, setShuffle, setVolume, stopPlayer, toggleExpanded, togglePlay, usePlayer } from '../lib/player'
 
 /** Das Nötigste der YouTube IFrame Player API */
@@ -210,42 +210,33 @@ export function MiniPlayer() {
   )
 }
 
-/** Hintergrundmusik (Radio oder Lofi) in der Player-Leiste – solange kein OST-Song läuft */
+/** Radio in der Player-Leiste – solange kein OST-Song läuft. Der Lofi-Song hat keine Leiste. */
 function RadioBar() {
-  const bgm = useBgm()
-  const source = useBgmSource()
-  const volume = useBgmVolume()
-  if (!bgmBarVisible(bgm)) return null
+  const radio = useRadio()
+  const volume = useRadioVolume()
+  if (!radioBarVisible(radio)) return null
 
-  const st = stationOf(bgm.playing ?? source)
-  const on = bgm.status !== 'off'
-  const status = bgm.paused
-    ? 'Pausiert'
-    : bgm.fallback
-      ? 'Radio nicht erreichbar – Lofi springt ein'
-      : bgm.status === 'connecting'
-        ? 'Verbinde …'
-        : st
-          ? `📻 Live · ${st.about}`
-          : 'Eingebauter Song in Schleife'
+  const st = stationOf(radio.station)
+  const on = radio.status !== 'off'
+  const status = radio.paused ? 'Pausiert' : radio.status === 'connecting' ? 'Verbinde …' : `📻 Live · ${st?.about ?? ''}`
   return (
     <PlayerBar
       art={
         <div className="grid aspect-video w-24 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-pink-500 to-violet-600 text-3xl sm:w-32" aria-hidden>
-          <span className={cx(bgm.status === 'playing' && 'animate-pulse', bgm.status === 'connecting' && 'opacity-50')}>{st ? '📻' : '🎧'}</span>
+          <span className={cx(radio.status === 'playing' && 'animate-pulse', radio.status === 'connecting' && 'opacity-50')}>📻</span>
         </div>
       }
-      title={st?.name ?? 'Lofi-Song'}
-      subtitle={<span title={bgmTitle(bgm)}>{status}</span>}
+      title={st?.name ?? 'Radio'}
+      subtitle={status}
       volume={volume}
-      onVolume={setBgmVolume}
+      onVolume={setRadioVolume}
       playing={on}
-      onPlay={() => (on ? pauseBgm() : playBgm())}
-      onPrev={() => stepBgmSource(-1)}
+      onPlay={() => (on ? pauseRadio() : playRadio())}
+      onPrev={() => stepRadio(-1)}
       prevTitle="Vorheriger Sender"
-      onNext={() => stepBgmSource(1)}
+      onNext={() => stepRadio(1)}
       nextTitle="Nächster Sender"
-      onClose={() => stopBgm()}
+      onClose={() => stopRadio()}
       closeTitle="Radio schließen"
     />
   )

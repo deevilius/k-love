@@ -2,124 +2,216 @@
 
 Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Abschnitt automatisch zur neuen Version – und genau dieser Text erscheint in der App, bevor das Update installiert wird.
 
+<!--
+So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
+- Ein Satz Zusammenfassung zuerst: Was ist das Wichtigste an dieser Version?
+- Danach nur diese Abschnitte, in dieser Reihenfolge, leere weglassen:
+  ### ✨ Neu · ### 👍 Verbessert · ### 🐛 Behoben · ### 👋 Entfernt
+- Ein Punkt pro Änderung: „- **Kurzer Name** – Nutzen in ein, zwei Sätzen.“ Aus Sicht der Nutzer, in Du-Form.
+- Wo man es findet, steht dabei (z. B. „unter Musik → Radio“). Bleiben Daten erhalten, sagen wir das.
+- Keine Technik (Dateien, Bibliotheken, CSP, Refactoring) und keine rein internen Änderungen.
+- Keine verschachtelten Listen – der Update-Dialog zeigt nur reinen Text.
+-->
+
 ## Unveröffentlicht
 
-- 📻 **Koreanisches Radio als Hintergrundmusik**: Statt nur kurz beim Start läuft jetzt Musik, solange K-Love offen ist – voreingestellt ein ruhiges koreanisches Internetradio (Lofi, Jazz, Gugak), wahlweise K-Pop-Radio oder der eingebaute Lofi-Song in Schleife. Sie stoppt, wenn du oben 🔊 drückst oder einen OST-Song startest. Beim Vorlesen wird sie leiser, beim Nachsprechen ist sie still. Ohne Internet springt der Lofi-Song ein. Das Radio erscheint unten im Player – mit Pause, Senderwechsel (⏮/⏭) und **Lautstärkeregler**. Auswahl auch unter Einstellungen → Hintergrundmusik.
+Ein ruhigerer Start: neue Startseite, leiser Lofi-Song im Hintergrund und koreanisches Radio, wann immer du magst.
+
+### ✨ Neu
+- **Startseite** – Ein Überblick statt aller Poster auf einmal: was du gerade schaust, was als Nächstes kommt, und schnelle Wege zu Musik, Koreanisch und Entdecken.
+- **Koreanisches Radio** – Drei Internetradios mit Lofi, Jazz, Gugak und K-Pop unter Musik → 📻 Radio. Mit Senderwechsel und eigener Lautstärke im Player.
+
+### 👍 Verbessert
+- **Hintergrundmusik** – Der Lofi-Song läuft jetzt leise in Schleife, ohne Player-Leiste. An und aus mit 🔊 oben, die Lautstärke stellst du unter Einstellungen ein. Während Radio oder OST-Songs laufen, pausiert er und spielt danach weiter.
+- **Bibliothek** – Deine komplette Sammlung hat einen eigenen Tab. Strg+F springt direkt hinein.
+- **Tastenkürzel** – Alt+1 bis Alt+7 führen jetzt zu Start, Bibliothek, Entdecken, Musik, Koreanisch, Statistik und Einstellungen.
 
 ## 0.8.0 – 2026-11-28
 
-- 🧠 **Koreanisch lernt mit dir mit** – dein bisheriger Lernstand bleibt komplett erhalten:
-  - 🔁 **Klügere Wiederholung**: Jedes Wort bekommt seinen eigenen Abstand – was dir leichtfällt, kommt seltener, schnelle sichere Antworten rücken weiter nach hinten. Ein Fehler wirft ein Wort nicht mehr ganz auf null zurück. „Heute dran“ mischt Stufen und Fragearten, und ähnliche Zeichen (ㄱ/ㅋ/ㄲ) kommen gezielt gegeneinander dran.
-  - 🎲 Nur geraten? Ein Klick (oder Taste G) – dann kommt die Frage früher wieder.
-  - 📕 **Fehlerheft**: Falsche Antworten sammeln sich mit Erklärung, warum die Wahl nicht passte. An einem späteren Tag richtig, und der Eintrag verschwindet.
-  - 🎚️ Die Runden passen sich an: Läuft es sehr gut, gibt es mehr Antworten und mehr zum Selbstbauen, sonst wird es leichter.
-  - 👀👂💬🗣️ Fortschritt je Fähigkeit: Lesen, Hören, Verstehen, Sprechen.
-- 👂 **Hören & Sprechen**: neue Stufen „Laute unterscheiden“ (가/카/까 …), „Wörter hören“ mit Diktat und **Nachsprechen** mit Mikrofon – Vorlage hören, selbst aufnehmen, beide Lautstärkekurven vergleichen. Die Aufnahmen werden nicht gespeichert. Überall gibt es jetzt 🐢 zum langsamen Anhören, dazu leise Soundeffekte und „Automatisch vorlesen“ zum Abschalten.
-- 🎬 **Mehr Abwechslung**: Lückensätze, Dialoge mit zwei Stimmen, die Wortgruppen „Café & Alltag“ und „Familie & Anrede“, Mini-Geschichten zum Mitlesen, Blitzrunde, Memory, Wort des Tages und eine **Boss-Runde** am Ende jedes Bereichs (15 Fragen, 3 Leben, eine Krone).
-- 🎯 **Quests, XP und Abzeichen**: täglich drei Quests (eine darfst du tauschen), Wochenquests, über 30 Abzeichen und „Du gegen dich“ im Vergleich zur Vorwoche. 🧊 **Pause-Tage** schützen deine Serie: Ein einzelner ausgelassener Tag pro Woche ist frei, alle 7 Tage am Stück gibt es einen Pause-Tag dazu.
-- 🎟️ **Seasonpass**: alle 4 Wochen eine neue Season mit eigenem Thema – los geht es mit „Café in Seoul“. 30 Stufen mit Stickern, Titeln, Kartendesigns, Pause-Tagen und einer Bonus-Geschichte. Kostenlos, ohne Zufallsbelohnungen; wer hinterherhängt, bekommt doppelte XP, und verpasste Seasons lassen sich im Archiv nachholen.
+Der Koreanisch-Trainer passt sich jetzt an dich an – mit Hören, Sprechen und vielen neuen Spielformen. Dein Lernstand bleibt erhalten.
+
+### ✨ Neu
+- **Hören & Sprechen** – Neue Stufen „Laute unterscheiden“ (가/카/까), „Wörter hören“ mit Diktat und Nachsprechen mit dem Mikrofon. Deine Aufnahmen werden nicht gespeichert.
+- **Fehlerheft** – Falsche Antworten werden mit Erklärung gesammelt. Ein Eintrag verschwindet, sobald du die Frage an einem späteren Tag richtig beantwortest.
+- **Mehr Abwechslung** – Lückensätze, Dialoge mit zwei Stimmen, Mini-Geschichten, Blitzrunde, Memory, Wort des Tages und eine Boss-Runde am Ende jedes Bereichs.
+- **Neue Wortgruppen** – „Café & Alltag“ und „Familie & Anrede“.
+- **Quests, XP und Abzeichen** – Täglich drei Quests (eine darfst du tauschen), Wochenquests, über 30 Abzeichen und ein Vergleich mit deiner Vorwoche.
+- **Pause-Tage** – Ein ausgelassener Tag pro Woche kostet dich deine Serie nicht. Für 7 Tage am Stück gibt es einen weiteren Pause-Tag.
+- **Seasonpass** – Alle 4 Wochen eine neue Season mit eigenem Thema, los geht es mit „Café in Seoul“. Kostenlos und ohne Zufallsbelohnungen, verpasste Seasons kannst du nachholen.
+- **Langsam anhören** – Mit 🐢 hörst du alles in halbem Tempo.
+
+### 👍 Verbessert
+- **Klügere Wiederholung** – Jedes Wort wird in seinem eigenen Abstand wiederholt. Was dir leichtfällt, kommt seltener, und ein Fehler wirft ein Wort nicht mehr auf null zurück.
+- **„Nur geraten“** – Ein Klick (oder Taste G), und die Frage kommt früher wieder.
+- **Passender Schwierigkeitsgrad** – Läuft es gut, werden die Runden anspruchsvoller, sonst leichter.
+- **Fortschritt je Fähigkeit** – Lesen, Hören, Verstehen und Sprechen werden getrennt angezeigt.
+- **Soundeffekte und Vorlesen** – Leise Effekte beim Üben. Das automatische Vorlesen lässt sich abschalten.
 
 ## 0.7.4 – 2026-11-28
 
-- 📇 **Erst lernen, dann üben**: Jede Stufe im Koreanisch-Trainer zeigt vorher alle Zeichen, Wörter oder Sätze auf einen Blick und geht sie mit **Lernkarten** einzeln durch – mit Aussprache, Bedeutung und Merkhilfen. Beim ersten Mal geht es erst danach zu den Fragen; später kannst du die Karten jederzeit wiederholen. Die Wort-Stufen erklären außerdem, worum es geht – z. B. die zwei Zahlensysteme bei den Zahlen.
-- 👨 Die männliche Stimme klingt jetzt etwas reifer.
+Erst lernen, dann üben: Jede Stufe im Koreanisch-Trainer beginnt mit Lernkarten.
+
+### ✨ Neu
+- **Lernkarten** – Vor dem Quiz siehst du alle Zeichen, Wörter oder Sätze einer Stufe mit Aussprache, Bedeutung und Merkhilfen. Du kannst sie jederzeit wiederholen.
+
+### 👍 Verbessert
+- **Erklärungen** – Die Wort-Stufen erklären vorab, worum es geht, z. B. die zwei Zahlensysteme.
+- **Männliche Stimme** – Sie klingt jetzt etwas reifer.
 
 ## 0.7.3 – 2026-11-28
 
-- 👨👩 Die koreanische Aussprache gibt es jetzt mit **männlicher oder weiblicher Stimme**. Umschalten kannst du oben auf der Koreanisch-Seite, mit kurzer Hörprobe; deine Wahl bleibt gespeichert. Voreingestellt ist die männliche Stimme.
+Die koreanische Aussprache gibt es jetzt mit zwei Stimmen.
+
+### ✨ Neu
+- **Stimme wählen** – Männlich oder weiblich, umschaltbar oben auf der Koreanisch-Seite, mit kurzer Hörprobe. Voreingestellt ist die männliche Stimme.
 
 ## 0.7.2 – 2026-11-28
 
-- 🔊 **Aussprache ohne Installation**: Jedes Zeichen, jede Silbe, jedes Wort und jeder Satz im Koreanisch-Trainer ist jetzt eingesprochen und funktioniert auch offline. Die koreanische Windows-Stimme braucht es nur noch, wenn K-Love auch die Titel deiner eigenen Dramen vorlesen soll.
-- 👆 Im Koreanisch-Trainer bleibt die Rückmeldung nach einer Antwort stehen, bis du auf **Weiter** klickst (oder Enter drückst) – auch bei richtigen Antworten. So hast du Zeit für Erklärung und Aussprache.
+Die Aussprache funktioniert jetzt ohne Installation und offline.
+
+### 👍 Verbessert
+- **Eingesprochene Aussprache** – Alle Zeichen, Silben, Wörter und Sätze im Trainer sind eingesprochen. Die koreanische Windows-Stimme brauchst du nur noch, damit K-Love die Titel deiner eigenen Dramen vorliest.
+- **Mehr Zeit nach jeder Antwort** – Die Rückmeldung bleibt stehen, bis du auf **Weiter** klickst oder Enter drückst.
 
 ## 0.7.1 – 2026-11-28
 
-- 한 **Koreanisch** wird größer und verspielter – dein bisheriger Lernstand bleibt komplett erhalten:
-  - 💬 Neuer Bereich **Wörter verstehen**: „Was heißt das?“ mit den Drama-Wörtern, dazu Höflich & Alltag, Essen & Trinken, Gefühle und Zählen 1–10. Wird frei, sobald du die Drama-Wörter lesen kannst.
-  - 🧱 Neue Stufe **Silben-Baukasten**: Zeichen zu Blöcken zusammensetzen und wieder zerlegen.
-  - 💗 Jede richtige Antwort bringt ein Herz, eine perfekte Runde 5 extra. Mit den Herzen steigst du auf, vom 🌱 Neuling bis zum 👑 Hallyu-Star. Wer schon geübt hat, bekommt die Herzen für den bisherigen Lernstand gutgeschrieben.
-  - 🎯 **Tagesziel** (15 Herzen) und 🔥 **Combo** für mehrere richtige Antworten in Folge.
-  - 🔁 **Heute dran**: Verteilte Wiederholung – was du gerade zu vergessen beginnst, kommt genau dann wieder. Richtig beantwortet rückt ein Wort immer weiter nach hinten (1, 2, 4, 7, 14 Tage), falsch beantwortet ist es gleich wieder dran.
-  - 🧩 Neue Spielformen: **Silben antippen** (Wörter selbst zusammensetzen), **Paare finden** (Koreanisch ↔ Deutsch, mit Emojis) und **Sätze bauen**. In den Wort-Stufen wechseln sich die Formate ab.
-  - 🎬 Neuer Bereich **Dramen verstehen**: 22 typische Drama-Sätze von „오빠, 어디야?“ bis „왜 전화 안 받아?“ – nach jedem Satz siehst du jedes Wort mit Bedeutung.
-  - 💡 Falsch beantwortete Fragen kommen am Ende der Runde noch einmal.
+Der Koreanisch-Trainer wird größer und verspielter. Dein Lernstand bleibt erhalten.
+
+### ✨ Neu
+- **Wörter verstehen** – „Was heißt das?“ mit Drama-Wörtern, Höflichkeit & Alltag, Essen & Trinken, Gefühlen und Zahlen von 1 bis 10.
+- **Dramen verstehen** – 22 typische Drama-Sätze, jedes Wort mit seiner Bedeutung.
+- **Silben-Baukasten** – Zeichen zu Silben zusammensetzen und wieder zerlegen.
+- **Neue Spielformen** – Silben antippen, Paare finden und Sätze bauen.
+- **Herzen und Ränge** – Jede richtige Antwort bringt ein Herz, mit dem du vom 🌱 Neuling zum 👑 Hallyu-Star aufsteigst. Dein bisheriger Lernstand wird dir gutgeschrieben.
+- **Tagesziel und Combo** – 15 Herzen am Tag, und eine Combo für mehrere richtige Antworten hintereinander.
+- **Heute dran** – Wörter kommen genau dann wieder, wenn du sie zu vergessen beginnst.
+
+### 👍 Verbessert
+- **Zweite Chance** – Falsch beantwortete Fragen kommen am Ende der Runde noch einmal.
 
 ## 0.7.0 – 2026-11-27
 
-- 🧭 Aufgeräumtes Menü: oben nur noch Bibliothek, Entdecken, Musik und Koreanisch – jetzt auch auf kleineren Fenstern mit Text. **➕ Hinzufügen** ist ein eigener Knopf, Statistik und Einstellungen findest du unter **⋯**.
-- 📱 Auf dem Handy hat die untere Leiste nur noch fünf Felder: Bibliothek, Entdecken, ➕ in der Mitte, Musik und **Mehr** (Koreanisch, Statistik, Einstellungen).
-- 📚 Ruhigere Startseite: kleinere Begrüßung, Suche und Filter in einer Leiste, die beim Scrollen oben bleibt. Favoriten, Genre und Plattform stecken jetzt unter **Filter** – die Zahl am Knopf zeigt, wie viele aktiv sind. Bei aktiven Filtern siehst du „X von Y Dramen“, auf großen Bildschirmen passen sechs Poster in eine Reihe.
-- ⌨️ Alt+1…6 führen jetzt zu Bibliothek, Entdecken, Musik, Koreanisch, Statistik und Einstellungen. Hinzufügen bleibt Strg+N.
+Ein aufgeräumtes Menü und eine ruhigere Bibliothek.
+
+### 👍 Verbessert
+- **Menü** – Oben stehen nur noch die Hauptseiten. **➕ Hinzufügen** hat einen eigenen Knopf, Statistik und Einstellungen findest du unter **⋯**.
+- **Handy** – Die untere Leiste hat fünf Felder, mit ➕ in der Mitte und dem Rest unter **Mehr**.
+- **Bibliothek** – Suche und Filter stehen in einer Leiste, die beim Scrollen oben bleibt. Am Filter-Knopf siehst du, wie viele Filter aktiv sind.
+- **Große Bildschirme** – Sechs Poster passen in eine Reihe.
 
 ## 0.6.0 – 2026-11-27
 
-- 한 Neue Seite **Koreanisch**: ein Hangul-Trainer in zehn Stufen – von den ersten Vokalen über Silbenblöcke bis zu echten Drama-Wörtern (사랑해, 대박 …) und koreanischen Titeln deiner eigenen Dramen. Kurze Runden mit zehn Fragen, schwache Zeichen kommen öfter dran, dazu eine Hangul-Tafel und „Tage in Folge“. Mit installierter koreanischer Windows-Stimme hörst du auch die Aussprache.
-- ⌨️ Die neue Seite liegt auf Alt+5, Statistik und Einstellungen rücken auf Alt+6 und Alt+7.
+Neu: Koreanisch lernen, direkt in K-Love.
+
+### ✨ Neu
+- **Hangul-Trainer** – In zehn Stufen von den ersten Vokalen bis zu echten Drama-Wörtern und den koreanischen Titeln deiner Dramen. Kurze Runden, eine Hangul-Tafel und „Tage in Folge“.
+
+### 👍 Verbessert
+- **Tastenkürzel** – Koreanisch liegt auf Alt+5, Statistik und Einstellungen auf Alt+6 und Alt+7.
 
 ## 0.5.1 – 2026-11-27
 
-- 📺 Auf der Drama-Seite und in „Schaue gerade“ gibt es wieder **+1 Folge**. Nach der letzten Folge springt das Drama automatisch auf „Fertig“.
-- 🔁 **Nochmal schauen** für fertige Dramen: Der Fortschritt beginnt neu, die Rewatches zählen in der Statistik mit.
-- 💗 **Eigene Bewertungskategorien** unter Einstellungen → Bewertungskategorien: umbenennen, sortieren, neue anlegen (z. B. „Second Lead“) oder entfernen.
-- 📊 Statistik: neues Diagramm „Episoden pro Monat“ (aus den „+1“-Klicks). Stunden, die auf einer angenommenen Episodenlänge beruhen, sind als geschätzt gekennzeichnet.
-- 🛟 Mehr Sicherheitskopien: eine pro Tag (die letzten 7) und eine extra, wenn plötzlich viele Dramen fehlen. Alle lassen sich unter Einstellungen → Profil → Sicherheitskopien wiederherstellen.
-- 🔀 Zusammenführen holt gelöschte Dramen, Songs und Playlists nicht mehr zurück und übernimmt geänderte Songs.
-- 🖼️ Poster werden lokal gespeichert und sind danach auch offline da.
-- 🔎 Filter in der Bibliothek bleiben erhalten, wenn du ein Drama öffnest und zurückgehst. Neu: „Filter zurücksetzen“.
-- 💬 Eigene Dialoge und Hinweise statt der Windows-Fenster.
-- ⌨️ Tastenkürzel: Strg+F (Suche), Strg+N (neues Drama), Alt+1…6 (Seiten), Leertaste (Musik). Übersicht unter Einstellungen → Tastenkürzel. Die Herz-Bewertung lässt sich mit den Pfeiltasten bedienen.
-- 🪟 K-Love merkt sich Größe und Position des Fensters.
-- 🐛 Wer kurz nach Mitternacht ein Drama abschließt, bekommt nicht mehr das Datum vom Vortag.
-- 🔒 Zusätzlicher Schutz durch eine Content-Security-Policy.
+Mehr Kontrolle über deine Dramen und mehr Sicherheit für deine Daten.
+
+### ✨ Neu
+- **Nochmal schauen** – Fertige Dramen kannst du erneut starten. Rewatches zählen in der Statistik mit.
+- **Eigene Bewertungskategorien** – Umbenennen, sortieren, neue anlegen oder entfernen, unter Einstellungen → Bewertungskategorien.
+- **Episoden pro Monat** – Ein neues Diagramm in der Statistik.
+- **Tastenkürzel** – Strg+F für die Suche, Strg+N für ein neues Drama, Alt+1…6 für die Seiten und die Leertaste für die Musik. Eine Übersicht findest du unter Einstellungen.
+
+### 👍 Verbessert
+- **+1 Folge** – Ist wieder da. Nach der letzten Folge springt das Drama auf „Fertig“.
+- **Mehr Sicherheitskopien** – Täglich eine (die letzten 7 bleiben) und eine zusätzliche, wenn plötzlich viele Dramen fehlen.
+- **Poster offline** – Poster werden auf deinem PC gespeichert.
+- **Filter bleiben erhalten** – Auch wenn du ein Drama öffnest und zurückgehst.
+- **Fenster** – K-Love merkt sich Größe und Position.
+- **Dialoge** – Eigene, passende Hinweise statt der Windows-Fenster.
+- **Sicherheit** – Zusätzlicher Schutz vor eingeschleusten Inhalten.
+
+### 🐛 Behoben
+- Beim Zusammenführen tauchen gelöschte Dramen, Songs und Playlists nicht mehr wieder auf.
+- Wer kurz nach Mitternacht ein Drama abschließt, bekommt nicht mehr das Datum vom Vortag.
 
 ## 0.5.0 – 2026-11-27
 
-- ✨ Neue Seite **Entdecken**: aktuelle K-Dramen von Netflix, Viki, Disney+ & Co., passend zu deinen Bewertungen sortiert (Genres, Schauspieler und ähnliche Dramen – je besser bewertet, desto mehr zählen sie) und mit einem Klick auf die Merkliste. Dazu ältere, bekannte Serien, die du noch nicht hast. Unter Einstellungen → Meine Streaming-Anbieter wählst du, welche Dienste du hast.
+Neu: Entdecken – K-Dramen, die zu deinem Geschmack passen.
+
+### ✨ Neu
+- **Entdecken** – Aktuelle K-Dramen von Netflix, Viki, Disney+ und anderen, sortiert nach deinen Bewertungen. Ein Klick setzt sie auf die Merkliste.
+- **Klassiker** – Bekannte ältere Serien, die du noch nicht hast.
+- **Meine Streaming-Anbieter** – Unter Einstellungen wählst du, welche Dienste du nutzt.
 
 ## 0.4.0 – 2026-11-27
 
-- 🖼️ Beim Eintragen und Bearbeiten sucht K-Love das Poster jetzt automatisch, sobald du den Titel tippst – Suchfeld und Poster-URL sind weg. Passt es nicht, blätterst du mit „🔄 Anderes Poster“ durch die Treffer.
-- 🎶 Beim Speichern hinterlegt K-Love automatisch die OST von YouTube – als einzelne Songs mit Titel und Interpret –, wenn das Drama noch keine Songs hat. Abschalten und für alle vorhandenen Dramen nachladen unter Einstellungen → OST & YouTube.
-- 🎵 Neue Seite **Musik**: alle OST-Songs deiner Dramen an einem Ort, durchsuchbar, und eigene Playlists zum Zusammenstellen, Sortieren und Abspielen – auch zufällig.
-- ▶️ Neuer Mini-Player unten in der App: Musik läuft beim Seitenwechsel weiter, mit Weiter/Zurück, Zufall und Wiederholen.
-- 🚫 Werbeblocker für die eingebetteten YouTube-Videos (und Tracker). Abschaltbar unter Einstellungen → OST & YouTube.
+Musik aus deinen Dramen, immer dabei.
+
+### ✨ Neu
+- **Musik** – Alle OST-Songs deiner Dramen an einem Ort. Durchsuchbar, mit eigenen Playlists.
+- **Mini-Player** – Die Musik läuft beim Seitenwechsel weiter, mit Zufall und Wiederholen.
+- **OSTs automatisch** – Beim Speichern eines Dramas sucht K-Love die OST-Songs auf YouTube heraus.
+- **Werbeblocker** – Für die eingebetteten YouTube-Videos, abschaltbar unter Einstellungen.
+
+### 👍 Verbessert
+- **Poster automatisch** – Das Poster erscheint, während du den Titel tippst. Mit „🔄 Anderes Poster“ blätterst du durch die Treffer.
 
 ## 0.3.3 – 2026-11-27
 
-- ✨ Wer mehrere Versionen auf einmal überspringt, sieht im Update-Dialog jetzt alle Änderungen seitdem – auch bei mehr als zehn Versionen.
-- 🔔 „Morgen erinnern“ und „In einer Woche“ gelten nur noch für die angezeigte Version. Erscheint inzwischen eine neuere, meldet sich K-Love sofort.
+### 👍 Verbessert
+- **Update-Hinweise** – Überspringst du mehrere Versionen, siehst du alle Änderungen seitdem.
+
+### 🐛 Behoben
+- „Morgen erinnern“ gilt nur noch für die angezeigte Version. Kommt eine neuere heraus, meldet sich K-Love sofort.
 
 ## 0.3.2 – 2026-11-27
 
-- ⬆️ Unter Einstellungen → Profil gibt es wieder „Aus Datei laden“: eine K-Love-Sicherung (.json) öffnen und mit deinen Dramen zusammenführen oder sie ersetzen.
+### 👍 Verbessert
+- **Aus Datei laden** – Unter Einstellungen → Profil öffnest du wieder eine K-Love-Sicherung und kannst sie zusammenführen oder ersetzen.
 
 ## 0.3.1 – 2026-11-27
 
-- 📺 Aufgeräumter Fortschritt: Auf der Drama-Seite wählst du nur noch den Status – Episodenzähler und Datumsfelder sind weg.
+### 👍 Verbessert
+- **Einfacherer Fortschritt** – Auf der Drama-Seite wählst du nur noch den Status.
 
 ## 0.3.0 – 2026-11-26
 
-- 🎵 Beim Start spielt K-Love jetzt einen kurzen, leisen Lofi-Song. Stummschalten über den 🔊-Knopf oben oder unter Einstellungen → Startmusik.
-- 🧪 Erste Beta! Über Einstellungen → „Feedback senden“ oder „Fehler melden“ erreichst du uns direkt.
-- ⚙️ Aufgeräumte Einstellungen: nur noch Profil, Poster und App.
-- 💾 Dein Profil wird jetzt wenige Sekunden nach jeder Änderung gespeichert.
-- 📝 Beim Bearbeiten eines Dramas fragt K-Love nach, bevor ungespeicherte Änderungen verloren gehen.
-- 🛟 Falls doch einmal etwas abstürzt, siehst du statt eines leeren Fensters eine Erklärung und kannst den Fehler melden.
-- Die Bewertungskategorien sind jetzt fest vorgegeben. Excel-Import und -Export sind vorübergehend entfernt.
+Die erste Beta.
+
+### ✨ Neu
+- **Feedback senden** – Unter Einstellungen erreichst du uns direkt mit Ideen oder Fehlern.
+- **Startmusik** – Ein kurzer, leiser Lofi-Song beim Start, stummschaltbar mit 🔊.
+
+### 👍 Verbessert
+- **Automatisches Speichern** – Dein Profil wird wenige Sekunden nach jeder Änderung gespeichert.
+- **Nichts geht verloren** – Beim Bearbeiten fragt K-Love nach, bevor ungespeicherte Änderungen verloren gehen.
+- **Aufgeräumte Einstellungen** – Nur noch Profil, Poster und App.
+- **Hilfe bei Abstürzen** – Statt eines leeren Fensters siehst du eine Erklärung und kannst den Fehler melden.
+
+### 👋 Entfernt
+- Die Bewertungskategorien sind fest vorgegeben. Excel-Import und -Export sind vorübergehend entfernt.
 
 ## 0.2.0 – 2026-11-26
 
-- 💾 Dein Profil (alle Dramen, Songs und Einstellungen) wird automatisch in einer Datei gespeichert – standardmäßig unter Dokumente\K-Love, auf Wunsch z. B. in OneDrive.
-- 🛟 Sichereres Wiederherstellen: klarer Dialog, Zusammenführen überschreibt keine neueren Einträge mehr, und jede Wiederherstellung lässt sich rückgängig machen.
-- 🔔 Hinweis oben in der App, wenn die letzte Sicherung zu alt ist oder das Profil nicht gespeichert werden konnte.
-- ✨ Updates werden jetzt mit Changelog angeboten und erst nach deiner Zustimmung geladen – du kannst sie auf morgen oder nächste Woche verschieben oder eine Version überspringen.
-- K-Love gibt es nur noch als Windows-App, die Browser-Version entfällt.
+Deine Daten sind jetzt automatisch gesichert.
+
+### ✨ Neu
+- **Automatische Sicherung** – Alle Dramen, Songs und Einstellungen werden in einer Datei gespeichert, standardmäßig unter Dokumente\K-Love, auf Wunsch z. B. in OneDrive.
+- **Update-Hinweise** – Updates kommen mit Changelog und werden erst nach deiner Zustimmung geladen. Du kannst sie verschieben oder überspringen.
+- **Sicherungs-Hinweis** – K-Love meldet sich, wenn die letzte Sicherung zu alt ist.
+
+### 👍 Verbessert
+- **Wiederherstellen** – Ein klarer Dialog, keine überschriebenen neueren Einträge, und jede Wiederherstellung lässt sich rückgängig machen.
+
+### 👋 Entfernt
+- Die Browser-Version. K-Love gibt es nur noch als Windows-App.
 
 ## 0.1.1 – 2026-11-26
 
-- Interne Verbesserungen am Build.
+### 👍 Verbessert
+- Kleinere Verbesserungen im Hintergrund.
 
 ## 0.1.0 – 2026-11-26
 
-- Erste Version: K-Dramen sammeln und bewerten, OST-Player, Excel-Import und -Export, Poster und Statistiken.
+Die erste Version von K-Love.
+
+### ✨ Neu
+- K-Dramen sammeln und bewerten, OST-Player, Poster, Statistiken sowie Excel-Import und -Export.
