@@ -16,7 +16,7 @@ export default function DramaDetail() {
   if (!d)
     return (
       <p>
-        Drama nicht gefunden. <Link to="/">Zurück</Link>
+        Drama nicht gefunden. <Link to="/library">Zurück</Link>
       </p>
     )
 
@@ -35,7 +35,7 @@ export default function DramaDetail() {
   const remove = async () => {
     if (!(await confirmDialog(`„${d.title}“ wirklich löschen? Songs werden ebenfalls entfernt.`, { confirmLabel: 'Löschen', danger: true }))) return
     await deleteDrama(d.id)
-    nav('/', { replace: true })
+    nav('/library', { replace: true })
   }
 
   const rewatch = async () => {

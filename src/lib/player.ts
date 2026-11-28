@@ -3,7 +3,7 @@
  * und läuft beim Seitenwechsel weiter. Nur YouTube-Videos.
  */
 import { useSyncExternalStore } from 'react'
-import { stopBgm } from './bgm'
+import { holdLofi, stopRadio } from './bgm'
 import { youtubeVideoId } from './music'
 import type { Song } from '../types'
 
@@ -42,6 +42,8 @@ let state: PlayerState = { queue: [], order: [], pos: 0, playing: false, shuffle
 const listeners = new Set<() => void>()
 const set = (patch: Partial<PlayerState>) => {
   state = { ...state, ...patch }
+  // Solange die OST-Leiste offen ist (auch pausiert), macht der Lofi-Song Platz
+  holdLofi('ost', state.queue.length > 0)
   listeners.forEach((l) => l())
 }
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l))
@@ -69,7 +71,7 @@ function shuffled(n: number, first?: number) {
 /** Spielt eine Liste ab, beginnend bei start (Index in items) */
 export function playQueue(items: QueueItem[], start = 0, opts: { shuffle?: boolean; label?: string } = {}) {
   if (!items.length) return
-  stopBgm()
+  stopRadio()
   const shuffle = opts.shuffle ?? state.shuffle
   const order = shuffle ? shuffled(items.length, opts.shuffle ? undefined : start) : [...items.keys()]
   set({ queue: items, order, pos: shuffle ? 0 : start, playing: true, shuffle, label: opts.label })

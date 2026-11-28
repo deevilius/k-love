@@ -4,7 +4,9 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
 
 ## Unveröffentlicht
 
-- 📻 **Koreanisches Radio als Hintergrundmusik**: Statt nur kurz beim Start läuft jetzt Musik, solange K-Love offen ist – voreingestellt ein ruhiges koreanisches Internetradio (Lofi, Jazz, Gugak), wahlweise K-Pop-Radio oder der eingebaute Lofi-Song in Schleife. Sie stoppt, wenn du oben 🔊 drückst oder einen OST-Song startest. Beim Vorlesen wird sie leiser, beim Nachsprechen ist sie still. Ohne Internet springt der Lofi-Song ein. Das Radio erscheint unten im Player – mit Pause, Senderwechsel (⏮/⏭) und **Lautstärkeregler**. Auswahl auch unter Einstellungen → Hintergrundmusik.
+- 🏠 **Neue Startseite**: Statt gleich aller Poster begrüßt dich K-Love jetzt mit einem ruhigen Überblick – „Schaue gerade“, eine kurze Reihe „Als Nächstes“ und schnelle Wege zu Musik, Koreanisch und Entdecken. Die komplette Sammlung hat einen eigenen Tab **📚 Bibliothek** (Strg+F springt direkt dorthin). Tastenkürzel jetzt Alt+1 … 7.
+- 🎧 **Lofi im Hintergrund**: Der eingebaute Lofi-Song läuft leise in Schleife, solange K-Love offen ist – ohne Player-Leiste, an/aus oben mit 🔊, Lautstärke unter Einstellungen → Hintergrundmusik. Beim Vorlesen wird er leiser, beim Nachsprechen ist er still.
+- 📻 **Koreanisches Radio auf Wunsch**: Unter Musik → 📻 Radio warten drei koreanische Internetradios (ruhiger Lofi/Jazz/Gugak und zweimal K-Pop). Das Radio erscheint unten im Player mit Pause, Senderwechsel (⏮/⏭) und eigenem Lautstärkeregler. Solange Radio oder ein OST-Song läuft, macht der Lofi-Song Platz und spielt danach von selbst weiter.
 
 ## 0.8.0 – 2026-11-28
 

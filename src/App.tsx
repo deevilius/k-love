@@ -1,5 +1,6 @@
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import Home from './pages/Home'
 import Library from './pages/Library'
 import DramaDetail from './pages/DramaDetail'
 import DramaForm from './pages/DramaForm'
@@ -9,7 +10,7 @@ const Music = lazy(() => import('./pages/Music'))
 const Discover = lazy(() => import('./pages/Discover'))
 const Hangul = lazy(() => import('./pages/Hangul'))
 import { MiniPlayer } from './components/MiniPlayer'
-import { getPlayer, setPlaying, togglePlay, usePlayer } from './lib/player'
+import { getPlayer, togglePlay, usePlayer } from './lib/player'
 import { DialogHost } from './components/Dialogs'
 import { cx } from './lib/util'
 import { db } from './db/db'
@@ -18,7 +19,7 @@ import { BackupReminder } from './components/BackupReminder'
 import { UpdateDialog } from './components/UpdateDialog'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useDismiss } from './components/ui'
-import { bgmBarVisible, bgmTitle, getBgm, pauseBgm, playBgm, playBgmOnStartup, toggleBgm, useBgm } from './lib/bgm'
+import { getRadio, pauseRadio, playRadio, radioBarVisible, startBgmOnStartup, toggleLofi, useLofi, useRadio } from './lib/bgm'
 
 interface NavItem {
   to: string
@@ -29,7 +30,8 @@ interface NavItem {
 
 /** Hauptseiten – immer sichtbar in der Kopfzeile */
 const MAIN: NavItem[] = [
-  { to: '/', label: 'Bibliothek', icon: '📚', end: true },
+  { to: '/', label: 'Start', icon: '🏠', end: true },
+  { to: '/library', label: 'Bibliothek', icon: '📚' },
   { to: '/discover', label: 'Entdecken', icon: '✨' },
   { to: '/music', label: 'Musik', icon: '🎵' },
   { to: '/hangul', label: 'Koreanisch', icon: '한' },
@@ -39,12 +41,13 @@ const MORE: NavItem[] = [
   { to: '/stats', label: 'Statistik', icon: '📊' },
   { to: '/settings', label: 'Einstellungen', icon: '⚙️' },
 ]
-/** Reihenfolge für Alt+1 … 6 */
+/** Reihenfolge für Alt+1 … 7 */
 const SHORTCUT_PAGES = [...MAIN, ...MORE]
 
-/** Handy: Koreanisch wandert unter „Mehr“, damit die untere Leiste 5 Felder hat */
-const MOBILE_TABS = MAIN.filter((n) => n.to !== '/hangul')
-const MOBILE_MORE = [...MAIN.filter((n) => n.to === '/hangul'), ...MORE]
+/** Handy: Entdecken und Koreanisch wandern unter „Mehr“, damit die untere Leiste 5 Felder hat */
+const MOBILE_HIDDEN = ['/discover', '/hangul']
+const MOBILE_TABS = MAIN.filter((n) => !MOBILE_HIDDEN.includes(n.to))
+const MOBILE_MORE = [...MAIN.filter((n) => MOBILE_HIDDEN.includes(n.to)), ...MORE]
 
 const isActivePath = (pathname: string, n: NavItem) => (n.end ? pathname === n.to : pathname === n.to || pathname.startsWith(n.to + '/'))
 
@@ -118,7 +121,7 @@ const isTyping = (t: EventTarget | null) =>
 
 /**
  * Tastenkürzel (auch unter Einstellungen → Tastenkürzel aufgelistet):
- * Strg+F Suche, Strg+N neues Drama, Leertaste Musik an/aus, Alt+1…6 Seiten
+ * Strg+F Suche, Strg+N neues Drama, Leertaste OST/Radio an/aus, Alt+1…7 Seiten
  */
 function useShortcuts() {
   const nav = useNavigate()
@@ -130,21 +133,21 @@ function useShortcuts() {
       if (ctrl && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
         e.preventDefault()
         const input = document.getElementById('library-search')
-        if (loc.pathname === '/' && input) input.focus()
-        else nav('/', { state: { focusSearch: Date.now() } })
+        if (loc.pathname === '/library' && input) input.focus()
+        else nav('/library', { state: { focusSearch: Date.now() } })
       } else if (ctrl && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'n') {
         e.preventDefault()
         nav('/new')
-      } else if (e.altKey && !ctrl && /^[1-6]$/.test(e.key)) {
+      } else if (e.altKey && !ctrl && /^[1-7]$/.test(e.key)) {
         e.preventDefault()
         nav(SHORTCUT_PAGES[Number(e.key) - 1].to)
       } else if (e.key === ' ' && !ctrl && !e.altKey && !isTyping(e.target) && getPlayer().queue.length) {
         e.preventDefault()
         togglePlay()
-      } else if (e.key === ' ' && !ctrl && !e.altKey && !isTyping(e.target) && bgmBarVisible()) {
+      } else if (e.key === ' ' && !ctrl && !e.altKey && !isTyping(e.target) && radioBarVisible()) {
         e.preventDefault()
-        if (getBgm().status === 'off') playBgm()
-        else pauseBgm()
+        if (getRadio().status === 'off') playRadio()
+        else pauseRadio()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -155,11 +158,12 @@ function useShortcuts() {
 export default function App() {
   const loc = useLocation()
   useShortcuts()
-  const bgm = useBgm()
-  const bgmOn = bgm.status !== 'off'
-  const playerActive = usePlayer().queue.length > 0 || bgmBarVisible(bgm)
+  const lofi = useLofi()
+  const ostActive = usePlayer().queue.length > 0
+  const radio = useRadio()
+  const playerActive = ostActive || radioBarVisible(radio)
   useEffect(() => {
-    playBgmOnStartup()
+    startBgmOnStartup()
     // Browser bitten, die Daten dauerhaft zu speichern (nicht automatisch löschen)
     navigator.storage?.persist?.().catch(() => {})
     void db.open()
@@ -177,15 +181,14 @@ export default function App() {
         <div className="flex items-center gap-2">
         <button
           className="grid h-9 w-9 place-items-center rounded-full bg-pink-100 text-lg hover:bg-pink-200 dark:bg-white/10 dark:hover:bg-white/20"
-          onClick={() => {
-            // Hintergrundmusik an → laufenden OST-Song anhalten, sonst spielt beides
-            if (!bgmOn) setPlaying(false)
-            toggleBgm()
-          }}
-          title={bgmOn ? `${bgmTitle(bgm)} – stummschalten` : 'Hintergrundmusik einschalten'}
-          aria-label={bgmOn ? 'Hintergrundmusik stummschalten' : 'Hintergrundmusik einschalten'}
+          onClick={toggleLofi}
+          title={
+            !lofi.enabled ? 'Lofi-Hintergrundmusik einschalten' : lofi.held ? 'Lofi pausiert, solange Radio oder OST läuft – ausschalten' : 'Lofi-Hintergrundmusik ausschalten'
+          }
+          aria-label={lofi.enabled ? 'Lofi-Hintergrundmusik ausschalten' : 'Lofi-Hintergrundmusik einschalten'}
+          aria-pressed={lofi.enabled}
         >
-          <span className={cx(bgm.status === 'playing' && 'animate-pulse', bgm.status === 'connecting' && 'opacity-50')}>{bgmOn ? '🔊' : '🔇'}</span>
+          <span className={cx(lofi.playing && 'animate-pulse', lofi.held && 'opacity-50')}>{lofi.enabled ? '🔊' : '🔇'}</span>
         </button>
         <nav className="hidden items-center gap-1 sm:flex">
           {MAIN.map((n, i) => (
@@ -221,12 +224,14 @@ export default function App() {
         <ErrorBoundary key={loc.pathname}>
         <Suspense fallback={null}>
         <Routes>
-          <Route path="/" element={<Library />} />
+          <Route path="/" element={<Home />} />
+          <Route path="/library" element={<Library />} />
           <Route path="/new" element={<DramaForm />} />
           <Route path="/drama/:id" element={<DramaDetail />} />
           <Route path="/drama/:id/edit" element={<DramaForm />} />
           <Route path="/discover" element={<Discover />} />
           <Route path="/music" element={<Music />} />
+          <Route path="/music/radio" element={<Music radio />} />
           <Route path="/music/:playlistId" element={<Music />} />
           <Route path="/hangul" element={<Hangul />} />
           <Route path="/stats" element={<Stats />} />

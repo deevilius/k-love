@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useDramas } from '../db/repo'
 import { STATUS_LABELS, STATUS_ORDER, type Drama, type WatchStatus } from '../types'
 import { cx, fmtRating, overall } from '../lib/util'
-import { Empty, EpisodeStepper, Poster, Progress, ScoreBubble, StatusBadge, useDismiss } from '../components/ui'
+import { Empty, Poster, ScoreBubble, StatusBadge, useDismiss } from '../components/ui'
 import CoupleArt from '../components/CoupleArt'
 
 type Sort = 'updated' | 'title' | 'rating' | 'year' | 'added'
@@ -120,48 +120,15 @@ export default function Library() {
       </Empty>
     )
 
-  const watching = dramas.filter((d) => d.status === 'watching')
-
   return (
     <div className="space-y-5">
-      <section className="flex items-center gap-3">
-        <CoupleArt className="hidden w-20 shrink-0 sm:block" />
-        <div className="min-w-0">
-          <h1 className="h-display text-xl leading-tight font-bold sm:text-2xl">
-            <span className="text-pink-600 dark:text-pink-300">안녕하세요!</span> Deine K-Dramen
-          </h1>
-          <p className="text-sm text-stone-600 dark:text-rose-100/70">
-            {counts.all} Dramen · {counts.completed ?? 0} fertig geschaut
-            {watching.length > 0 && ` · ${watching.length} gerade dran`}
-          </p>
-        </div>
+      <section>
+        <h1 className="h-display text-2xl leading-tight font-bold">📚 Bibliothek</h1>
+        <p className="text-sm text-stone-600 dark:text-rose-100/70">
+          {counts.all} Dramen · {counts.completed ?? 0} fertig geschaut
+          {counts.watching ? ` · ${counts.watching} gerade dran` : ''}
+        </p>
       </section>
-
-      {watching.length > 0 && status === 'all' && !q && (
-        <section>
-          <h2 className="h-display mb-2 text-lg font-bold">
-            Schaue gerade 🍿 <span className="text-sm font-semibold text-stone-500 dark:text-rose-100/60">{watching.length}</span>
-          </h2>
-          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-            {watching.map((d) => (
-              <Link key={d.id} to={`/drama/${d.id}`} className="card flex w-72 shrink-0 snap-start gap-3 p-2.5 transition hover:-translate-y-0.5 hover:shadow-md">
-                <Poster drama={d} className="w-16 shrink-0 rounded-lg" />
-                <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
-                  <div className="truncate font-bold">{d.title}</div>
-                  <div className="flex items-center justify-between gap-2 text-xs text-stone-500 dark:text-rose-100/60">
-                    <span>
-                      Episode {d.currentEpisode ?? 0}
-                      {d.episodes ? ` / ${d.episodes}` : ''}
-                    </span>
-                    <EpisodeStepper drama={d} compact />
-                  </div>
-                  <Progress drama={d} />
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="sticky top-[3.75rem] z-20 -mx-4 space-y-2 border-b border-rose-100/70 bg-rose-50/85 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 dark:border-white/5 dark:bg-[#1a1220]/85">
         <div className="flex gap-2">
