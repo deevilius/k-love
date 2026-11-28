@@ -18,6 +18,7 @@ import {
   isUnlocked,
   knownLetters,
   lessonGroup,
+  lessonCards,
   letter,
   makeMix,
   makeRound,
@@ -37,11 +38,13 @@ import { confirmDialog } from '../components/Dialogs'
 import ChoiceExercise from '../components/hangul/ChoiceExercise'
 import { OrderExercise, TilesExercise } from '../components/hangul/ArrangeExercise'
 import PairsExercise from '../components/hangul/PairsExercise'
+import LearnCards from '../components/hangul/LearnCards'
 
 /** lesson: null = Tagesmix */
 type View =
   | { name: 'overview' }
   | { name: 'intro'; lesson: Lesson }
+  | { name: 'learn'; lesson: Lesson }
   | { name: 'quiz'; lesson: Lesson | null; round: number }
   | { name: 'done'; lesson: Lesson | null; result: RoundResult }
 
@@ -87,7 +90,26 @@ export default function Hangul() {
   }, [view.name])
   const startQuiz = (lesson: Lesson | null) => setView({ name: 'quiz', lesson, round: ++roundSeq })
 
-  if (view.name === 'intro') return <Intro lesson={view.lesson} library={dramas ?? []} onStart={() => startQuiz(view.lesson)} onBack={() => setView({ name: 'overview' })} />
+  if (view.name === 'intro')
+    return (
+      <Intro
+        lesson={view.lesson}
+        library={dramas ?? NO_DRAMAS}
+        practiced={progress.best[view.lesson.id] !== undefined}
+        onLearn={() => setView({ name: 'learn', lesson: view.lesson })}
+        onStart={() => startQuiz(view.lesson)}
+        onBack={() => setView({ name: 'overview' })}
+      />
+    )
+  if (view.name === 'learn')
+    return (
+      <LearnCards
+        title={view.lesson.title}
+        cards={lessonCards(view.lesson, dramas ?? NO_DRAMAS)}
+        onDone={() => startQuiz(view.lesson)}
+        onBack={() => setView({ name: 'intro', lesson: view.lesson })}
+      />
+    )
   if (view.name === 'quiz')
     // Erst starten, wenn die Bibliothek geladen ist (Titel-Stufe)
     return dramas ? (
@@ -396,9 +418,53 @@ function Bar({ value, className }: { value: number; className: string }) {
 
 // ---------- Einführung vor der Runde ----------
 
-function Intro({ lesson, library, onStart, onBack }: { lesson: Lesson; library: LibraryTitle[]; onStart: () => void; onBack: () => void }) {
+/** Erklärungen für die Wort-Stufen: worum es geht und was man sich merken kann */
+const LESSON_TIPS: Record<string, string[]> = {
+  bedeutung: [
+    'Lesen kannst du diese Wörter schon – jetzt lernst du, was sie bedeuten. Viele davon hörst du in fast jeder Folge.',
+    'Familienwörter wie 오빠 oder 언니 hängen davon ab, wer spricht: Eine Frau sagt zum älteren Bruder 오빠, ein Mann sagt 형.',
+  ],
+  hoeflich: [
+    'Koreanisch hat Höflichkeitsstufen. Gegenüber Fremden, Älteren und im Laden endet vieles auf -요 oder -니다 – das ist höflich.',
+    'Unter Freunden fällt die Endung weg (반말, „Du-Sprache“). In Dramen hörst du beides – oft ist es ein Zeichen, wie nah sich zwei Figuren sind.',
+  ],
+  essen: [
+    'Essen ist in Dramen überall – vom 라면 um Mitternacht bis zum 삼겹살-Grillabend mit den Kollegen.',
+    'Viele Gerichte heißen nach ihren Zutaten: 김밥 ist eine Reisrolle mit Seetang, in 비빔밥 wird der Reis (밥) mit Gemüse vermischt.',
+  ],
+  gefuehle: [
+    'Gefühle sagt man im Koreanischen meist ohne „ich“ – 배고파 heißt einfach „hungrig“ und bedeutet je nach Lage „Ich habe Hunger“ oder „Hast du Hunger?“.',
+    'Diese Formen sind locker (unter Freunden). Höflich hängt man -요 an.',
+  ],
+  zahlen: [
+    'Koreanisch hat zwei Zahlensysteme. Hier lernst du die koreanischen Zahlwörter von 하나 (1) bis 열 (10).',
+    'Damit zählt man Dinge, sagt sein Alter und die Uhrzeit (die Stunden). Für Geld, Datum und Minuten gibt es ein zweites System, das später kommt.',
+    'Geh die Karten in Ruhe durch und zähl laut mit – die Merkhilfen helfen bei den Zahlen, die sich ähnlich anhören.',
+  ],
+  antippen: ['Du kennst diese Wörter vom Lesen. Jetzt schreibst du sie selbst – geh sie vorher noch einmal durch und achte darauf, welche Silben dazugehören.'],
+}
+
+function Intro({
+  lesson,
+  library,
+  practiced,
+  onLearn,
+  onStart,
+  onBack,
+}: {
+  lesson: Lesson
+  library: LibraryTitle[]
+  /** Stufe wurde schon geübt – dann darf man direkt starten */
+  practiced: boolean
+  onLearn: () => void
+  onStart: () => void
+  onBack: () => void
+}) {
   const voice = useSpeech().any
   const ownTitles = useMemo(() => titleCards(library).own.length, [library])
+  const cards = useMemo(() => lessonCards(lesson, library), [lesson, library])
+  // Erst lernen, dann üben: Beim ersten Mal führt der Weg über die Lernkarten
+  const mustLearn = cards.length > 0 && !practiced
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
@@ -409,7 +475,7 @@ function Intro({ lesson, library, onStart, onBack }: { lesson: Lesson; library: 
 
       {lesson.kind === 'letters' && (
         <>
-          <p className="text-sm text-stone-600 dark:text-rose-100/70">Schau dir die neuen Zeichen kurz an{voice ? ' und hör sie dir an' : ''} – danach kommen zehn Fragen.</p>
+          <p className="text-sm text-stone-600 dark:text-rose-100/70">Das sind die neuen Zeichen{voice ? ' – tippe eins an, um es zu hören' : ''}. Mit den Lernkarten gehst du sie danach einzeln durch, dann kommen zehn Fragen.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {[...lesson.letters].map((c) => {
               const l = letter(c)!
@@ -467,17 +533,11 @@ function Intro({ lesson, library, onStart, onBack }: { lesson: Lesson; library: 
           <p>
             Lesen kannst du schon – jetzt geht es darum, was die Wörter <b>bedeuten</b>. Meist siehst du das koreanische Wort, manchmal die deutsche Bedeutung.
           </p>
-          <div className="flex flex-wrap gap-2">
-            {lesson.words.slice(0, 6).map((w) => (
-              <button key={w.ko} type="button" onClick={() => speakKorean(w.ko)} className="rounded-xl bg-rose-50 px-3 py-2 text-left dark:bg-white/5">
-                <span className="ko block text-lg font-bold text-pink-700 dark:text-pink-300">{w.ko}</span>
-                <span className="block text-xs text-stone-600 dark:text-rose-100/70">{w.de}</span>
-              </button>
-            ))}
-          </div>
-          <p className="text-stone-600 dark:text-rose-100/70">
-            Insgesamt {lesson.words.length} Wörter{voice ? ' – tippe eins an, um es zu hören' : ''}.
-          </p>
+          {LESSON_TIPS[lesson.id]?.map((t) => (
+            <p key={t} className="text-stone-700 dark:text-rose-100/80">
+              {t}
+            </p>
+          ))}
         </div>
       )}
 
@@ -499,6 +559,11 @@ function Intro({ lesson, library, onStart, onBack }: { lesson: Lesson; library: 
               </span>
             ))}
           </div>
+          {LESSON_TIPS[lesson.id]?.map((t) => (
+            <p key={t} className="text-stone-700 dark:text-rose-100/80">
+              {t}
+            </p>
+          ))}
           <p className="text-stone-600 dark:text-rose-100/70">Tasten 1–9 setzen eine Kachel, die Rücktaste nimmt sie zurück, Enter prüft.</p>
         </div>
       )}
@@ -536,10 +601,46 @@ function Intro({ lesson, library, onStart, onBack }: { lesson: Lesson; library: 
         </div>
       )}
 
-      <div className="flex gap-2">
-        <button type="button" className="btn-primary" onClick={onStart} autoFocus>
-          Los geht's – {ROUND_SIZE} Fragen
-        </button>
+      {cards.length > 0 && lesson.kind !== 'letters' && (
+        <div className="card space-y-3 p-5">
+          <div className="text-sm font-semibold">
+            Alle {cards.length} {lesson.kind === 'sentences' ? 'Sätze' : lesson.kind === 'titles' ? 'Titel' : 'Wörter'} auf einen Blick
+            {voice && <span className="font-normal text-stone-500 dark:text-rose-100/60"> – tippe eins an, um es zu hören</span>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {cards.map((c) => (
+              <button key={c.key} type="button" onClick={() => speakKorean(c.say)} className="rounded-xl bg-rose-50 px-3 py-2 text-left transition hover:bg-rose-100 dark:bg-white/5 dark:hover:bg-white/10">
+                <span className="ko block text-lg font-bold text-pink-700 dark:text-pink-300">
+                  {c.emoji && <span className="mr-1 font-sans" aria-hidden>{c.emoji}</span>}
+                  {c.ko}
+                </span>
+                <span className="block text-xs text-stone-600 dark:text-rose-100/70">{[c.rom, c.de].filter(Boolean).join(' · ')}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {mustLearn ? (
+          <>
+            <button type="button" className="btn-primary" onClick={onLearn} autoFocus>
+              📇 Erst lernen – {cards.length} Karten
+            </button>
+            <span className="text-xs text-stone-500 dark:text-rose-100/60">Danach kommen {ROUND_SIZE} Fragen dazu.</span>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn-primary" onClick={onStart} autoFocus>
+              Los geht's – {ROUND_SIZE} Fragen
+            </button>
+            {cards.length > 0 && (
+              <button type="button" className="btn-outline" onClick={onLearn}>
+                📇 Lernkarten wiederholen
+              </button>
+            )}
+          </>
+        )}
       </div>
     </div>
   )

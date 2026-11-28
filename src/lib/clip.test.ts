@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SPEECH_VOICES, clipDir, clipId, normalizeSpoken } from './clip'
-import { DRAMA_SENTENCES, LESSONS, LETTERS, compose, makeRound, spokenTexts } from './hangul'
+import { DRAMA_SENTENCES, LESSONS, LETTERS, compose, lessonCards, makeRound, spokenTexts } from './hangul'
 
 /** Reproduzierbarer Zufall (mulberry32) */
 function seeded(seed = 1) {
@@ -45,6 +45,24 @@ describe('Aufnahmen decken alles ab, was vorgelesen wird', () => {
           if (q.type === 'pairs') q.pairs.forEach((p) => need(p.ko))
         }
     expect([...missing]).toEqual([])
+  })
+
+  it('Lernkarten: jede Stufe mit festen Einträgen hat Karten, alles darauf ist eingesprochen', () => {
+    for (const l of LESSONS) {
+      const cards = lessonCards(l)
+      if (l.kind !== 'syllables' && l.kind !== 'build') expect(cards.length, `${l.id} braucht Lernkarten`).toBeGreaterThan(0)
+      // Alles, was die Runde abfragt, kam vorher auf einer Karte vor (Zeichen-Stufen wiederholen zusätzlich frühere Zeichen)
+      if (l.kind === 'meaning' || l.kind === 'spell' || l.kind === 'words') {
+        const shown = new Set(cards.map((c) => c.ko))
+        for (let s = 1; s <= 5; s++)
+          for (const q of makeRound(l, { items: {}, best: {}, days: [] }, seeded(s)))
+            if (q.say) expect(shown.has(q.say), `${q.say} fehlt auf den Karten von ${l.id}`).toBe(true)
+      }
+      for (const c of cards) {
+        expect(spoken.has(normalizeSpoken(c.say)), `${c.say} (${l.id}) hat keine Aufnahme`).toBe(true)
+        c.gloss?.forEach((g) => expect(spoken.has(normalizeSpoken(g.ko))).toBe(true))
+      }
+    }
   })
 
   it('Hangul-Tafel, Einführungen und Sätze', () => {

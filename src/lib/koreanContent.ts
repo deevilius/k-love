@@ -7,6 +7,8 @@ export interface Word {
   ko: string
   rom: string
   de: string
+  /** Merkhilfe für die Lernkarte */
+  hint?: string
 }
 
 /** Wörter, die man aus Dramen kennt */
@@ -99,16 +101,16 @@ export const FEELING_WORDS: Word[] = [
 
 /** Koreanische Zahlwörter (zum Zählen und für das Alter) */
 export const NUMBER_WORDS: Word[] = [
-  { ko: '하나', rom: 'hana', de: 'eins (1)' },
-  { ko: '둘', rom: 'dul', de: 'zwei (2)' },
-  { ko: '셋', rom: 'set', de: 'drei (3)' },
-  { ko: '넷', rom: 'net', de: 'vier (4)' },
-  { ko: '다섯', rom: 'daseot', de: 'fünf (5)' },
-  { ko: '여섯', rom: 'yeoseot', de: 'sechs (6)' },
-  { ko: '일곱', rom: 'ilgop', de: 'sieben (7)' },
-  { ko: '여덟', rom: 'yeodeol', de: 'acht (8)' },
-  { ko: '아홉', rom: 'ahop', de: 'neun (9)' },
-  { ko: '열', rom: 'yeol', de: 'zehn (10)' },
+  { ko: '하나', rom: 'hana', de: 'eins (1)', hint: '„Hanna“ ist die Nummer eins.' },
+  { ko: '둘', rom: 'dul', de: 'zwei (2)', hint: 'Zwei Tulpen – „dul“ klingt wie der Anfang von Tulpe.' },
+  { ko: '셋', rom: 'set', de: 'drei (3)', hint: 'Ein Set aus drei Teilen.' },
+  { ko: '넷', rom: 'net', de: 'vier (4)', hint: 'Vier ist nett – „net“. Reimt sich auf 셋 (3).' },
+  { ko: '다섯', rom: 'daseot', de: 'fünf (5)', hint: '„Da sitzt“ die Fünf. Achtung: Fünf und sechs reimen sich.' },
+  { ko: '여섯', rom: 'yeoseot', de: 'sechs (6)', hint: 'Wie 다섯 (5), nur mit „yeo“ vorne: 다섯 → 여섯.' },
+  { ko: '일곱', rom: 'ilgop', de: 'sieben (7)', hint: '„Il-gop“ – sieben Igel hoppeln.' },
+  { ko: '여덟', rom: 'yeodeol', de: 'acht (8)', hint: 'Fängt wie 여섯 (6) mit „yeo“ an – „yeo-deol“, gib acht!' },
+  { ko: '아홉', rom: 'ahop', de: 'neun (9)', hint: '„A-hop“ – neunmal hopp.' },
+  { ko: '열', rom: 'yeol', de: 'zehn (10)', hint: 'Kurz und rund wie die Zehn: „yeol“.' },
 ]
 
 // ---------- Emojis (Bild + Wort merkt man sich besser) ----------
