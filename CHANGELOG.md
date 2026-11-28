@@ -4,6 +4,8 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
 
 ## Unveröffentlicht
 
+## 0.7.2 – 2026-11-28
+
 - 🔊 **Aussprache ohne Installation**: Jedes Zeichen, jede Silbe, jedes Wort und jeder Satz im Koreanisch-Trainer ist jetzt eingesprochen und funktioniert auch offline. Die koreanische Windows-Stimme braucht es nur noch, wenn K-Love auch die Titel deiner eigenen Dramen vorlesen soll.
 - 👆 Im Koreanisch-Trainer bleibt die Rückmeldung nach einer Antwort stehen, bis du auf **Weiter** klickst (oder Enter drückst) – auch bei richtigen Antworten. So hast du Zeit für Erklärung und Aussprache.
 
