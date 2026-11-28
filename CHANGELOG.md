@@ -15,9 +15,12 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
-Ein ruhigerer Start: neue Startseite, leiser Lofi-Song im Hintergrund und koreanisches Radio, wann immer du magst.
+Ein ruhigerer Start: neue Startseite, leiser Lofi-Song im Hintergrund und koreanisches Radio, wann immer du magst. Außerdem speichert K-Love deine Daten jetzt noch sicherer.
 
 ### ✨ Neu
+- **Sichererer Speicher** – Deine Dramen, Songs, Playlists, Einstellungen und dein Koreanisch-Lernstand liegen jetzt in einer eigenen Datenbank auf deinem Rechner, ohne Cloud. Beim ersten Start nach dem Update zieht K-Love alles einmalig um und prüft danach jeden Eintrag. Vorher wird dein bisheriger Stand als „k-love-profil.vor-umzug.json“ aufgehoben. Klappt der Umzug nicht, arbeitet K-Love wie bisher weiter. Es geht nichts verloren.
+- **Datenbank-Sicherungen** – Kurz nach Änderungen, beim Beenden und vor jedem Update legt K-Love eine vollständige, geprüfte Kopie in den Ordner „Sicherungen“ neben deinem Profil. Behalten werden die letzten 10 und je eine pro Tag, Woche und Monat. Wiederherstellen kannst du sie unter Einstellungen → Profil → 🗄️ Datenbank-Sicherungen.
+- **Selbstheilung** – Ist die Datenbank einmal beschädigt, legt K-Love sie beiseite und spielt beim Start automatisch die neueste lesbare Sicherung ein. Ein Hinweis sagt dir, von wann der Stand ist.
 - **Startseite** – Ein Überblick statt aller Poster auf einmal: was du gerade schaust, was als Nächstes kommt, und schnelle Wege zu Musik, Koreanisch und Entdecken.
 - **Koreanisches Radio** – Drei Internetradios mit Lofi, Jazz, Gugak und K-Pop unter Musik → 📻 Radio. Mit Senderwechsel und eigener Lautstärke im Player.
 
@@ -25,6 +28,12 @@ Ein ruhigerer Start: neue Startseite, leiser Lofi-Song im Hintergrund und korean
 - **Hintergrundmusik** – Der Lofi-Song läuft jetzt leise in Schleife, ohne Player-Leiste. An und aus mit 🔊 oben, die Lautstärke stellst du unter Einstellungen ein. Während Radio oder OST-Songs laufen, pausiert er und spielt danach weiter.
 - **Bibliothek** – Deine komplette Sammlung hat einen eigenen Tab. Strg+F springt direkt hinein.
 - **Tastenkürzel** – Alt+1 bis Alt+7 führen jetzt zu Start, Bibliothek, Entdecken, Musik, Koreanisch, Statistik und Einstellungen.
+- **Lernfortschritt wird sofort gesichert** – Antworten im Koreanisch-Trainer landen jetzt schon Sekunden später in deiner Profildatei, nicht erst nach Minuten oder beim Beenden.
+- **Lautstärken und Ansicht mitgesichert** – Lautstärken, Radiosender sowie Sortierung und Ansicht der Bibliothek stecken jetzt in deinen Sicherungen und kommen bei einer Wiederherstellung mit.
+
+### 🐛 Behoben
+- **Einstellungen und Lernstand** – Schnelle Antworten im Trainer konnten eine gleichzeitig geänderte Einstellung überschreiben, das passiert nicht mehr.
+- **Beschädigte Profildatei** – Ist die Profildatei nicht mehr lesbar, wird sie jetzt aufbewahrt statt überschrieben. Du findest sie unter den Sicherheitskopien.
 
 ## 0.8.0 – 2026-11-28
 

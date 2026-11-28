@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { startLofi } from './lofi'
+import { setPref } from './prefs'
 
 /**
  * Musik außerhalb der OST-Songs, in zwei Ebenen:
@@ -85,13 +86,13 @@ const holds = new Set<string>()
 let started = false
 
 export function setLofiEnabled(on: boolean) {
-  localStorage.setItem(LOFI_KEY, on ? 'on' : 'off')
+  setPref(LOFI_KEY, on ? 'on' : 'off')
   started = true // ab jetzt gilt die Einstellung, auch ohne Startaufruf
   syncLofi()
 }
 
 export function setLofiVolume(v: number) {
-  localStorage.setItem(LOFI_VOLUME_KEY, String(Math.min(1, Math.max(0, v))))
+  setPref(LOFI_VOLUME_KEY, String(Math.min(1, Math.max(0, v))))
   lofiVoice?.setLevel(lofiLevel())
   emit()
 }
@@ -184,7 +185,7 @@ export const useRadioVolume = () => useSyncExternalStore(subscribe, radioVolume)
 const radioLevel = () => radioVolume() * 2 * duckLevel()
 
 export function setRadioVolume(v: number) {
-  localStorage.setItem(RADIO_VOLUME_KEY, String(Math.min(1, Math.max(0, v))))
+  setPref(RADIO_VOLUME_KEY, String(Math.min(1, Math.max(0, v))))
   radioVoice?.setLevel(radioLevel())
   emit()
 }
@@ -213,7 +214,7 @@ export function pauseRadio() {
 export function playRadio(stationId: string = radio.station) {
   const st = stationOf(stationId) ?? STATIONS[0]
   releaseRadio(true)
-  localStorage.setItem(RADIO_KEY, st.id)
+  setPref(RADIO_KEY, st.id)
   const id = radioRun
   radioVoice = connect(st, () => {
     if (id !== radioRun) return

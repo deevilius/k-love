@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useDramas } from '../db/repo'
+import { setPref } from '../lib/prefs'
 import { STATUS_LABELS, STATUS_ORDER, type Drama, type WatchStatus } from '../types'
 import { cx, fmtRating, overall } from '../lib/util'
 import { Empty, Poster, ScoreBubble, StatusBadge, useDismiss } from '../components/ui'
@@ -69,8 +70,8 @@ export default function Library() {
   }, [focusSearch, dramas === undefined])
   const [sort, setSortState] = useState<Sort>(() => load('klove.sort', 'updated'))
   const [view, setViewState] = useState<View>(() => load('klove.view', 'grid'))
-  const setSort = (s: Sort) => (setSortState(s), localStorage.setItem('klove.sort', JSON.stringify(s)))
-  const setView = (v: View) => (setViewState(v), localStorage.setItem('klove.view', JSON.stringify(v)))
+  const setSort = (s: Sort) => (setSortState(s), setPref('klove.sort', JSON.stringify(s)))
+  const setView = (v: View) => (setViewState(v), setPref('klove.view', JSON.stringify(v)))
 
   const { genres, platforms, counts } = useMemo(() => {
     const g = new Set<string>()

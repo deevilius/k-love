@@ -1,5 +1,4 @@
-import { liveQuery } from 'dexie'
-import { db } from '../db/db'
+import { onStoreChange } from '../db/store'
 import { exportBackup, getSettings, saveSettings, type Backup } from '../db/repo'
 
 /** Profil wird kurz nach jeder Änderung geschrieben; das Intervall ist nur die Rückfallebene */
@@ -9,10 +8,12 @@ const FIRST_DELAY = 10 * 1000
 
 const toJson = (b: Backup) => JSON.stringify(b, null, 2)
 
+const isUserData = (t: string) => !t.startsWith('kv:discover.') && t !== 'kv:undoSnapshot'
+
 /** Prüfsumme über die Nutzdaten – ohne Zeitstempel und Sicherungs-Metadaten */
 function contentHash(b: Backup): string {
   const { lastBackupAt: _a, lastAutoBackupHash: _b, backupReminderSnoozedUntil: _c, ...settings } = b.settings
-  const s = JSON.stringify([b.dramas, b.songs, b.playlists ?? [], settings])
+  const s = JSON.stringify([b.dramas, b.songs, b.playlists ?? [], settings, b.ui ?? {}])
   let h = 5381
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0
   return `${s.length.toString(36)}-${(h >>> 0).toString(36)}`
@@ -70,6 +71,13 @@ export async function runAutoBackup(force = false): Promise<string | null> {
 }
 
 /** Kopie des aktuellen Stands vor einer Wiederherstellung (nur Desktop, Fehler werden ignoriert) */
+/** Kopie vor dem Umzug in die lokale Datenbank (erzwungen, Fehler werden weitergegeben) */
+export async function writePreMigrationCopy(b: Backup) {
+  const api = window.klove?.backup
+  if (!api) return
+  await api.write(toJson(b), 'pre-migration', true)
+}
+
 export async function writePreRestoreCopy() {
   const api = window.klove?.backup
   if (!api) return
@@ -89,11 +97,11 @@ export function startAutoBackup(): () => void {
   }
   const first = setTimeout(tick, FIRST_DELAY)
   const timer = setInterval(tick, INTERVAL)
-  // Bei jeder Änderung an Dramen, Songs oder Playlists entprellt speichern (erste Meldung = Startzustand, überspringen)
+  // Bei jeder Änderung an Nutzerdaten entprellt speichern – auch Lernfortschritt und Einstellungen,
+  // aber nicht bei Zwischenspeichern aus dem Netz oder der Rückgängig-Kopie
   let debounce: ReturnType<typeof setTimeout> | undefined
-  let initial = true
-  const sub = liveQuery(() => Promise.all([db.dramas.toArray(), db.songs.toArray(), db.playlists.toArray()])).subscribe(() => {
-    if (initial) return void (initial = false)
+  const off2 = onStoreChange((topics) => {
+    if (!topics.some(isUserData)) return
     clearTimeout(debounce)
     debounce = setTimeout(tick, AFTER_CHANGE)
   })
@@ -103,7 +111,7 @@ export function startAutoBackup(): () => void {
     clearTimeout(first)
     clearInterval(timer)
     clearTimeout(debounce)
-    sub.unsubscribe()
+    off2()
     off()
   }
 }

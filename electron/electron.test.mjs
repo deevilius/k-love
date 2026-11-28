@@ -93,3 +93,19 @@ describe('Poster-Zwischenspeicher', () => {
     expect(fs.readdirSync(dir)).toEqual([])
   })
 })
+
+describe('beschädigtes Profil', () => {
+  it('wird vor dem Überschreiben aufbewahrt und ist als Sicherheitskopie lesbar', () => {
+    fs.writeFileSync(path.join(dir, FILES.profile), '{ kaputt')
+    writeProfile(dir, profile(3), 'profile', false)
+    const broken = listFiles(dir).find((f) => f.kind === 'broken')
+    expect(broken).toBeDefined()
+    expect(isReadableName(broken.name)).toBe(true)
+    expect(fs.readFileSync(path.join(dir, broken.name), 'utf8')).toBe('{ kaputt')
+  })
+
+  it('schreibt über eine Hilfsdatei und lässt keine Reste liegen', () => {
+    writeProfile(dir, profile(2), 'profile', false)
+    expect(fs.readdirSync(dir).filter((n) => n.endsWith('.tmp'))).toEqual([])
+  })
+})

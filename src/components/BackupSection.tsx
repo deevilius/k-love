@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { discardUndoSnapshot, restoreBackup, undoRestore, useAllSongs, useDramas, usePlaylists, useSettings, useUndoSnapshot, validateBackup, type Backup, type RestoreResult } from '../db/repo'
+import { discardUndoSnapshot, dumpToBackup, restoreBackup, undoRestore, useAllSongs, useDramas, usePlaylists, useSettings, useUndoSnapshot, validateBackup, type Backup, type RestoreResult } from '../db/repo'
 import { getAutoBackupError, onAutoBackupError, runAutoBackup, writePreRestoreCopy } from '../lib/autoBackup'
-import type { BackupConfig, BackupFile } from '../electron'
+import type { BackupConfig, BackupFile, DbSnapshotFile, DbStatus } from '../electron'
+import { getStore } from '../db/store'
 import { alertDialog, confirmDialog } from './Dialogs'
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
@@ -28,10 +29,20 @@ function useRestoreFlow() {
     }
   }
 
+  const openSnapshot = async (name: string) => {
+    try {
+      setPending({ backup: dumpToBackup(await window.klove!.db.readSnapshot(name)), source: name })
+    } catch (e) {
+      void alertDialog((e as Error).message)
+    }
+  }
+
   const doRestore = async (mode: 'replace' | 'merge') => {
     if (!pending) return
     try {
       await writePreRestoreCopy()
+      // zusätzlich eine vollständige Datenbank-Sicherung des jetzigen Stands
+      if (getStore().kind === 'sqlite') await window.klove!.db.snapshotNow('vor-wiederherstellung').catch((e) => console.error(e))
       const r = await restoreBackup(pending.backup, mode)
       setResult(describe(r, mode))
     } catch (e) {
@@ -42,7 +53,7 @@ function useRestoreFlow() {
   }
 
   const dialog = pending && <RestoreDialog backup={pending.backup} source={pending.source} onCancel={() => setPending(null)} onRestore={doRestore} />
-  return { openFile, openStored, result, setResult, dialog }
+  return { openFile, openStored, openSnapshot, result, setResult, dialog }
 }
 
 /** Oberste Karte der Einstellungen: Speicherstatus + Profilordner */
@@ -78,6 +89,7 @@ export function BackupSection() {
       {window.klove && <ProfileFolder onRestore={flow.openStored} />}
       <LoadFileButton onOpen={flow.openFile} />
       {window.klove && <StoredCopies onRestore={flow.openStored} />}
+      {window.klove && getStore().kind === 'sqlite' && <DatabaseCopies onRestore={flow.openSnapshot} />}
 
       {flow.result && <p className="text-sm font-semibold text-emerald-600">{flow.result}</p>}
 
@@ -161,7 +173,98 @@ const COPY_LABELS: Record<BackupFile['kind'], string> = {
   previous: 'Stand davor',
   'pre-restore': 'Vor der letzten Wiederherstellung',
   'pre-drop': 'Vor dem Löschen vieler Dramen',
+  'pre-migration': 'Vor dem Umzug in den neuen Speicher',
   daily: 'Tageskopie',
+  broken: 'Beschädigte Datei (aufbewahrt)',
+}
+
+const REASONS: Record<string, string> = {
+  auto: 'automatisch',
+  beenden: 'beim Beenden',
+  'vor-update': 'vor einem Update',
+  'vor-migration': 'vor einer Umstellung',
+  'vor-wiederherstellung': 'vor einer Wiederherstellung',
+  'nach-umzug': 'nach dem Umzug',
+  manuell: 'von Hand',
+}
+
+/** Vollständige Datenbank-Sicherungen (Ordner „Sicherungen“) und Prüfstatus */
+function DatabaseCopies({ onRestore }: { onRestore: (name: string) => void }) {
+  const api = window.klove!.db
+  const [files, setFiles] = useState<DbSnapshotFile[] | null>(null)
+  const [status, setStatus] = useState<DbStatus | null>(null)
+  const [busy, setBusy] = useState(false)
+  const load = () => {
+    void api.status().then(setStatus)
+    void api.snapshots().then(setFiles, () => setFiles([]))
+  }
+  const now = async () => {
+    setBusy(true)
+    try {
+      await api.snapshotNow('manuell')
+      load()
+    } catch (e) {
+      void alertDialog('Sicherung fehlgeschlagen: ' + (e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const check = async () => {
+    setBusy(true)
+    try {
+      const r = await api.integrity()
+      void alertDialog(r.result === 'ok' ? '✅ Die Datenbank ist in Ordnung.' : `⚠️ Bei der Prüfung wurde ein Problem gefunden: ${r.result}`)
+      load()
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <details className="rounded-xl bg-rose-50/60 p-3 text-sm dark:bg-white/5" onToggle={(e) => (e.currentTarget.open ? load() : undefined)}>
+      <summary className="cursor-pointer font-semibold">🗄️ Datenbank-Sicherungen</summary>
+      <p className="mt-2 text-xs text-stone-500 dark:text-rose-100/60">
+        Kurz nach jeder Änderung (höchstens alle 10 Minuten), beim Beenden und vor Updates entsteht eine vollständige, geprüfte Kopie. K-Love behält die letzten 10
+        sowie je eine pro Tag (7), Woche (4) und Monat (12).
+      </p>
+      {status && (
+        <p className="mt-2 text-xs">
+          {status.lastCheck ? `${status.lastCheck.result === 'ok' ? '✅' : '⚠️'} Geprüft am ${fmtDate(status.lastCheck.at)}` : 'Noch nicht geprüft'}
+          {status.snapshotError && <span className="font-semibold text-red-600"> · Letzte Sicherung fehlgeschlagen: {status.snapshotError}</span>}
+        </p>
+      )}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button className="btn-outline px-3 py-1 text-xs" disabled={busy} onClick={now}>
+          Jetzt sichern
+        </button>
+        <button className="btn-ghost px-3 py-1 text-xs" disabled={busy} onClick={check}>
+          Datenbank prüfen
+        </button>
+      </div>
+      {files === null ? null : files.length === 0 ? (
+        <p className="mt-2 text-xs">Noch keine Datenbank-Sicherungen vorhanden.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-rose-100 dark:divide-white/5">
+          {files.map((f) => (
+            <li key={f.dir + f.name} className="flex flex-wrap items-center gap-2 py-1.5">
+              <span className="min-w-0 flex-1">
+                <span className="font-semibold">{fmtDate(f.date)}</span>
+                <span className="text-stone-500 dark:text-rose-100/60"> · {Math.max(1, Math.round(f.size / 1024))} KB</span>
+              </span>
+              <button className="btn-outline px-3 py-1 text-xs" onClick={() => onRestore(f.name)}>
+                Wiederherstellen …
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {status?.lastSnapshot && (
+        <p className="mt-2 text-xs text-stone-500 dark:text-rose-100/60">
+          Letzte: {fmtDate(status.lastSnapshot.at)} ({REASONS[status.lastSnapshot.reason] ?? status.lastSnapshot.reason}) · {status.lastSnapshot.counts.dramas} Dramen,{' '}
+          {status.lastSnapshot.counts.songs} Songs
+        </p>
+      )}
+    </details>
+  )
 }
 
 /** Sicherheitskopien im Profilordner – aufklappbar, mit „Wiederherstellen“ */
@@ -176,7 +279,7 @@ function StoredCopies({ onRestore }: { onRestore: (name: string) => void }) {
     <details className="rounded-xl bg-rose-50/60 p-3 text-sm dark:bg-white/5" onToggle={(e) => (e.currentTarget.open ? void load() : undefined)}>
       <summary className="cursor-pointer font-semibold">🛟 Sicherheitskopien</summary>
       <p className="mt-2 text-xs text-stone-500 dark:text-rose-100/60">
-        K-Love hebt den vorherigen Stand, eine Kopie pro Tag (die letzten 7) und den Stand vor dem Löschen vieler Dramen auf.
+        Lesbare Profildateien: der vorherige Stand, eine Kopie pro Tag (die letzten 7) und der Stand vor dem Löschen vieler Dramen. Sie lassen sich auch auf einem anderen Rechner laden.
       </p>
       {files === null ? null : files.length === 0 ? (
         <p className="mt-2 text-xs">Noch keine Kopien vorhanden.</p>

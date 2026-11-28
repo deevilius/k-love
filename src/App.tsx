@@ -13,9 +13,9 @@ import { MiniPlayer } from './components/MiniPlayer'
 import { getPlayer, togglePlay, usePlayer } from './lib/player'
 import { DialogHost } from './components/Dialogs'
 import { cx } from './lib/util'
-import { db } from './db/db'
 import { startAutoBackup } from './lib/autoBackup'
 import { BackupReminder } from './components/BackupReminder'
+import { DbNotice } from './components/DbNotice'
 import { UpdateDialog } from './components/UpdateDialog'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useDismiss } from './components/ui'
@@ -166,7 +166,6 @@ export default function App() {
     startBgmOnStartup()
     // Browser bitten, die Daten dauerhaft zu speichern (nicht automatisch löschen)
     navigator.storage?.persist?.().catch(() => {})
-    void db.open()
     return startAutoBackup()
   }, [])
 
@@ -215,6 +214,7 @@ export default function App() {
         </div>
       </header>
 
+      <DbNotice />
       <BackupReminder />
       <UpdateDialog />
       <DialogHost />

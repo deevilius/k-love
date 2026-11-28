@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { db } from '../db/db'
-import { getSettings, newId } from '../db/repo'
+import { getStore } from '../db/store'
+import { getSettings, newId, removeFromAllPlaylists, transact } from '../db/repo'
 import { parseSongTitle } from './music'
 import type { Drama, Song } from '../types'
 
@@ -19,7 +19,7 @@ function setStatus(dramaId: string, s: OstStatus | undefined) {
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l))
 export const useOstStatus = (dramaId: string) => useSyncExternalStore(subscribe, () => status.get(dramaId))
 
-const songCount = (dramaId: string) => db.songs.where('dramaId').equals(dramaId).count()
+const songCount = async (dramaId: string) => (await getStore().songsByDrama(dramaId)).length
 
 /** Playlist-ID aus einem YouTube-Link, z. B. …/playlist?list=PL… */
 export function youtubeListId(url: string): string | null {
@@ -81,10 +81,10 @@ async function findAndAdd(dramaId: string, title: string): Promise<boolean> {
         : { id: newId(), dramaId, ...parseSongTitle(hit.title), url: `https://www.youtube.com/watch?v=${hit.id}`, source: 'youtube' },
     ]
 
-  return db.transaction('rw', db.songs, async () => {
+  return transact(async (tx) => {
     // Während der Suche könnte jemand schon selbst einen Song eingetragen haben
-    if ((await songCount(dramaId)) > 0) return false
-    await db.songs.bulkAdd(songs.map((s, i) => ({ ...s, order: i })))
+    if ((await tx.songsOf(dramaId)).length > 0) return false
+    songs.forEach((s, i) => tx.put('songs', { ...s, order: i }))
     return true
   })
 }
@@ -98,17 +98,15 @@ export async function splitPlaylistSong(song: Song): Promise<number> {
   if (!listId || !window.klove?.youtube) return 0
   const fresh = await playlistSongs(listId, song.dramaId)
   if (!fresh.length) return 0
-  await db.transaction('rw', db.songs, db.playlists, async () => {
-    const list = await db.songs.where('dramaId').equals(song.dramaId).sortBy('order')
+  await transact(async (tx) => {
+    const list = await tx.songsOf(song.dramaId)
     const i = list.findIndex((s) => s.id === song.id)
     if (i < 0) return
     const next = [...list.slice(0, i), ...fresh, ...list.slice(i + 1)].map((s, order) => ({ ...s, order }))
-    await db.songs.delete(song.id)
-    await db.songs.bulkPut(next)
+    tx.del('songs', song.id)
+    next.forEach((s) => tx.put('songs', s))
     // aus eigenen Playlists entfernen (eine ganze Playlist ist dort ohnehin nicht abspielbar)
-    await db.playlists.toCollection().modify((p) => {
-      p.songIds = p.songIds.filter((id) => id !== song.id)
-    })
+    await removeFromAllPlaylists(tx, [song.id], false)
   })
   return fresh.length
 }

@@ -1,9 +1,10 @@
 /**
  * Repository-Schicht: Die UI spricht nur mit diesen Funktionen.
- * Ein späterer Cloud-Sync (z. B. Supabase) kann hier ergänzt werden.
+ *
+ * Gespeichert wird in der lokalen Datenbank (siehe store.ts). Jede Änderung läuft über transact():
+ * Sie liest den aktuellen Stand, sammelt alle Schreibvorgänge und übergibt sie dem Speicher in EINEM Schritt
+ * (alles oder nichts). Schreibvorgänge laufen nacheinander, damit sich schnelle Klicks nicht überschreiben.
  */
-import { useLiveQuery } from 'dexie-react-hooks'
-import { db } from './db'
 import {
   DEFAULT_RATING_CATEGORIES,
   DEFAULT_SETTINGS,
@@ -16,6 +17,8 @@ import {
 } from '../types'
 import { today } from '../lib/util'
 import { normalizeProgress, type HangulProgress } from '../lib/hangul'
+import { getStore, keyOf, type DbOp, type DbTable } from './store'
+import { useDbQuery } from './live'
 
 export const newId = () => crypto.randomUUID()
 const now = () => new Date().toISOString()
@@ -37,13 +40,104 @@ export function emptyDrama(partial: Partial<Drama> = {}): Drama {
   }
 }
 
+// ---------- Transaktionen ----------
+
+interface KV {
+  key: string
+  value: unknown
+}
+
+/**
+ * Sicht auf den Speicher innerhalb einer Transaktion: Lesen sieht die eigenen, noch nicht
+ * übergebenen Änderungen bereits; geschrieben wird erst am Ende, in einem Schritt.
+ */
+export class Tx {
+  private overlay = new Map<DbTable, Map<string, object | null>>()
+  private cleared = new Set<DbTable>()
+  readonly ops: DbOp[] = []
+
+  private layer(t: DbTable) {
+    let m = this.overlay.get(t)
+    if (!m) this.overlay.set(t, (m = new Map()))
+    return m
+  }
+
+  async get<T>(t: DbTable, id: string): Promise<T | undefined> {
+    const m = this.overlay.get(t)
+    if (m?.has(id)) return (m.get(id) ?? undefined) as T | undefined
+    if (this.cleared.has(t)) return undefined
+    return getStore().get<T>(t, id)
+  }
+
+  private merge<T extends object>(t: DbTable, base: T[], filter: (v: T) => boolean = () => true): T[] {
+    const m = this.overlay.get(t)
+    if (!m?.size) return base
+    const out = base.filter((v) => !m.has(keyOf(t, v)))
+    for (const v of m.values()) if (v && filter(v as T)) out.push(v as T)
+    return out
+  }
+
+  async all<T extends object>(t: DbTable): Promise<T[]> {
+    return this.merge(t, this.cleared.has(t) ? [] : await getStore().all<T>(t))
+  }
+
+  async songsOf(dramaId: string): Promise<Song[]> {
+    const base = this.cleared.has('songs') ? [] : await getStore().songsByDrama(dramaId)
+    return this.merge<Song>('songs', base, (s) => s.dramaId === dramaId).sort(byOrder)
+  }
+
+  put(t: DbTable, value: object) {
+    this.layer(t).set(keyOf(t, value), value)
+    this.ops.push({ op: 'put', table: t, value })
+  }
+  del(t: DbTable, id: string) {
+    this.layer(t).set(id, null)
+    this.ops.push({ op: 'del', table: t, id })
+  }
+  clear(t: DbTable) {
+    this.overlay.delete(t)
+    this.cleared.add(t)
+    this.ops.push({ op: 'clear', table: t })
+  }
+
+  async kvGet<T>(key: string): Promise<T | undefined> {
+    return (await this.get<KV>('kv', key))?.value as T | undefined
+  }
+  kvPut(key: string, value: unknown) {
+    this.put('kv', { key, value })
+  }
+}
+
+const byOrder = (a: Song, b: Song) => (a.order ?? 0) - (b.order ?? 0) || (a.id < b.id ? -1 : 1)
+
+let queue: Promise<unknown> = Promise.resolve()
+
+/** Führt fn als eine Transaktion aus. Nie innerhalb einer anderen Transaktion aufrufen (würde warten). */
+export function transact<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+  const run = queue.then(async () => {
+    const tx = new Tx()
+    const result = await fn(tx)
+    if (tx.ops.length) await getStore().apply(tx.ops)
+    return result
+  })
+  queue = run.catch(() => {})
+  return run
+}
+
+// ---------- Schlüssel/Wert (Einstellungen, Zwischenspeicher) ----------
+export async function kvGet<T>(key: string): Promise<T | undefined> {
+  return ((await getStore().get<KV>('kv', key))?.value ?? undefined) as T | undefined
+}
+export const kvSet = (key: string, value: unknown) => transact(async (tx) => tx.kvPut(key, value))
+export const kvDelete = (key: string) => transact(async (tx) => tx.del('kv', key))
+
 // ---------- Gelöschte Einträge (für das Zusammenführen von Sicherungen) ----------
 const TOMB_KEY = 'tombstones'
 /** Löschungen werden ein Jahr lang gemerkt */
 const TOMB_MAX_AGE = 365 * 86400000
 
 export async function getTombstones(): Promise<Tombstone[]> {
-  return ((await db.kv.get(TOMB_KEY))?.value as Tombstone[] | undefined) ?? []
+  return (await kvGet<Tombstone[]>(TOMB_KEY)) ?? []
 }
 
 /** Vereinigt Löschlisten (jüngster Zeitpunkt gewinnt) und wirft alte Einträge weg */
@@ -59,36 +153,42 @@ export function mergeTombstones(...lists: Tombstone[][]): Tombstone[] {
   return [...m.values()]
 }
 
-/** Nur innerhalb einer Transaktion mit db.kv aufrufen */
-async function addTombstones(kind: Tombstone['kind'], ids: string[]) {
+async function addTombstones(tx: Tx, kind: Tombstone['kind'], ids: string[]) {
   if (!ids.length) return
   const at = now()
-  await db.kv.put({ key: TOMB_KEY, value: mergeTombstones(await getTombstones(), ids.map((id) => ({ kind, id, at }))) })
+  tx.kvPut(TOMB_KEY, mergeTombstones((await tx.kvGet<Tombstone[]>(TOMB_KEY)) ?? [], ids.map((id) => ({ kind, id, at }))))
 }
 
 // ---------- Dramen ----------
-export const useDramas = () => useLiveQuery(() => db.dramas.toArray(), [])
+export const useDramas = () => useDbQuery(() => getStore().all<Drama>('dramas'), [], ['dramas'])
 export const useDrama = (id: string | undefined) =>
   // undefined = lädt noch, null = nicht gefunden
-  useLiveQuery(async () => (id ? ((await db.dramas.get(id)) ?? null) : null), [id])
+  useDbQuery(async () => (id ? ((await getStore().get<Drama>('dramas', id)) ?? null) : null), [id], ['dramas'])
 
 export async function saveDrama(d: Drama) {
-  await db.dramas.put({ ...d, updatedAt: now() })
+  await transact(async (tx) => tx.put('dramas', { ...d, updatedAt: now() }))
   return d.id
 }
 
+/** Ändert einzelne Felder (wie Dexie update: fehlt der Eintrag, passiert nichts) */
+async function patch<T extends object>(tx: Tx, t: DbTable, id: string, changes: Partial<T>) {
+  const cur = await tx.get<T>(t, id)
+  if (cur) tx.put(t, { ...cur, ...changes })
+  return !!cur
+}
+
 export async function updateDrama(id: string, changes: Partial<Drama>) {
-  await db.dramas.update(id, { ...changes, updatedAt: now() })
+  await transact((tx) => patch<Drama>(tx, 'dramas', id, { ...changes, updatedAt: now() }))
 }
 
 export async function deleteDrama(id: string) {
-  await db.transaction('rw', db.dramas, db.songs, db.playlists, db.kv, async () => {
-    const songIds = await db.songs.where('dramaId').equals(id).primaryKeys()
-    await db.songs.bulkDelete(songIds)
-    await removeFromAllPlaylists(songIds)
-    await db.dramas.delete(id)
-    await addTombstones('drama', [id])
-    await addTombstones('song', songIds)
+  await transact(async (tx) => {
+    const songIds = (await tx.songsOf(id)).map((s) => s.id)
+    for (const s of songIds) tx.del('songs', s)
+    await removeFromAllPlaylists(tx, songIds)
+    tx.del('dramas', id)
+    await addTombstones(tx, 'drama', [id])
+    await addTombstones(tx, 'song', songIds)
   })
 }
 
@@ -121,12 +221,12 @@ export function episodeChanges(d: Drama, delta: 1 | -1, day = today()): Partial<
 
 /** Liest den aktuellen Stand in der Transaktion – schnelle Doppelklicks gehen so nicht verloren. Liefert true bei „Fertig“. */
 export async function stepEpisode(id: string, delta: 1 | -1): Promise<boolean> {
-  return db.transaction('rw', db.dramas, async () => {
-    const d = await db.dramas.get(id)
+  return transact(async (tx) => {
+    const d = await tx.get<Drama>('dramas', id)
     if (!d) return false
     const changes = episodeChanges(d, delta)
     if (!Object.keys(changes).length) return false
-    await db.dramas.update(id, { ...changes, updatedAt: now() })
+    tx.put('dramas', { ...d, ...changes, updatedAt: now() })
     return changes.status === 'completed' && d.status !== 'completed'
   })
 }
@@ -137,58 +237,59 @@ export const startRewatch = (d: Drama) =>
 
 // ---------- Songs ----------
 export const useSongs = (dramaId: string | undefined) =>
-  useLiveQuery(
-    () => (dramaId ? db.songs.where('dramaId').equals(dramaId).sortBy('order') : []),
-    [dramaId],
-  )
-export const useAllSongs = () => useLiveQuery(() => db.songs.toArray(), [])
+  useDbQuery(async () => (dramaId ? getStore().songsByDrama(dramaId) : []), [dramaId], ['songs'])
+export const useAllSongs = () => useDbQuery(() => getStore().all<Song>('songs'), [], ['songs'])
 
 export async function addSong(song: Omit<Song, 'id' | 'order'>) {
-  const count = await db.songs.where('dramaId').equals(song.dramaId).count()
-  await db.songs.add({ ...song, id: newId(), order: count, updatedAt: now() })
+  await transact(async (tx) => {
+    const count = (await tx.songsOf(song.dramaId)).length
+    tx.put('songs', { ...song, id: newId(), order: count, updatedAt: now() })
+  })
 }
-export const updateSong = (id: string, changes: Partial<Song>) => db.songs.update(id, { ...changes, updatedAt: now() })
+export const updateSong = (id: string, changes: Partial<Song>) => transact((tx) => patch<Song>(tx, 'songs', id, { ...changes, updatedAt: now() }))
 export async function deleteSong(id: string) {
-  await db.transaction('rw', db.songs, db.playlists, db.kv, async () => {
-    await db.songs.delete(id)
-    await removeFromAllPlaylists([id])
-    await addTombstones('song', [id])
+  await transact(async (tx) => {
+    tx.del('songs', id)
+    await removeFromAllPlaylists(tx, [id])
+    await addTombstones(tx, 'song', [id])
   })
 }
 
 export async function moveSong(dramaId: string, id: string, dir: -1 | 1) {
-  const list = await db.songs.where('dramaId').equals(dramaId).sortBy('order')
-  const i = list.findIndex((s) => s.id === id)
-  const j = i + dir
-  if (i < 0 || j < 0 || j >= list.length) return
-  ;[list[i], list[j]] = [list[j], list[i]]
-  const t = now()
-  await db.transaction('rw', db.songs, async () => {
-    await Promise.all(list.map((s, idx) => db.songs.update(s.id, { order: idx, updatedAt: t })))
+  await transact(async (tx) => {
+    const list = await tx.songsOf(dramaId)
+    const i = list.findIndex((s) => s.id === id)
+    const j = i + dir
+    if (i < 0 || j < 0 || j >= list.length) return
+    ;[list[i], list[j]] = [list[j], list[i]]
+    const t = now()
+    list.forEach((s, order) => tx.put('songs', { ...s, order, updatedAt: t }))
   })
 }
 
 // ---------- Eigene Playlists ----------
-export const usePlaylists = () => useLiveQuery(() => db.playlists.orderBy('name').toArray(), [])
+const byName = (a: Playlist, b: Playlist) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+export const usePlaylists = () => useDbQuery(async () => (await getStore().all<Playlist>('playlists')).sort(byName), [], ['playlists'])
 
 export async function createPlaylist(name: string, songIds: string[] = []) {
   const t = now()
   const p: Playlist = { id: newId(), name: name.trim() || 'Neue Playlist', songIds: [...new Set(songIds)], createdAt: t, updatedAt: t }
-  await db.playlists.add(p)
+  await transact(async (tx) => tx.put('playlists', p))
   return p.id
 }
 
-export const renamePlaylist = (id: string, name: string) => db.playlists.update(id, { name: name.trim() || 'Playlist', updatedAt: now() })
+export const renamePlaylist = (id: string, name: string) =>
+  transact((tx) => patch<Playlist>(tx, 'playlists', id, { name: name.trim() || 'Playlist', updatedAt: now() }))
 export const deletePlaylist = (id: string) =>
-  db.transaction('rw', db.playlists, db.kv, async () => {
-    await db.playlists.delete(id)
-    await addTombstones('playlist', [id])
+  transact(async (tx) => {
+    tx.del('playlists', id)
+    await addTombstones(tx, 'playlist', [id])
   })
 
 async function editPlaylist(id: string, fn: (songIds: string[]) => string[]) {
-  await db.transaction('rw', db.playlists, async () => {
-    const p = await db.playlists.get(id)
-    if (p) await db.playlists.update(id, { songIds: fn([...p.songIds]), updatedAt: now() })
+  await transact(async (tx) => {
+    const p = await tx.get<Playlist>('playlists', id)
+    if (p) tx.put('playlists', { ...p, songIds: fn([...p.songIds]), updatedAt: now() })
   })
 }
 
@@ -212,43 +313,56 @@ export const movePlaylistItem = (id: string, index: number, dir: -1 | 1) =>
     return list
   })
 
-/** Gelöschte Songs aus allen Playlists entfernen (nur innerhalb einer Transaktion mit db.playlists aufrufen) */
-async function removeFromAllPlaylists(songIds: string[]) {
+/** Gelöschte Songs aus allen Playlists entfernen */
+export async function removeFromAllPlaylists(tx: Tx, songIds: string[], touch = true) {
   if (!songIds.length) return
   const gone = new Set(songIds)
-  await db.playlists
-    .filter((p) => p.songIds.some((s) => gone.has(s)))
-    .modify((p) => {
-      p.songIds = p.songIds.filter((s) => !gone.has(s))
-      p.updatedAt = now()
-    })
+  for (const p of await tx.all<Playlist>('playlists')) {
+    if (p.songIds.some((s) => gone.has(s))) tx.put('playlists', { ...p, songIds: p.songIds.filter((s) => !gone.has(s)), ...(touch ? { updatedAt: now() } : {}) })
+  }
 }
 
 // ---------- Einstellungen ----------
-export function useSettings(): Settings {
-  const row = useLiveQuery(() => db.kv.get('settings'), [])
-  return mergeSettings(row?.value)
-}
+// Der Hangul-Lernstand liegt unter einem eigenen Schlüssel ('hangul'), damit sich Einstellungen
+// und Lernfortschritt nie gegenseitig überschreiben. In Sicherungen steht er weiterhin unter settings.hangul.
+const SETTINGS_KEY = 'settings'
+const HANGUL_KEY = 'hangul'
+
 function mergeSettings(v: unknown): Settings {
   const s = (v ?? {}) as Partial<Settings>
   return { ...DEFAULT_SETTINGS, ...s }
 }
+export function useSettings(): Settings {
+  const v = useDbQuery(() => kvGet<Settings>(SETTINGS_KEY), [], [`kv:${SETTINGS_KEY}`])
+  return mergeSettings(v)
+}
 export async function getSettings(): Promise<Settings> {
-  return mergeSettings((await db.kv.get('settings'))?.value)
+  return mergeSettings(await kvGet(SETTINGS_KEY))
+}
+async function txSettings(tx: Tx) {
+  return mergeSettings(await tx.kvGet(SETTINGS_KEY))
 }
 export async function saveSettings(changes: Partial<Settings>) {
-  const cur = await getSettings()
-  await db.kv.put({ key: 'settings', value: { ...cur, ...changes } })
+  await transact(async (tx) => saveSettingsIn(tx, changes))
+}
+async function saveSettingsIn(tx: Tx, changes: Partial<Settings>) {
+  const { hangul: _h, ...rest } = { ...(await txSettings(tx)), ...changes }
+  tx.kvPut(SETTINGS_KEY, rest)
 }
 
 // ---------- Hangul-Trainer ----------
-export const useHangulProgress = () => normalizeProgress(useSettings().hangul)
+async function hangulOf(read: (key: string) => Promise<unknown>): Promise<HangulProgress> {
+  const own = (await read(HANGUL_KEY)) as HangulProgress | undefined
+  // Rückfall für Daten, die noch nicht getrennt wurden
+  return normalizeProgress(own ?? ((await read(SETTINGS_KEY)) as Settings | undefined)?.hangul)
+}
+export const useHangulProgress = () => {
+  const p = useDbQuery(() => hangulOf(kvGet), [], [`kv:${HANGUL_KEY}`, `kv:${SETTINGS_KEY}`])
+  return p ?? normalizeProgress(undefined)
+}
 /** Ändert den Lernstand in einem Schritt (schnelle Antworten überschreiben sich nicht gegenseitig) */
 export async function updateHangul(fn: (p: HangulProgress) => HangulProgress) {
-  await db.transaction('rw', db.kv, async () => {
-    const cur = await getSettings()
-    await db.kv.put({ key: 'settings', value: { ...cur, hangul: fn(normalizeProgress(cur.hangul)) } })
-  })
+  await transact(async (tx) => tx.kvPut(HANGUL_KEY, fn(await hangulOf((k) => tx.kvGet(k)))))
 }
 
 // ---------- Bewertungskategorien ----------
@@ -259,16 +373,15 @@ export const saveRatingCategories = (list: RatingCategory[]) => saveSettings({ r
 
 /** Kategorie entfernen – die Noten dieser Kategorie verschwinden aus allen Dramen, damit der Durchschnitt stimmt */
 export async function removeRatingCategory(key: string) {
-  const cats = ratingCategories(await getSettings()).filter((c) => c.key !== key)
   const t = now()
-  await db.transaction('rw', db.dramas, db.kv, async () => {
-    await db.dramas
-      .filter((d) => d.ratings?.[key] !== undefined)
-      .modify((d) => {
-        delete d.ratings[key]
-        d.updatedAt = t
-      })
-    await saveSettings({ ratingCategories: cats })
+  await transact(async (tx) => {
+    const cats = ratingCategories(await txSettings(tx)).filter((c) => c.key !== key)
+    for (const d of await tx.all<Drama>('dramas')) {
+      if (d.ratings?.[key] === undefined) continue
+      const { [key]: _gone, ...ratings } = d.ratings
+      tx.put('dramas', { ...d, ratings, updatedAt: t })
+    }
+    await saveSettingsIn(tx, { ratingCategories: cats })
   })
 }
 
@@ -284,19 +397,35 @@ export interface Backup {
   /** Gelöschte Einträge; ältere Sicherungen haben keine */
   deleted?: Tombstone[]
   settings: Settings
+  /** Oberflächen-Einstellungen (Lautstärken, Sortierung …); ältere Sicherungen haben keine */
+  ui?: Record<string, string>
 }
 
-export async function exportBackup(): Promise<Backup> {
+export const UI_KEY = 'ui'
+
+/** Macht aus dem Inhalt einer Datenbank (oder Datenbank-Sicherung) eine Sicherung im bekannten Format */
+export function dumpToBackup(dump: { dramas: object[]; songs: object[]; playlists: object[]; kv: { key: string; value: unknown }[] }): Backup {
+  const kv = new Map(dump.kv.map((r) => [r.key, r.value]))
+  const settings = mergeSettings(kv.get(SETTINGS_KEY))
+  const hangul = (kv.get(HANGUL_KEY) as HangulProgress | undefined) ?? settings.hangul
+  const ui = kv.get(UI_KEY) as Record<string, string> | undefined
   return {
     app: 'k-love',
     version: 1,
     exportedAt: now(),
-    dramas: await db.dramas.toArray(),
-    songs: await db.songs.toArray(),
-    playlists: await db.playlists.toArray(),
-    deleted: await getTombstones(),
-    settings: await getSettings(),
+    dramas: dump.dramas as Drama[],
+    songs: dump.songs as Song[],
+    playlists: dump.playlists as Playlist[],
+    deleted: (kv.get(TOMB_KEY) as Tombstone[] | undefined) ?? [],
+    settings: hangul ? { ...settings, hangul } : settings,
+    ...(ui ? { ui } : {}),
   }
+}
+
+export async function exportBackup(): Promise<Backup> {
+  const s = getStore()
+  const [dramas, songs, playlists, kv] = await Promise.all([s.all<Drama>('dramas'), s.all<Song>('songs'), s.all<Playlist>('playlists'), s.all<KV>('kv')])
+  return dumpToBackup({ dramas, songs, playlists, kv })
 }
 
 /** Prüft eine eingelesene Datei und liefert die typisierte Sicherung oder wirft einen verständlichen Fehler. */
@@ -306,11 +435,13 @@ export function validateBackup(raw: unknown): Backup {
   if (b.version !== 1) throw new Error(`Unbekannte Sicherungsversion (${String(b.version)}). Bitte K-Love aktualisieren.`)
   if (!Array.isArray(b.dramas)) throw new Error('Die Sicherung enthält keine Dramenliste.')
   if (b.dramas.some((d) => !d || typeof d.id !== 'string' || typeof d.title !== 'string')) throw new Error('Die Sicherung enthält beschädigte Einträge.')
-  if (b.songs !== undefined && !Array.isArray(b.songs)) throw new Error('Die Songliste in der Sicherung ist beschädigt.')
+  if (b.songs !== undefined && (!Array.isArray(b.songs) || b.songs.some((s) => !s || typeof s.id !== 'string')))
+    throw new Error('Die Songliste in der Sicherung ist beschädigt.')
   if (b.playlists !== undefined && (!Array.isArray(b.playlists) || b.playlists.some((p) => !p || typeof p.id !== 'string' || !Array.isArray(p.songIds))))
     throw new Error('Die Playlists in der Sicherung sind beschädigt.')
   const deleted = Array.isArray(b.deleted) ? b.deleted.filter((t) => t && typeof t.id === 'string' && typeof t.at === 'string') : []
-  return { ...b, songs: b.songs ?? [], playlists: b.playlists ?? [], deleted } as Backup
+  const ui = b.ui && typeof b.ui === 'object' && !Array.isArray(b.ui) ? b.ui : undefined
+  return { ...b, songs: b.songs ?? [], playlists: b.playlists ?? [], deleted, ui } as Backup
 }
 
 export interface RestoreResult {
@@ -326,6 +457,22 @@ export interface RestoreResult {
 
 const UNDO_KEY = 'undoSnapshot'
 
+/** Ersetzt alles durch eine Sicherung (innerhalb einer Transaktion) */
+function replaceAll(tx: Tx, b: Backup, keep?: Partial<Settings>) {
+  for (const t of ['dramas', 'songs', 'playlists'] as const) tx.clear(t)
+  b.dramas.forEach((d) => tx.put('dramas', d))
+  b.songs.forEach((s) => tx.put('songs', s))
+  ;(b.playlists ?? []).forEach((p) => tx.put('playlists', p))
+  tx.kvPut(TOMB_KEY, b.deleted ?? [])
+  if (b.settings) {
+    const { hangul, ...settings } = b.settings
+    tx.kvPut(SETTINGS_KEY, { ...settings, ...keep })
+    if (hangul) tx.kvPut(HANGUL_KEY, hangul)
+    else tx.del('kv', HANGUL_KEY)
+  }
+  if (b.ui) tx.kvPut(UI_KEY, b.ui)
+}
+
 /**
  * Stellt eine Sicherung wieder her. Vorher wird der aktuelle Stand als Rückgängig-Kopie gespeichert.
  * - replace: aktuelle Dramen/Songs/Einstellungen werden durch die Sicherung ersetzt
@@ -334,22 +481,15 @@ const UNDO_KEY = 'undoSnapshot'
  */
 export async function restoreBackup(raw: Backup, mode: 'replace' | 'merge'): Promise<RestoreResult> {
   const b = validateBackup(raw)
-  const snapshot = await exportBackup()
   const res: RestoreResult = { added: 0, updated: 0, skipped: 0, removed: 0, songsAdded: 0, songsUpdated: 0, playlistsAdded: 0 }
   const playlists = b.playlists ?? []
-  await db.transaction('rw', db.dramas, db.songs, db.playlists, db.kv, async () => {
-    await db.kv.put({ key: UNDO_KEY, value: snapshot })
+  await transact(async (tx) => {
+    const snapshot = await exportBackup()
+    tx.kvPut(UNDO_KEY, snapshot)
     if (mode === 'replace') {
-      await db.dramas.clear()
-      await db.songs.clear()
-      await db.playlists.clear()
-      await db.dramas.bulkPut(b.dramas)
-      await db.songs.bulkPut(b.songs)
-      await db.playlists.bulkPut(playlists)
-      await db.kv.put({ key: TOMB_KEY, value: mergeTombstones(b.deleted ?? []) })
-      res.playlistsAdded = playlists.length
       // Zeitpunkt der letzten Sicherung dieses Geräts behalten
-      if (b.settings) await db.kv.put({ key: 'settings', value: { ...b.settings, lastBackupAt: snapshot.settings.lastBackupAt, lastAutoBackupHash: undefined } })
+      replaceAll(tx, { ...b, deleted: mergeTombstones(b.deleted ?? []) }, { lastBackupAt: snapshot.settings.lastBackupAt, lastAutoBackupHash: undefined })
+      res.playlistsAdded = playlists.length
       res.added = b.dramas.length
       res.songsAdded = b.songs.length
       return
@@ -365,7 +505,6 @@ export async function restoreBackup(raw: Backup, mode: 'replace' | 'merge'): Pro
 
     // Dramen
     const local = new Map(snapshot.dramas.map((d) => [d.id, d]))
-    const put: Drama[] = []
     for (const d of b.dramas) {
       if (deletedHere('drama', d.id, d.updatedAt)) {
         res.skipped++
@@ -373,93 +512,85 @@ export async function restoreBackup(raw: Backup, mode: 'replace' | 'merge'): Pro
       }
       const cur = local.get(d.id)
       if (!cur) {
-        put.push(d)
+        tx.put('dramas', d)
         res.added++
       } else if ((d.updatedAt ?? '') > (cur.updatedAt ?? '')) {
-        put.push(d)
+        tx.put('dramas', d)
         res.updated++
       } else res.skipped++
     }
-    await db.dramas.bulkPut(put)
     // In der Sicherung gelöscht, hier seitdem nicht mehr geändert → hier auch löschen
-    const goneDramas = snapshot.dramas.filter((d) => {
-      const at = remoteTomb.get(`drama:${d.id}`)
-      return at !== undefined && (d.updatedAt ?? '') < at
-    })
-    const goneDramaIds = new Set(goneDramas.map((d) => d.id))
-    await db.dramas.bulkDelete([...goneDramaIds])
+    const goneDramaIds = new Set(
+      snapshot.dramas
+        .filter((d) => {
+          const at = remoteTomb.get(`drama:${d.id}`)
+          return at !== undefined && (d.updatedAt ?? '') < at
+        })
+        .map((d) => d.id),
+    )
+    goneDramaIds.forEach((id) => tx.del('dramas', id))
     res.removed += goneDramaIds.size
 
     // Songs
     const localSongs = new Map(snapshot.songs.map((s) => [s.id, s]))
-    const putSongs: Song[] = []
     for (const s of b.songs) {
       if (deletedHere('song', s.id, s.updatedAt) || deletedHere('drama', s.dramaId) || goneDramaIds.has(s.dramaId)) continue
       const cur = localSongs.get(s.id)
       if (!cur) {
-        putSongs.push(s)
+        tx.put('songs', s)
         res.songsAdded++
       } else if ((s.updatedAt ?? '') > (cur.updatedAt ?? '')) {
-        putSongs.push(s)
+        tx.put('songs', s)
         res.songsUpdated++
       }
     }
-    await db.songs.bulkPut(putSongs)
     const goneSongIds = snapshot.songs
       .filter((s) => goneDramaIds.has(s.dramaId) || (remoteTomb.has(`song:${s.id}`) && (s.updatedAt ?? '') < remoteTomb.get(`song:${s.id}`)!))
       .map((s) => s.id)
-    await db.songs.bulkDelete(goneSongIds)
+    goneSongIds.forEach((id) => tx.del('songs', id))
 
     // Playlists: fehlende ergänzen, vorhandene nur, wenn die Sicherung neuer ist
     const localPl = new Map((snapshot.playlists ?? []).map((p) => [p.id, p]))
-    const putPl = playlists.filter((p) => {
-      if (deletedHere('playlist', p.id, p.updatedAt)) return false
+    for (const p of playlists) {
+      if (deletedHere('playlist', p.id, p.updatedAt)) continue
       const cur = localPl.get(p.id)
       if (!cur) res.playlistsAdded++
-      return !cur || (p.updatedAt ?? '') > (cur.updatedAt ?? '')
-    })
-    await db.playlists.bulkPut(putPl)
+      if (!cur || (p.updatedAt ?? '') > (cur.updatedAt ?? '')) tx.put('playlists', p)
+    }
     const gonePl = (snapshot.playlists ?? []).filter((p) => {
       const at = remoteTomb.get(`playlist:${p.id}`)
       return at !== undefined && (p.updatedAt ?? '') < at
     })
-    await db.playlists.bulkDelete(gonePl.map((p) => p.id))
+    gonePl.forEach((p) => tx.del('playlists', p.id))
     res.removed += gonePl.length
-    await removeFromAllPlaylists(goneSongIds)
+    await removeFromAllPlaylists(tx, goneSongIds)
 
-    await db.kv.put({ key: TOMB_KEY, value: mergeTombstones(snapshot.deleted ?? [], b.deleted ?? []) })
+    tx.kvPut(TOMB_KEY, mergeTombstones(snapshot.deleted ?? [], b.deleted ?? []))
   })
   return res
 }
 
-export const useUndoSnapshot = () => useLiveQuery(async () => ((await db.kv.get(UNDO_KEY))?.value as Backup | undefined) ?? null, [])
+export const useUndoSnapshot = () => useDbQuery(async () => (await kvGet<Backup>(UNDO_KEY)) ?? null, [], [`kv:${UNDO_KEY}`])
 
 /** Macht die letzte Wiederherstellung rückgängig. */
 export async function undoRestore() {
-  const snap = (await db.kv.get(UNDO_KEY))?.value as Backup | undefined
-  if (!snap) throw new Error('Nichts zum Rückgängigmachen vorhanden.')
-  await db.transaction('rw', db.dramas, db.songs, db.playlists, db.kv, async () => {
-    await db.dramas.clear()
-    await db.songs.clear()
-    await db.playlists.clear()
-    await db.dramas.bulkPut(snap.dramas)
-    await db.songs.bulkPut(snap.songs)
-    await db.playlists.bulkPut(snap.playlists ?? [])
-    await db.kv.put({ key: TOMB_KEY, value: snap.deleted ?? [] })
-    await db.kv.put({ key: 'settings', value: snap.settings })
-    await db.kv.delete(UNDO_KEY)
+  await transact(async (tx) => {
+    const snap = await tx.kvGet<Backup>(UNDO_KEY)
+    if (!snap) throw new Error('Nichts zum Rückgängigmachen vorhanden.')
+    replaceAll(tx, validateBackup(snap))
+    tx.del('kv', UNDO_KEY)
   })
 }
 
-export const discardUndoSnapshot = () => db.kv.delete(UNDO_KEY)
+export const discardUndoSnapshot = () => kvDelete(UNDO_KEY)
 
 export async function bulkAddDramas(list: Drama[]) {
-  await db.dramas.bulkPut(list)
+  await transact(async (tx) => list.forEach((d) => tx.put('dramas', d)))
 }
 
 export async function allDramas() {
-  return db.dramas.toArray()
+  return getStore().all<Drama>('dramas')
 }
 export async function allSongs() {
-  return db.songs.toArray()
+  return getStore().all<Song>('songs')
 }

@@ -3,7 +3,7 @@
  * Wikidata kennt rund 1.200 bekanntere südkoreanische Serien inkl. Alternativtiteln,
  * TVmaze-ID (für Poster) und Netflix-ID. Poster lädt K-Love nur für die angezeigten Serien.
  */
-import { db } from '../db/db'
+import { kvDelete, kvGet, kvSet } from '../db/repo'
 import { mapTvmazeShow, norm, type PosterCandidate, type TvmazeShow } from './freePosters'
 import { diversify, tasteMatch, type Taste } from './discover'
 
@@ -109,12 +109,12 @@ async function fetchCatalog(): Promise<Classic[]> {
 
 /** Katalog aus dem Speicher; einmal pro Woche neu von Wikidata */
 export async function loadClassics(force = false): Promise<Classic[]> {
-  const cached = (await db.kv.get(CATALOG_KEY))?.value as { at: number; items: Classic[] } | undefined
+  const cached = (await kvGet(CATALOG_KEY)) as { at: number; items: Classic[] } | undefined
   if (cached && !force && Date.now() - cached.at < CATALOG_MAX_AGE) return cached.items
   try {
     const items = await fetchCatalog()
-    void db.kv.put({ key: CATALOG_KEY, value: { at: Date.now(), items } })
-    void db.kv.delete('discover.classics') // alte Version ohne Besetzung
+    void kvSet(CATALOG_KEY, { at: Date.now(), items })
+    void kvDelete('discover.classics') // alte Version ohne Besetzung
     return items
   } catch (e) {
     if (cached) return cached.items // lieber alt als gar nichts
@@ -172,7 +172,7 @@ async function fetchShow(id: number): Promise<TvmazeShow | null> {
 
 /** Lädt fehlende TVmaze-Daten für diese IDs (gespeichert, also nur einmal) */
 export async function loadShows(ids: number[]): Promise<ShowCache> {
-  showCache ??= (((await db.kv.get(SHOWS_KEY))?.value as ShowCache | undefined) ?? {})
+  showCache ??= ((await kvGet<ShowCache | undefined>(SHOWS_KEY)) ?? {})
   const cache = showCache
   const queue = ids.filter((id) => !(id in cache))
   if (!queue.length) return { ...cache }
@@ -199,7 +199,7 @@ export async function loadShows(ids: number[]): Promise<ShowCache> {
     }
   }
   await Promise.all([worker(), worker(), worker()])
-  void db.kv.put({ key: SHOWS_KEY, value: cache })
+  void kvSet(SHOWS_KEY, cache)
   return { ...cache }
 }
 

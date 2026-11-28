@@ -8,11 +8,45 @@ export interface BackupFile {
   name: string
   /** profile = aktuelles Profil, previous = Stand davor, pre-restore = vor der letzten Wiederherstellung,
    *  pre-drop = vor dem Löschen vieler Dramen, daily = Tageskopie im Unterordner Verlauf */
-  kind: 'profile' | 'previous' | 'pre-restore' | 'pre-drop' | 'daily'
+  kind: 'profile' | 'previous' | 'pre-restore' | 'pre-drop' | 'pre-migration' | 'daily' | 'broken'
   date: string
   size: number
   /** Anzahl Dramen in der Datei, -1 = nicht lesbar */
   dramas: number
+}
+
+export type DbTable = 'dramas' | 'songs' | 'playlists' | 'kv'
+export type DbOp = { op: 'put'; table: DbTable; value: object } | { op: 'del'; table: DbTable; id: string } | { op: 'clear'; table: DbTable }
+export interface DbDump {
+  dramas: object[]
+  songs: object[]
+  playlists: object[]
+  kv: { key: string; value: unknown }[]
+}
+export type DbCounts = Record<DbTable, number>
+export interface DbSnapshotInfo {
+  name: string
+  dir: string
+  at: string
+  reason: string
+  counts: DbCounts
+}
+export interface DbSnapshotFile {
+  name: string
+  dir: string
+  date: string
+  size: number
+}
+export interface DbStatus {
+  /** Umzug aus IndexedDB erledigt */
+  migrated: boolean
+  empty: boolean
+  counts: DbCounts
+  /** Beim Start repariert: kaputte Datei beiseitegelegt, ggf. Sicherung eingespielt */
+  recovered: { reason: string; keptAs: string | null; from: string | null; at: string | null; counts: DbCounts | null } | null
+  lastCheck: { at: string; full: boolean; result: string } | null
+  lastSnapshot: DbSnapshotInfo | null
+  snapshotError: string | null
 }
 
 export interface YoutubeHit {
@@ -68,6 +102,21 @@ declare global {
         install(): Promise<void>
         onState(cb: (state: UpdateState) => void): () => void
       }
+      db: {
+        all(table: DbTable): Promise<unknown[]>
+        get(table: DbTable, id: string): Promise<unknown>
+        songsByDrama(dramaId: string): Promise<unknown[]>
+        apply(ops: DbOp[]): Promise<void>
+        status(): Promise<DbStatus>
+        importLegacy(payload: DbDump): Promise<DbDump>
+        abortImport(): Promise<string | null>
+        exportAll(): Promise<DbDump>
+        snapshots(): Promise<DbSnapshotFile[]>
+        readSnapshot(name: string): Promise<DbDump>
+        snapshotNow(reason?: string): Promise<DbSnapshotInfo>
+        integrity(): Promise<{ at: string; full: boolean; result: string }>
+        onChange(cb: (topics: string[]) => void): () => void
+      }
       backup: {
         config(): Promise<BackupConfig>
         setEnabled(enabled: boolean): Promise<BackupConfig>
@@ -75,7 +124,7 @@ declare global {
         openDir(): Promise<string>
         list(): Promise<BackupFile[]>
         read(name: string): Promise<string>
-        write(json: string, kind: 'profile' | 'pre-restore', force?: boolean): Promise<{ name: string; dir: string; skipped: boolean }>
+        write(json: string, kind: 'profile' | 'pre-restore' | 'pre-migration', force?: boolean): Promise<{ name: string; dir: string; skipped: boolean }>
         onRequest(cb: () => Promise<void>): () => void
       }
     }

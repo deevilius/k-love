@@ -4,6 +4,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
 const { createImageCache } = require('./imageCache.cjs')
+const { setupDatabase, snapshotDirsFor } = require('./dbIpc.cjs')
 
 const SCHEME = 'app'
 const HOST = 'k-love'
@@ -17,7 +18,12 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'klove-img', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
 ])
 
+// Nur für Probeläufe: eigener Datenordner (z. B. eine Kopie der echten Daten), die installierte App bleibt unberührt
+if (process.env.KLOVE_USER_DATA) app.setPath('userData', process.env.KLOVE_USER_DATA)
+
 let win = null
+/** Lokale Datenbank (siehe dbIpc.cjs) */
+let database = null
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -78,6 +84,26 @@ function start() {
   ipcMain.handle('klove:youtube-playlist-items', (_e, listId) => youtubePlaylistItems(listId))
   setupAdblock()
   setupBackup()
+  // Lokale Datenbank (SQLite) – ohne sie startet die App nicht, damit nie auf einem leeren Stand gearbeitet wird
+  try {
+    // Entwicklung (Vite-Server, andere Herkunft → andere IndexedDB) bekommt eine eigene Datenbank samt Sicherungen,
+    // damit ein Testlauf nie den Umzug oder die Sicherungen der installierten App berührt
+    const dbDir = DEV_URL ? path.join(app.getPath('userData'), 'Entwicklung') : app.getPath('userData')
+    database = setupDatabase({
+      ipcMain,
+      userData: dbDir,
+      snapshotDirs: () => (DEV_URL ? [path.join(dbDir, 'Sicherungen')] : snapshotDirsFor(readConfig(), dbDir)),
+      send: (channel, ...args) => win?.webContents.send(channel, ...args),
+    })
+  } catch (e) {
+    dialog.showErrorBox(
+      'K-Love kann die Daten nicht öffnen',
+      `${e?.message ?? e}\n\nEs wurde nichts gelöscht. Deine Sicherungen liegen im Ordner „Sicherungen“ und als k-love-profil.json in ${readConfig().dir}.`,
+    )
+    app.exit(1)
+    return
+  }
+  app.on('will-quit', () => database?.shutdown())
 
   createWindow()
   setupUpdater()
@@ -103,7 +129,7 @@ function readPrefs() {
 }
 function writePrefs(p) {
   fs.mkdirSync(path.dirname(PREFS_FILE()), { recursive: true })
-  fs.writeFileSync(PREFS_FILE(), JSON.stringify(p, null, 2))
+  writeAtomic(PREFS_FILE(), JSON.stringify(p, null, 2))
 }
 
 let blockerPromise = null
@@ -488,6 +514,7 @@ async function downloadUpdate() {
 async function installUpdate() {
   if (updateState.status !== 'ready') return
   await backupBeforeQuit()
+  database?.snapshotIfNeeded('vor-update', true)
   if (FAKE) {
     console.log('[KLOVE_FAKE_UPDATE] Profil gespeichert, jetzt würde installiert und neu gestartet.')
     app.quit()
@@ -501,7 +528,7 @@ async function installUpdate() {
 // Alle Daten liegen in EINER Datei, die bei jeder Änderung aktualisiert wird.
 // Sicherheitskopien: vorheriger Stand, Stand vor der letzten Wiederherstellung, Stand vor einem starken
 // Rückgang der Dramen und eine Kopie pro Tag (die letzten 7) im Unterordner „Verlauf“. Siehe profile.cjs.
-const { listFiles, isReadableName, writeProfile } = require('./profile.cjs')
+const { listFiles, isReadableName, writeProfile, writeAtomic } = require('./profile.cjs')
 const CONFIG_FILE = () => path.join(app.getPath('userData'), 'backup-config.json')
 
 function readConfig() {
@@ -514,7 +541,7 @@ function readConfig() {
 }
 function writeConfig(c) {
   fs.mkdirSync(path.dirname(CONFIG_FILE()), { recursive: true })
-  fs.writeFileSync(CONFIG_FILE(), JSON.stringify(c, null, 2))
+  writeAtomic(CONFIG_FILE(), JSON.stringify(c, null, 2))
 }
 
 function setupBackup() {
