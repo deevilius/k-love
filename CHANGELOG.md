@@ -14,6 +14,7 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
   - 🧩 Neue Spielformen: **Silben antippen** (Wörter selbst zusammensetzen), **Paare finden** (Koreanisch ↔ Deutsch, mit Emojis) und **Sätze bauen**. In den Wort-Stufen wechseln sich die Formate ab.
   - 🎬 Neuer Bereich **Dramen verstehen**: 22 typische Drama-Sätze von „오빠, 어디야?“ bis „왜 전화 안 받아?“ – nach jedem Satz siehst du jedes Wort mit Bedeutung.
   - 💡 Falsch beantwortete Fragen kommen am Ende der Runde noch einmal.
+  - 👆 Die Rückmeldung nach einer Antwort bleibt stehen, bis du auf **Weiter** klickst (oder Enter drückst) – auch bei richtigen Antworten. So hast du Zeit für Erklärung und Aussprache.
 
 ## 0.7.0 – 2026-11-27
 

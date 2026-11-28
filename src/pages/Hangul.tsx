@@ -528,9 +528,6 @@ function Blocks({ items, note }: { items: [string, string, string?][]; note: str
 
 const PRAISE = ['Richtig!', '잘 했어! Gut gemacht!', 'Genau!', '좋아! Super!', 'Stimmt!', '대박!']
 
-/** Nach einer richtigen Antwort automatisch weiter (ms); Sätze bleiben stehen, damit man die Wörter ansehen kann */
-const AUTO_NEXT: Record<Question['type'], number | null> = { choice: 1100, tiles: 1400, pairs: 900, order: null }
-
 function Quiz({
   lesson,
   progress,
@@ -599,15 +596,9 @@ function Quiz({
     if (q.say && q.type !== 'pairs') speakKorean(q.say)
   }
 
+  // Die Rückmeldung bleibt stehen, bis man selbst weitergeht (Weiter oder Enter) – auch bei richtigen Antworten
   const nextRef = useRef(next)
   nextRef.current = next
-  useEffect(() => {
-    if (!outcome?.ok) return
-    const delay = AUTO_NEXT[q.type]
-    if (delay === null) return
-    const t = setTimeout(() => nextRef.current(), delay)
-    return () => clearTimeout(t)
-  }, [outcome, q])
 
   // Enter = weiter, Esc = abbrechen (die Übungen haben eigene Tasten)
   useEffect(() => {
@@ -689,11 +680,9 @@ function Quiz({
               🔊
             </button>
           )}
-          {(!outcome.ok || AUTO_NEXT[q.type] === null) && (
-            <button type="button" className="btn-primary" onClick={next} autoFocus>
-              Weiter
-            </button>
-          )}
+          <button type="button" className="btn-primary" onClick={next} autoFocus>
+            Weiter
+          </button>
         </div>
       )}
     </div>
