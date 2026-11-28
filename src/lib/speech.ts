@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from 'react'
 import { DEFAULT_SPEECH_VOICE, SPEECH_VOICES, clipDir, clipId, type SpeechVoice } from './clip'
+import { duckBgm } from './bgm'
 
 const synth = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : undefined)
 
@@ -75,6 +76,8 @@ export function clipUrl(text: string, prefer?: SpeechVoice): string | undefined 
 export const canSpeak = (text: string) => hasClip(text) || !!koreanVoice()
 
 let current: HTMLAudioElement | null = null
+/** Lautstärke der Hintergrundmusik während des Vorlesens */
+const SPEECH_DUCK = 0.3
 
 export interface SpeakOptions {
   /** Langsamer (🐢) – gleiche Tonhöhe, nur gedehnt */
@@ -100,8 +103,12 @@ export function speakKorean(text: string, opts: SpeakOptions = {}) {
       a.preservesPitch = true
     }
     if (opts.onEnd) a.addEventListener('ended', opts.onEnd, { once: true })
+    // Hintergrundmusik leiser, solange vorgelesen wird
+    const unduck = () => current === a && duckBgm('speech', null)
+    for (const ev of ['ended', 'pause', 'error']) a.addEventListener(ev, unduck)
     current = a
-    void a.play().catch(() => {})
+    duckBgm('speech', SPEECH_DUCK)
+    void a.play().catch(unduck)
     return
   }
   const sys = koreanVoice()
@@ -112,7 +119,14 @@ export function speakKorean(text: string, opts: SpeakOptions = {}) {
   u.voice = sys
   u.lang = sys.lang
   u.rate = opts.slow ? 0.55 : 0.8
-  if (opts.onEnd) u.onend = opts.onEnd
+  current = null
+  duckBgm('speech', SPEECH_DUCK)
+  const unduck = () => current === null && !s.speaking && duckBgm('speech', null)
+  u.onend = () => {
+    unduck()
+    opts.onEnd?.()
+  }
+  u.onerror = unduck
   s.speak(u)
 }
 
@@ -120,6 +134,7 @@ export function speakKorean(text: string, opts: SpeakOptions = {}) {
 export function stopSpeaking() {
   current?.pause()
   synth()?.cancel()
+  duckBgm('speech', null)
 }
 
 // ---------- Automatisch vorlesen ----------

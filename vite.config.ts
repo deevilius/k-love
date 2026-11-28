@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 /**
  * Content-Security-Policy für die gebaute App (im Dev-Server nicht, Vite braucht dort Inline-Skripte).
  * Erlaubt nur, was K-Love wirklich nutzt: TVmaze/Wikipedia/Wikidata/GitHub-API, YouTube- und Spotify-Player,
- * Bilder aus dem Netz und aus dem lokalen Poster-Zwischenspeicher (klove-img:).
+ * Bilder aus dem Netz und aus dem lokalen Poster-Zwischenspeicher (klove-img:), Internetradios für die Hintergrundmusik.
  */
 const CSP = [
   "default-src 'self'",
@@ -15,7 +15,8 @@ const CSP = [
   "font-src 'self' data:",
   "connect-src 'self' https://api.tvmaze.com https://en.wikipedia.org https://query.wikidata.org https://api.github.com klove-img:",
   'frame-src https://www.youtube-nocookie.com https://www.youtube.com https://open.spotify.com',
-  "media-src 'self' blob: data:",
+  // Internetradios der Hintergrundmusik (lib/bgm.ts → STATIONS)
+  "media-src 'self' blob: data: https://stream.yojosuknam.com https://antares.dribbcast.com https://listen.moe",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",

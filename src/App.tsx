@@ -9,7 +9,7 @@ const Music = lazy(() => import('./pages/Music'))
 const Discover = lazy(() => import('./pages/Discover'))
 const Hangul = lazy(() => import('./pages/Hangul'))
 import { MiniPlayer } from './components/MiniPlayer'
-import { getPlayer, togglePlay, usePlayer } from './lib/player'
+import { getPlayer, setPlaying, togglePlay, usePlayer } from './lib/player'
 import { DialogHost } from './components/Dialogs'
 import { cx } from './lib/util'
 import { db } from './db/db'
@@ -18,7 +18,7 @@ import { BackupReminder } from './components/BackupReminder'
 import { UpdateDialog } from './components/UpdateDialog'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useDismiss } from './components/ui'
-import { playIntroOnStartup, toggleIntroMute, useIntroEnabled, useIntroPlaying } from './lib/lofi'
+import { bgmBarVisible, bgmTitle, getBgm, pauseBgm, playBgm, playBgmOnStartup, toggleBgm, useBgm } from './lib/bgm'
 
 interface NavItem {
   to: string
@@ -141,6 +141,10 @@ function useShortcuts() {
       } else if (e.key === ' ' && !ctrl && !e.altKey && !isTyping(e.target) && getPlayer().queue.length) {
         e.preventDefault()
         togglePlay()
+      } else if (e.key === ' ' && !ctrl && !e.altKey && !isTyping(e.target) && bgmBarVisible()) {
+        e.preventDefault()
+        if (getBgm().status === 'off') playBgm()
+        else pauseBgm()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -151,11 +155,11 @@ function useShortcuts() {
 export default function App() {
   const loc = useLocation()
   useShortcuts()
-  const introPlaying = useIntroPlaying()
-  const introOn = useIntroEnabled()
-  const playerActive = usePlayer().queue.length > 0
+  const bgm = useBgm()
+  const bgmOn = bgm.status !== 'off'
+  const playerActive = usePlayer().queue.length > 0 || bgmBarVisible(bgm)
   useEffect(() => {
-    playIntroOnStartup()
+    playBgmOnStartup()
     // Browser bitten, die Daten dauerhaft zu speichern (nicht automatisch löschen)
     navigator.storage?.persist?.().catch(() => {})
     void db.open()
@@ -173,11 +177,15 @@ export default function App() {
         <div className="flex items-center gap-2">
         <button
           className="grid h-9 w-9 place-items-center rounded-full bg-pink-100 text-lg hover:bg-pink-200 dark:bg-white/10 dark:hover:bg-white/20"
-          onClick={toggleIntroMute}
-          title={introOn ? 'Musik stummschalten' : 'Musik einschalten'}
-          aria-label={introOn ? 'Musik stummschalten' : 'Musik einschalten'}
+          onClick={() => {
+            // Hintergrundmusik an → laufenden OST-Song anhalten, sonst spielt beides
+            if (!bgmOn) setPlaying(false)
+            toggleBgm()
+          }}
+          title={bgmOn ? `${bgmTitle(bgm)} – stummschalten` : 'Hintergrundmusik einschalten'}
+          aria-label={bgmOn ? 'Hintergrundmusik stummschalten' : 'Hintergrundmusik einschalten'}
         >
-          <span className={cx(introOn && introPlaying && 'animate-pulse')}>{introOn ? '🔊' : '🔇'}</span>
+          <span className={cx(bgm.status === 'playing' && 'animate-pulse', bgm.status === 'connecting' && 'opacity-50')}>{bgmOn ? '🔊' : '🔇'}</span>
         </button>
         <nav className="hidden items-center gap-1 sm:flex">
           {MAIN.map((n, i) => (

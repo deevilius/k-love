@@ -3,7 +3,7 @@
  * und läuft beim Seitenwechsel weiter. Nur YouTube-Videos.
  */
 import { useSyncExternalStore } from 'react'
-import { stopIntro } from './lofi'
+import { stopBgm } from './bgm'
 import { youtubeVideoId } from './music'
 import type { Song } from '../types'
 
@@ -28,9 +28,17 @@ export interface PlayerState {
   expanded: boolean
   /** z. B. Name der Playlist */
   label?: string
+  /** Lautstärke 0–1 (gespeichert) */
+  volume: number
 }
 
-let state: PlayerState = { queue: [], order: [], pos: 0, playing: false, shuffle: false, repeat: 'off', expanded: false }
+const VOLUME_KEY = 'klove.ostVolume'
+function savedVolume() {
+  const v = typeof localStorage === 'undefined' ? null : localStorage.getItem(VOLUME_KEY)
+  return v !== null && Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : 1
+}
+
+let state: PlayerState = { queue: [], order: [], pos: 0, playing: false, shuffle: false, repeat: 'off', expanded: false, volume: savedVolume() }
 const listeners = new Set<() => void>()
 const set = (patch: Partial<PlayerState>) => {
   state = { ...state, ...patch }
@@ -61,7 +69,7 @@ function shuffled(n: number, first?: number) {
 /** Spielt eine Liste ab, beginnend bei start (Index in items) */
 export function playQueue(items: QueueItem[], start = 0, opts: { shuffle?: boolean; label?: string } = {}) {
   if (!items.length) return
-  stopIntro()
+  stopBgm()
   const shuffle = opts.shuffle ?? state.shuffle
   const order = shuffle ? shuffled(items.length, opts.shuffle ? undefined : start) : [...items.keys()]
   set({ queue: items, order, pos: shuffle ? 0 : start, playing: true, shuffle, label: opts.label })
@@ -93,4 +101,10 @@ export function setShuffle(on: boolean) {
 export const cycleRepeat = () => set({ repeat: state.repeat === 'off' ? 'all' : state.repeat === 'all' ? 'one' : 'off' })
 export const toggleExpanded = () => set({ expanded: !state.expanded })
 export const jumpTo = (pos: number) => pos >= 0 && pos < state.order.length && set({ pos, playing: true })
+export function setVolume(v: number) {
+  const volume = Math.min(1, Math.max(0, v))
+  localStorage.setItem(VOLUME_KEY, String(volume))
+  set({ volume })
+}
+
 export const stopPlayer = () => set({ queue: [], order: [], pos: 0, playing: false, label: undefined })

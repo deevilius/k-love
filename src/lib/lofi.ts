@@ -1,26 +1,14 @@
-import { useSyncExternalStore } from 'react'
-
 /**
- * Kurzer Lofi-Song zum App-Start – komplett per Web Audio erzeugt (keine Datei, keine Lizenz).
+ * Lofi-Song – komplett per Web Audio erzeugt (keine Datei, keine Lizenz).
  * Weiche Rhodes-Akkorde, Melodie in koreanischer Pentatonik und ein geswingter Beat.
+ * Ein Durchlauf dauert ≈ 40 s und blendet ein und aus, lässt sich also nahtlos wiederholen.
+ * Wann und wie oft er spielt, steuert lib/bgm.ts.
  */
 
-const KEY = 'klove.introMusic'
-export const introEnabled = () => localStorage.getItem(KEY) !== 'off'
-export function setIntroEnabled(on: boolean) {
-  localStorage.setItem(KEY, on ? 'on' : 'off')
-  emit()
-}
-
-/** Header-Knopf: stummschalten stoppt die Musik und merkt sich das, entstummen spielt sie (wieder) ab */
-export function toggleIntroMute() {
-  if (introEnabled()) {
-    setIntroEnabled(false)
-    stopIntro()
-  } else {
-    setIntroEnabled(true)
-    playIntro()
-  }
+export interface LofiVoice {
+  stop(immediate?: boolean): void
+  /** Lautstärke-Faktor 0–1 (leiser beim Vorlesen, stumm beim Aufnehmen) */
+  setLevel(level: number): void
 }
 
 const BPM = 72
@@ -53,55 +41,23 @@ const hz = (m: number) => 440 * 2 ** ((m - 69) / 12)
 /** Achtel-Offbeats leicht verzögern (Swing) */
 const swing = (beat: number) => (beat % 1 === 0.5 ? beat + 0.08 : beat)
 
-// ---------- Zustand + Abo für die UI ----------
-
-type Playing = { ctx: AudioContext; master: GainNode; unlock: () => void }
-let current: Playing | null = null
-const listeners = new Set<() => void>()
-const emit = () => listeners.forEach((l) => l())
-const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l))
-
-export const isIntroPlaying = () => current !== null
-export const useIntroPlaying = () => useSyncExternalStore(subscribe, isIntroPlaying)
-export const useIntroEnabled = () => useSyncExternalStore(subscribe, introEnabled)
-
-let autoStarted = false
-/** Einmal pro App-Start (StrictMode ruft Effekte doppelt auf) */
-export function playIntroOnStartup() {
-  if (autoStarted || !introEnabled()) return
-  autoStarted = true
-  playIntro()
-}
-
-export function stopIntro(immediate = false) {
-  const p = current
-  if (!p) return
-  current = null
-  emit()
-  p.unlock()
-  if (immediate || p.ctx.state !== 'running') {
-    void p.ctx.close()
-    return
-  }
-  const now = p.ctx.currentTime
-  p.master.gain.cancelScheduledValues(now)
-  p.master.gain.setValueAtTime(p.master.gain.value, now)
-  p.master.gain.linearRampToValueAtTime(0, now + 0.8)
-  setTimeout(() => void p.ctx.close(), 900)
-}
-
-export function playIntro() {
-  stopIntro(true)
+/** Spielt den Song einmal; onEnded kommt nach dem letzten Ton (nicht nach stop()) */
+export function startLofi(onEnded: () => void, level = 1): LofiVoice | null {
   let ctx: AudioContext
   try {
     ctx = new AudioContext()
   } catch {
-    return
+    return null
   }
+
+  // Ducking-Stufe ganz am Ende, damit sie die Ein-/Ausblendung des Masters nicht stört
+  const duck = ctx.createGain()
+  duck.gain.value = level
+  duck.connect(ctx.destination)
 
   // Signalweg: Instrumente → Lofi-Tiefpass → Master → Lautsprecher
   const master = ctx.createGain()
-  master.connect(ctx.destination)
+  master.connect(duck)
   const muffle = ctx.createBiquadFilter()
   muffle.type = 'lowpass'
   muffle.frequency.value = 2200
@@ -205,11 +161,6 @@ export function playIntro() {
     }
   }
 
-  // Ende erkennen (funktioniert auch, wenn der Kontext erst später freigegeben wird)
-  wobble.onended = () => {
-    if (current?.ctx === ctx) stopIntro(true)
-  }
-
   // Falls Autoplay blockiert ist: beim ersten Klick/Tastendruck starten
   const resume = () => void ctx.resume()
   const unlock = () => {
@@ -221,8 +172,39 @@ export function playIntro() {
     window.addEventListener('keydown', resume, { capture: true, once: true })
   }
 
-  current = { ctx, master, unlock }
-  emit()
+  let stopped = false
+  // Ende erkennen (funktioniert auch, wenn der Kontext erst später freigegeben wird)
+  wobble.onended = () => {
+    if (stopped) return
+    stopped = true
+    unlock()
+    void ctx.close()
+    onEnded()
+  }
+
+  return {
+    stop(immediate = false) {
+      if (stopped) return
+      stopped = true
+      unlock()
+      if (immediate || ctx.state !== 'running') {
+        void ctx.close()
+        return
+      }
+      const now = ctx.currentTime
+      duck.gain.cancelScheduledValues(now)
+      duck.gain.setValueAtTime(duck.gain.value, now)
+      duck.gain.linearRampToValueAtTime(0, now + 0.8)
+      setTimeout(() => void ctx.close(), 900)
+    },
+    setLevel(l) {
+      if (stopped) return
+      const now = ctx.currentTime
+      duck.gain.cancelScheduledValues(now)
+      duck.gain.setValueAtTime(duck.gain.value, now)
+      duck.gain.linearRampToValueAtTime(l, now + 0.4)
+    },
+  }
 }
 
 function noiseBuffer(ctx: AudioContext) {

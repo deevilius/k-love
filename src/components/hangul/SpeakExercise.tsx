@@ -3,6 +3,7 @@ import type { SpeakQuestion } from '../../lib/hangul'
 import { clipUrl, speakKorean } from '../../lib/speech'
 import { cx } from '../../lib/util'
 import { ListenButtons, PromptCard, useExerciseKeys, type ExerciseProps } from './shared'
+import { duckBgm } from '../../lib/bgm'
 
 /** Längste Aufnahme in Sekunden */
 const MAX_SECONDS = 6
@@ -102,6 +103,7 @@ export default function SpeakExercise({ q, header, answered, onAnswer }: Exercis
       rec.ondataavailable = (e) => e.data.size && chunks.push(e.data)
       rec.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop())
+        duckBgm('mic', null)
         const blob = new Blob(chunks, { type: rec.mimeType })
         setOwnUrl(URL.createObjectURL(blob))
         setMic('recorded')
@@ -112,6 +114,7 @@ export default function SpeakExercise({ q, header, answered, onAnswer }: Exercis
         }
       }
       recorder.current = rec
+      duckBgm('mic', 0) // Musik soll nicht mit aufs Band
       rec.start()
       setMic('recording')
       stopTimer.current = setTimeout(() => rec.state === 'recording' && rec.stop(), MAX_SECONDS * 1000)
@@ -129,7 +132,10 @@ export default function SpeakExercise({ q, header, answered, onAnswer }: Exercis
     if (!ownUrl) return
     const a = new Audio(ownUrl)
     if (then) a.addEventListener('ended', then, { once: true })
-    void a.play().catch(() => {})
+    const unduck = () => duckBgm('own', null)
+    for (const ev of ['ended', 'pause', 'error']) a.addEventListener(ev, unduck)
+    duckBgm('own', 0.3)
+    void a.play().catch(unduck)
   }
 
   /** Erst die Vorlage, dann die eigene Aufnahme */
