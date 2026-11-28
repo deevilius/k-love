@@ -831,3 +831,48 @@ export function spokenTexts(): string[] {
   FAMOUS_TITLES.forEach((t) => add(t.ko))
   return [...out].sort()
 }
+
+// ---------- Lernkarten (vor dem Quiz) ----------
+
+export interface LessonCard {
+  key: string
+  /** Groß gezeigt: Zeichen, Wort oder Satz */
+  ko: string
+  rom?: string
+  de?: string
+  hint?: string
+  emoji?: string
+  /** Wird beim Zeigen vorgelesen */
+  say: string
+  /** Sätze: jedes Wort mit Bedeutung */
+  gloss?: { ko: string; de: string }[]
+}
+
+const wordCard = (w: Word): LessonCard => ({ key: w.ko, ko: w.ko, rom: w.rom, de: w.de, hint: w.hint, emoji: emojiFor(w.ko), say: w.ko })
+
+/**
+ * Alles, was eine Stufe abfragt – zum Lernen vor der ersten Runde.
+ * Silben- und Baukasten-Stufen haben keine Karten: Sie setzen nur gelernte Zeichen zusammen und werden mit Beispielen erklärt.
+ */
+export function lessonCards(lesson: Lesson, library: { title: string; originalTitle?: string }[] = []): LessonCard[] {
+  switch (lesson.kind) {
+    case 'letters':
+      return [...lesson.letters].map((c) => {
+        const l = letter(c)!
+        return { key: c, ko: c, rom: l.rom, hint: l.hint, say: l.say }
+      })
+    case 'words':
+      return DRAMA_WORDS.map(wordCard)
+    case 'meaning':
+    case 'spell':
+      return lesson.words.map(wordCard)
+    case 'sentences':
+      return lesson.sentences.map((s) => ({ key: s.ko, ko: s.ko, de: s.de, say: s.ko, gloss: s.tokens }))
+    case 'titles': {
+      const { own, famous } = titleCards(library)
+      return [...own, ...famous].map((c) => ({ key: c.ko, ko: c.ko, de: c.title, say: c.ko }))
+    }
+    default:
+      return []
+  }
+}
