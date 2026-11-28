@@ -3,6 +3,42 @@
 @theme {
   --font-sans: 'Nunito Variable', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-display: 'Gowun Batang', 'Georgia', serif;
+  --animate-pop: pop 0.35s ease-out;
+  @keyframes pop {
+    0% {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    60% {
+      transform: scale(1.15);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  --animate-shake: shake 0.4s ease-in-out;
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop,
+  .animate-shake {
+    animation: none;
+  }
 }
 
 :root {
