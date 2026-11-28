@@ -4,6 +4,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
 const { createImageCache } = require('./imageCache.cjs')
+const { setupDatabase } = require('./dbIpc.cjs')
 
 const SCHEME = 'app'
 const HOST = 'k-love'
@@ -17,7 +18,12 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'klove-img', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
 ])
 
+// Nur für Probeläufe: eigener Datenordner (z. B. eine Kopie der echten Daten), die installierte App bleibt unberührt
+if (process.env.KLOVE_USER_DATA) app.setPath('userData', process.env.KLOVE_USER_DATA)
+
 let win = null
+/** Lokale Datenbank (siehe dbIpc.cjs) */
+let database = null
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -71,13 +77,37 @@ function start() {
   ipcMain.handle('klove:diagnostics', () => ({
     version: app.getVersion(),
     os: `Windows ${process.getSystemVersion()} (${process.arch})`,
-    hasProfile: listFiles(readConfig().dir).some((f) => f.kind === 'profile'),
+    hasData: !!database?.hasData(),
     youtubeIssue,
   }))
   ipcMain.handle('klove:youtube-find-ost', (_e, title) => findYoutubeOst(title))
   ipcMain.handle('klove:youtube-playlist-items', (_e, listId) => youtubePlaylistItems(listId))
+  // Lokale Datenbank (SQLite) – der einzige Speicher. Ohne sie startet die App nicht,
+  // damit nie auf einem leeren Stand gearbeitet wird.
+  try {
+    // Entwicklung (Vite-Server, andere Herkunft → andere IndexedDB) bekommt eine eigene Datenbank samt Sicherungen,
+    // damit ein Testlauf nie den Umzug oder die Sicherungen der installierten App berührt
+    const userData = app.getPath('userData')
+    database = setupDatabase({
+      ipcMain,
+      dialog,
+      shell,
+      getWindow: () => win,
+      dbDir: DEV_URL ? path.join(userData, 'Entwicklung') : userData,
+      userData,
+      documents: app.getPath('documents'),
+      dev: !!DEV_URL,
+    })
+  } catch (e) {
+    dialog.showErrorBox(
+      'K-Love kann die Daten nicht öffnen',
+      `${e?.message ?? e}\n\nEs wurde nichts gelöscht. Deine Sicherungen liegen im Ordner „Sicherungen“ (Dokumente\\K-Love) und bei den App-Daten.`,
+    )
+    app.exit(1)
+    return
+  }
   setupAdblock()
-  setupBackup()
+  app.on('will-quit', () => database?.shutdown())
 
   createWindow()
   setupUpdater()
@@ -90,21 +120,8 @@ function start() {
 // ---------- Werbeblocker (für eingebettete YouTube-Videos) ----------
 // Filterlisten (EasyList, EasyPrivacy …) werden zwischengespeichert und wöchentlich erneuert.
 
-const PREFS_FILE = () => path.join(app.getPath('userData'), 'prefs.json')
 const ENGINE_FILE = () => path.join(app.getPath('userData'), 'adblock-engine.bin')
 const ENGINE_MAX_AGE = 7 * 24 * 60 * 60 * 1000
-
-function readPrefs() {
-  try {
-    return { adblock: true, ...JSON.parse(fs.readFileSync(PREFS_FILE(), 'utf8')) }
-  } catch {
-    return { adblock: true }
-  }
-}
-function writePrefs(p) {
-  fs.mkdirSync(path.dirname(PREFS_FILE()), { recursive: true })
-  fs.writeFileSync(PREFS_FILE(), JSON.stringify(p, null, 2))
-}
 
 let blockerPromise = null
 
@@ -144,13 +161,13 @@ async function setAdblock(enabled) {
 }
 
 function setupAdblock() {
-  ipcMain.handle('klove:adblock-get', () => readPrefs().adblock)
+  ipcMain.handle('klove:adblock-get', () => database.getAdblock())
   ipcMain.handle('klove:adblock-set', async (_e, enabled) => {
-    writePrefs({ ...readPrefs(), adblock: !!enabled })
+    database.setAdblock(!!enabled)
     await setAdblock(!!enabled)
     return !!enabled
   })
-  if (readPrefs().adblock) void setAdblock(true)
+  if (database.getAdblock()) void setAdblock(true)
 }
 
 // ---------- OST-Suche auf YouTube (ohne API-Schlüssel: Suchseite auslesen) ----------
@@ -279,7 +296,7 @@ async function youtubePlaylistItems(listId, max = 25) {
 
 /** Zuletzt benutzte Fenstergröße/-position – nur, wenn sie noch auf einen vorhandenen Bildschirm passt */
 function savedBounds() {
-  const w = readPrefs().window
+  const w = database?.getWindowState()
   if (!w || !(w.width > 0) || !(w.height > 0)) return { width: 1280, height: 860 }
   const visible =
     typeof w.x === 'number' &&
@@ -291,7 +308,7 @@ function savedBounds() {
 function rememberBounds() {
   if (!win || win.isDestroyed() || win.isMinimized()) return
   const b = win.getNormalBounds()
-  writePrefs({ ...readPrefs(), window: { ...b, maximized: win.isMaximized() } })
+  database?.setWindowState({ ...b, maximized: win.isMaximized() })
 }
 
 function createWindow() {
@@ -335,13 +352,10 @@ function createWindow() {
   })
 
   win.loadURL(DEV_URL || `${SCHEME}://${HOST}/index.html`)
-  // Beim Schließen noch einmal sichern (der Renderer liefert die Daten aus IndexedDB)
-  win.on('close', (e) => {
+  // Die letzte Sicherung macht der Hauptprozess beim Beenden selbst (will-quit → database.shutdown)
+  win.on('close', () => {
     clearTimeout(boundsTimer)
     rememberBounds()
-    if (quitBackupDone) return
-    e.preventDefault()
-    backupBeforeQuit().finally(() => win?.destroy())
   })
   win.on('closed', () => (win = null))
 }
@@ -487,81 +501,12 @@ async function downloadUpdate() {
 
 async function installUpdate() {
   if (updateState.status !== 'ready') return
-  await backupBeforeQuit()
+  database?.snapshotIfNeeded('vor-update', true)
   if (FAKE) {
-    console.log('[KLOVE_FAKE_UPDATE] Profil gespeichert, jetzt würde installiert und neu gestartet.')
+    console.log('[KLOVE_FAKE_UPDATE] Sicherung angelegt, jetzt würde installiert und neu gestartet.')
     app.quit()
     return
   }
   // still installieren und danach K-Love wieder starten
   autoUpdater.quitAndInstall(true, true)
-}
-
-// ---------- Profil-Datei (automatische Sicherung) ----------
-// Alle Daten liegen in EINER Datei, die bei jeder Änderung aktualisiert wird.
-// Sicherheitskopien: vorheriger Stand, Stand vor der letzten Wiederherstellung, Stand vor einem starken
-// Rückgang der Dramen und eine Kopie pro Tag (die letzten 7) im Unterordner „Verlauf“. Siehe profile.cjs.
-const { listFiles, isReadableName, writeProfile } = require('./profile.cjs')
-const CONFIG_FILE = () => path.join(app.getPath('userData'), 'backup-config.json')
-
-function readConfig() {
-  const def = { dir: path.join(app.getPath('documents'), 'K-Love'), enabled: true }
-  try {
-    return { ...def, ...JSON.parse(fs.readFileSync(CONFIG_FILE(), 'utf8')) }
-  } catch {
-    return def
-  }
-}
-function writeConfig(c) {
-  fs.mkdirSync(path.dirname(CONFIG_FILE()), { recursive: true })
-  fs.writeFileSync(CONFIG_FILE(), JSON.stringify(c, null, 2))
-}
-
-function setupBackup() {
-  ipcMain.handle('klove:backup-config', () => readConfig())
-  ipcMain.handle('klove:backup-set-enabled', (_e, enabled) => {
-    const c = { ...readConfig(), enabled: !!enabled }
-    writeConfig(c)
-    return c
-  })
-  ipcMain.handle('klove:backup-choose-dir', async () => {
-    const c = readConfig()
-    const r = await dialog.showOpenDialog(win, {
-      title: 'Ordner für dein K-Love-Profil wählen',
-      defaultPath: c.dir,
-      properties: ['openDirectory', 'createDirectory'],
-    })
-    if (r.canceled || !r.filePaths[0]) return c
-    const next = { ...c, dir: r.filePaths[0] }
-    writeConfig(next)
-    return next
-  })
-  ipcMain.handle('klove:backup-open-dir', async () => {
-    const { dir } = readConfig()
-    fs.mkdirSync(dir, { recursive: true })
-    return shell.openPath(dir)
-  })
-  ipcMain.handle('klove:backup-list', () => listFiles(readConfig().dir))
-  ipcMain.handle('klove:backup-read', (_e, name) => {
-    if (!isReadableName(name)) throw new Error('Ungültiger Dateiname')
-    return fs.readFileSync(path.join(readConfig().dir, name), 'utf8')
-  })
-  ipcMain.handle('klove:backup-write', (_e, json, kind, force) => writeProfile(readConfig().dir, json, kind, force))
-}
-
-let quitBackupDone = false
-function backupBeforeQuit() {
-  if (quitBackupDone) return Promise.resolve()
-  quitBackupDone = true
-  if (!win || win.isDestroyed() || !readConfig().enabled) return Promise.resolve()
-  return new Promise((resolve) => {
-    const timer = setTimeout(done, 3000)
-    function done() {
-      clearTimeout(timer)
-      ipcMain.removeListener('klove:backup-done', done)
-      resolve()
-    }
-    ipcMain.once('klove:backup-done', done)
-    win.webContents.send('klove:backup-now')
-  })
 }

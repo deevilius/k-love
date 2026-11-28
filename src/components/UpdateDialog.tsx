@@ -116,7 +116,7 @@ export function UpdateDialog() {
             <p className="text-sm">Wird geladen … {state.percent ?? 0} %</p>
           </div>
         )}
-        {state.status === 'ready' && accepted.current && <p className="text-sm font-semibold">Dein Profil wird gespeichert, K-Love startet gleich neu …</p>}
+        {state.status === 'ready' && accepted.current && <p className="text-sm font-semibold">Deine Daten werden gesichert, K-Love startet gleich neu …</p>}
         {state.status === 'error' && <p className="text-sm font-semibold text-red-600">⚠️ Download fehlgeschlagen: {state.message}</p>}
 
         {!busy && (

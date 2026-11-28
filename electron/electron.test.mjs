@@ -7,7 +7,7 @@ import { createRequire } from 'node:module'
 
 const require = createRequire(import.meta.url)
 const { htmlToText, compareVersions } = require('./text.cjs')
-const { writeProfile, listFiles, isReadableName, FILES, DAILY_KEEP } = require('./profile.cjs')
+const { readLegacyProfile, readLegacyPrefs, legacyProfileDir } = require('./legacyFiles.cjs')
 const { createImageCache, decodeUrl } = require('./imageCache.cjs')
 
 const profile = (n) => JSON.stringify({ app: 'k-love', dramas: Array.from({ length: n }, (_, i) => ({ id: String(i), title: `D${i}` })) })
@@ -30,36 +30,33 @@ describe('compareVersions', () => {
   })
 })
 
-describe('Profildatei', () => {
-  it('legt vorher-Kopie und Tageskopie an', () => {
-    writeProfile(dir, profile(3), 'profile', false, new Date(2026, 0, 1))
-    writeProfile(dir, profile(4), 'profile', false, new Date(2026, 0, 1))
-    const kinds = listFiles(dir).map((f) => f.kind)
-    expect(kinds).toEqual(expect.arrayContaining(['profile', 'previous', 'daily']))
-    expect(listFiles(dir).find((f) => f.kind === 'daily')?.dramas).toBe(3)
+describe('Alte Dateien (nur lesen)', () => {
+  it('findet das alte Profil im früher gewählten Ordner', () => {
+    const userData = path.join(dir, 'ud')
+    const prof = path.join(dir, 'Meins')
+    fs.mkdirSync(userData)
+    fs.mkdirSync(prof)
+    fs.writeFileSync(path.join(userData, 'backup-config.json'), JSON.stringify({ dir: prof, enabled: true }))
+    fs.writeFileSync(path.join(prof, 'k-love-profil.json'), profile(4))
+    expect(legacyProfileDir(userData, dir)).toBe(prof)
+    expect(JSON.parse(readLegacyProfile(userData, dir).text).dramas).toHaveLength(4)
+    // nichts wurde verändert
+    expect(fs.readFileSync(path.join(prof, 'k-love-profil.json'), 'utf8')).toBe(profile(4))
   })
 
-  it('behält nur die letzten Tageskopien', () => {
-    for (let d = 1; d <= DAILY_KEEP + 3; d++) writeProfile(dir, profile(d), 'profile', false, new Date(2026, 0, d))
-    expect(listFiles(dir).filter((f) => f.kind === 'daily')).toHaveLength(DAILY_KEEP)
+  it('nimmt „vorher“, wenn das Profil unlesbar ist, und liefert sonst null', () => {
+    const docs = path.join(dir, 'docs')
+    fs.mkdirSync(path.join(docs, 'K-Love'), { recursive: true })
+    expect(readLegacyProfile(dir, docs)).toBeNull()
+    fs.writeFileSync(path.join(docs, 'K-Love', 'k-love-profil.json'), '{ kaputt')
+    fs.writeFileSync(path.join(docs, 'K-Love', 'k-love-profil.vorher.json'), profile(2))
+    expect(readLegacyProfile(dir, docs).name).toBe('k-love-profil.vorher.json')
   })
 
-  it('ersetzt ein volles Profil nicht durch ein leeres', () => {
-    writeProfile(dir, profile(3), 'profile', false)
-    expect(writeProfile(dir, profile(0), 'profile', false).skipped).toBe(true)
-  })
-
-  it('sichert den alten Stand, wenn mehr als die Hälfte der Dramen wegfällt', () => {
-    writeProfile(dir, profile(10), 'profile', false)
-    writeProfile(dir, profile(3), 'profile', false)
-    expect(listFiles(dir).find((f) => f.kind === 'pre-drop')?.dramas).toBe(10)
-  })
-
-  it('lässt nur bekannte Dateien lesen', () => {
-    expect(isReadableName(FILES.profile)).toBe(true)
-    expect(isReadableName('Verlauf/k-love-profil-2026-01-01.json')).toBe(true)
-    expect(isReadableName('../geheim.json')).toBe(false)
-    expect(isReadableName('Verlauf/../../x.json')).toBe(false)
+  it('liest prefs.json, wenn vorhanden', () => {
+    expect(readLegacyPrefs(dir)).toBeNull()
+    fs.writeFileSync(path.join(dir, 'prefs.json'), JSON.stringify({ adblock: false }))
+    expect(readLegacyPrefs(dir)).toEqual({ adblock: false })
   })
 })
 

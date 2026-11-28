@@ -26,7 +26,7 @@ export async function openFeedback(kind: 'feedback' | 'bug', error?: string) {
   const info = [
     `- K-Love: ${d?.version ?? 'Browser'}`,
     d && `- System: ${d.os}`,
-    d && `- Profildatei vorhanden: ${d.hasProfile ? 'ja' : 'nein'}`,
+    d && `- Daten vorhanden: ${d.hasData ? 'ja' : 'nein'}`,
     d?.youtubeIssue && `- Letztes YouTube-Problem: ${d.youtubeIssue}`,
     `- Seite: ${location.hash || '/'}`,
   ].filter(Boolean)

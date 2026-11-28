@@ -3,7 +3,7 @@
  * Netflix & Co. haben keine öffentliche Schnittstelle; TVmaze kennt aber, welche
  * koreanischen Serien gerade bei welchem Streaming-Dienst bzw. Sender laufen.
  */
-import { db } from '../db/db'
+import { kvDelete, kvGet, kvSet } from '../db/repo'
 import type { Drama } from '../types'
 import { fmtRating, localDay, overall } from './util'
 import { mapTvmazeShow, norm, type PosterCandidate, type TvmazeShow } from './freePosters'
@@ -111,7 +111,7 @@ async function fetchDay(kind: Kind, date: string): Promise<DayShow[]> {
 }
 
 async function readCache(): Promise<DayCache> {
-  return ((await db.kv.get(CACHE_KEY))?.value as DayCache | undefined) ?? {}
+  return (await kvGet<DayCache | undefined>(CACHE_KEY)) ?? {}
 }
 
 /**
@@ -152,8 +152,8 @@ export async function loadSchedule(opts: { force?: boolean; onProgress?: (done: 
   // Nur den aktuellen Zeitraum behalten
   const next: DayCache = {}
   for (const k of keys) if (cache[k]) next[k] = cache[k]
-  void db.kv.put({ key: CACHE_KEY, value: next })
-  void db.kv.delete('discover.days') // alter Cache vor dem Serien-Filter
+  void kvSet(CACHE_KEY, next)
+  void kvDelete('discover.days') // alter Cache vor dem Serien-Filter
 
   if (failed && Object.keys(next).length === 0) throw new Error('offline')
   return keys.flatMap((k) => next[k]?.shows ?? [])
@@ -167,7 +167,7 @@ let castCache: CastCache | null = null
 
 /** Lädt die Hauptbesetzung von TVmaze (einmal pro Serie, danach gespeichert) */
 export async function loadCasts(ids: number[]): Promise<CastCache> {
-  castCache ??= (((await db.kv.get(CAST_KEY))?.value as CastCache | undefined) ?? {})
+  castCache ??= ((await kvGet<CastCache | undefined>(CAST_KEY)) ?? {})
   const cache = castCache
   const queue = ids.filter((id) => !(id in cache))
   if (!queue.length) return { ...cache }
@@ -190,7 +190,7 @@ export async function loadCasts(ids: number[]): Promise<CastCache> {
     }
   }
   await Promise.all([worker(), worker(), worker()])
-  void db.kv.put({ key: CAST_KEY, value: cache })
+  void kvSet(CAST_KEY, cache)
   return { ...cache }
 }
 

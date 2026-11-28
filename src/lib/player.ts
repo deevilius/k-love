@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { holdLofi, stopRadio } from './bgm'
 import { youtubeVideoId } from './music'
 import type { Song } from '../types'
+import { getPref, setPref } from './prefs'
 
 export interface QueueItem {
   songId: string
@@ -34,7 +35,7 @@ export interface PlayerState {
 
 const VOLUME_KEY = 'klove.ostVolume'
 function savedVolume() {
-  const v = typeof localStorage === 'undefined' ? null : localStorage.getItem(VOLUME_KEY)
+  const v = getPref(VOLUME_KEY)
   return v !== null && Number.isFinite(Number(v)) ? Math.min(1, Math.max(0, Number(v))) : 1
 }
 
@@ -105,7 +106,7 @@ export const toggleExpanded = () => set({ expanded: !state.expanded })
 export const jumpTo = (pos: number) => pos >= 0 && pos < state.order.length && set({ pos, playing: true })
 export function setVolume(v: number) {
   const volume = Math.min(1, Math.max(0, v))
-  localStorage.setItem(VOLUME_KEY, String(volume))
+  setPref(VOLUME_KEY, String(volume))
   set({ volume })
 }
 
