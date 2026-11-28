@@ -4,6 +4,7 @@
  */
 
 import { localDay } from './util'
+import { normalizeSpoken } from './clip'
 import { DRAMA_SENTENCES, DRAMA_WORDS, FEELING_WORDS, FOOD_WORDS, NUMBER_WORDS, POLITE_WORDS, emojiFor, type Sentence, type Word } from './koreanContent'
 
 // ---------- Silbenblöcke zerlegen und zusammensetzen (Unicode-Arithmetik) ----------
@@ -806,4 +807,27 @@ export function makeMix(p: HangulProgress, rng: Rng = Math.random, library: { ti
 export function requeue<T>(queue: T[], index: number, originalLength: number, maxExtra = 3): T[] {
   if (index >= originalLength || queue.length - originalLength >= maxExtra) return queue
   return [...queue, queue[index]]
+}
+
+// ---------- Aussprache ----------
+
+/**
+ * Alle Texte, die die App vorliest – für die mitgelieferten Aufnahmen (`npm run audio`).
+ * Eigene Drama-Titel fehlen absichtlich: Die kennt die App erst beim Nutzen.
+ */
+export function spokenTexts(): string[] {
+  const out = new Set<string>()
+  const add = (t: string) => {
+    const s = normalizeSpoken(t)
+    if (hasHangul(s)) out.add(s)
+  }
+  for (const l of LETTERS) add(l.say)
+  for (const l of LESSONS) {
+    if (l.kind === 'syllables' || l.kind === 'build') allBlocks(l).forEach(add)
+    if (l.kind === 'meaning' || l.kind === 'spell') l.words.forEach((w) => add(w.ko))
+    if (l.kind === 'sentences') l.sentences.forEach((s) => (add(s.ko), s.tokens.forEach((t) => add(t.ko))))
+  }
+  DRAMA_WORDS.forEach((w) => add(w.ko))
+  FAMOUS_TITLES.forEach((t) => add(t.ko))
+  return [...out].sort()
 }

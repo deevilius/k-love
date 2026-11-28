@@ -5,3 +5,4 @@ dev-dist
 release/
 build/*.ico
 release-notes.md
+.cache/
