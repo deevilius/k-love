@@ -15,20 +15,15 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
-Ein ruhigerer Start: neue Startseite, leiser Lofi-Song im Hintergrund und koreanisches Radio, wann immer du magst. Außerdem liegen deine Daten jetzt in einer eigenen, besser geschützten Datenbank.
+Deine Daten liegen jetzt in einer eigenen, besser geschützten Datenbank auf deinem Rechner – mit automatischen, geprüften Sicherungen.
 
 ### ✨ Neu
 - **Eine Datenbank für alles** – Deine Dramen, Songs, Playlists, Einstellungen, Lautstärken und dein Koreanisch-Lernstand liegen jetzt zusammen in einer Datenbank auf deinem Rechner, ohne Cloud. Beim ersten Start nach dem Update übernimmt K-Love einmalig alles aus dem bisherigen Speicher und aus deiner Profildatei, prüft jeden Eintrag und führt beides zusammen (die neuere Fassung gewinnt). Es geht nichts verloren. Die alten Dateien bleiben unverändert liegen, K-Love benutzt sie danach nicht mehr.
 - **Automatische Sicherungen** – Kurz nach Änderungen, beim Beenden und vor jedem Update legt K-Love eine vollständige, geprüfte Sicherung in Dokumente → K-Love → Sicherungen an. Behalten werden die letzten 10 und je eine pro Tag, Woche und Monat. Wiederherstellen kannst du sie unter Einstellungen → Daten & Sicherung.
 - **Sicherung mitnehmen** – Mit „Sicherung speichern unter …“ bekommst du eine einzelne Datei, z. B. für einen neuen Rechner. „Sicherung laden …“ liest sie wieder ein, auch alte Sicherungen von früher.
 - **Selbstheilung** – Ist die Datenbank einmal beschädigt, legt K-Love sie beiseite und spielt beim Start automatisch die neueste lesbare Sicherung ein. Ein Hinweis sagt dir, von wann der Stand ist.
-- **Startseite** – Ein Überblick statt aller Poster auf einmal: was du gerade schaust, was als Nächstes kommt, und schnelle Wege zu Musik, Koreanisch und Entdecken.
-- **Koreanisches Radio** – Drei Internetradios mit Lofi, Jazz, Gugak und K-Pop unter Musik → 📻 Radio. Mit Senderwechsel und eigener Lautstärke im Player.
 
 ### 👍 Verbessert
-- **Hintergrundmusik** – Der Lofi-Song läuft jetzt leise in Schleife, ohne Player-Leiste. An und aus mit 🔊 oben, die Lautstärke stellst du unter Einstellungen ein. Während Radio oder OST-Songs laufen, pausiert er und spielt danach weiter.
-- **Bibliothek** – Deine komplette Sammlung hat einen eigenen Tab. Strg+F springt direkt hinein.
-- **Tastenkürzel** – Alt+1 bis Alt+7 führen jetzt zu Start, Bibliothek, Entdecken, Musik, Koreanisch, Statistik und Einstellungen.
 - **Lernfortschritt sofort gesichert** – Antworten im Koreanisch-Trainer sind schon Sekunden später in der nächsten Sicherung, nicht erst nach Minuten oder beim Beenden.
 - **Lautstärken und Ansicht mitgesichert** – Lautstärken, Radiosender sowie Sortierung und Ansicht der Bibliothek stecken jetzt in deinen Sicherungen und kommen bei einer Wiederherstellung mit.
 
@@ -37,6 +32,19 @@ Ein ruhigerer Start: neue Startseite, leiser Lofi-Song im Hintergrund und korean
 
 ### 👋 Entfernt
 - **Profildatei** – K-Love schreibt keine k-love-profil.json mehr, weder die Tageskopien noch die „vorher“-Kopien. Die Sicherungen der Datenbank ersetzen sie. Die Erinnerung „Deine letzte Sicherung ist … Tage alt“ entfällt, weil jetzt automatisch gesichert wird.
+
+## 0.9.0 – 2026-11-28
+
+Ein ruhigerer Start: neue Startseite, leiser Lofi-Song im Hintergrund und koreanisches Radio, wann immer du magst.
+
+### ✨ Neu
+- **Startseite** – Ein Überblick statt aller Poster auf einmal: was du gerade schaust, was als Nächstes kommt, und schnelle Wege zu Musik, Koreanisch und Entdecken.
+- **Koreanisches Radio** – Drei Internetradios mit Lofi, Jazz, Gugak und K-Pop unter Musik → 📻 Radio. Mit Senderwechsel und eigener Lautstärke im Player.
+
+### 👍 Verbessert
+- **Hintergrundmusik** – Der Lofi-Song läuft jetzt leise in Schleife, ohne Player-Leiste. An und aus mit 🔊 oben, die Lautstärke stellst du unter Einstellungen ein. Während Radio oder OST-Songs laufen, pausiert er und spielt danach weiter.
+- **Bibliothek** – Deine komplette Sammlung hat einen eigenen Tab. Strg+F springt direkt hinein.
+- **Tastenkürzel** – Alt+1 bis Alt+7 führen jetzt zu Start, Bibliothek, Entdecken, Musik, Koreanisch, Statistik und Einstellungen.
 
 ## 0.8.0 – 2026-11-28
 
