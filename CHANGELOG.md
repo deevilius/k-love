@@ -5,6 +5,10 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
 ## Unveröffentlicht
 
 - 🔊 **Aussprache ohne Installation**: Jedes Zeichen, jede Silbe, jedes Wort und jeder Satz im Koreanisch-Trainer ist jetzt eingesprochen und funktioniert auch offline. Die koreanische Windows-Stimme braucht es nur noch, wenn K-Love auch die Titel deiner eigenen Dramen vorlesen soll.
+- 👆 Im Koreanisch-Trainer bleibt die Rückmeldung nach einer Antwort stehen, bis du auf **Weiter** klickst (oder Enter drückst) – auch bei richtigen Antworten. So hast du Zeit für Erklärung und Aussprache.
+
+## 0.7.1 – 2026-11-28
+
 - 한 **Koreanisch** wird größer und verspielter – dein bisheriger Lernstand bleibt komplett erhalten:
   - 💬 Neuer Bereich **Wörter verstehen**: „Was heißt das?“ mit den Drama-Wörtern, dazu Höflich & Alltag, Essen & Trinken, Gefühle und Zählen 1–10. Wird frei, sobald du die Drama-Wörter lesen kannst.
   - 🧱 Neue Stufe **Silben-Baukasten**: Zeichen zu Blöcken zusammensetzen und wieder zerlegen.
@@ -14,7 +18,6 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
   - 🧩 Neue Spielformen: **Silben antippen** (Wörter selbst zusammensetzen), **Paare finden** (Koreanisch ↔ Deutsch, mit Emojis) und **Sätze bauen**. In den Wort-Stufen wechseln sich die Formate ab.
   - 🎬 Neuer Bereich **Dramen verstehen**: 22 typische Drama-Sätze von „오빠, 어디야?“ bis „왜 전화 안 받아?“ – nach jedem Satz siehst du jedes Wort mit Bedeutung.
   - 💡 Falsch beantwortete Fragen kommen am Ende der Runde noch einmal.
-  - 👆 Die Rückmeldung nach einer Antwort bleibt stehen, bis du auf **Weiter** klickst (oder Enter drückst) – auch bei richtigen Antworten. So hast du Zeit für Erklärung und Aussprache.
 
 ## 0.7.0 – 2026-11-27
 
