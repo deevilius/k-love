@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.10.0 – 2026-11-28
+
 Deine Daten liegen jetzt in einer eigenen, besser geschützten Datenbank auf deinem Rechner – mit automatischen, geprüften Sicherungen.
 
 ### ✨ Neu
