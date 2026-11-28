@@ -12,7 +12,7 @@ Windows-App zum Sammeln, Bewerten und Verfolgen von K-Dramen – mit Empfehlunge
 
 Die App prüft beim Start und alle 4 Stunden, ob es eine neue Version gibt. Wenn ja, zeigt sie den **Changelog** und du entscheidest:
 
-- **Jetzt aktualisieren** – lädt das Update, speichert dein Profil und startet neu
+- **Jetzt aktualisieren** – lädt das Update, legt eine Sicherung an und startet neu
 - **Morgen erinnern** / **In einer Woche**
 - **Diese Version überspringen**
 
@@ -20,21 +20,19 @@ Ohne Zustimmung wird nichts geladen oder installiert. Unter Einstellungen → Ap
 
 ## Deine Daten
 
-Alle Dramen, Songs und Einstellungen stehen in **einer Profildatei**, die K-Love bei Änderungen automatisch aktualisiert:
+Alle Dramen, Songs, Playlists, Einstellungen und dein Koreanisch-Lernstand liegen in **einer Datenbank** auf deinem Rechner (`%APPDATA%\K-Love\k-love.sqlite`) – ohne Cloud, ohne weitere Dateien.
 
-| Datei | Inhalt |
-|---|---|
-| `Dokumente\K-Love\k-love-profil.json` | aktuelles Profil |
-| `k-love-profil.vorher.json` | Stand davor |
-| `k-love-profil.vor-wiederherstellung.json` | Stand vor der letzten Wiederherstellung |
-| `k-love-profil.vor-loeschung.json` | Stand, bevor mehr als die Hälfte der Dramen weggefallen ist |
-| `Verlaufk-love-profil-JJJJ-MM-TT.json` | eine Kopie pro Tag, die letzten 7 |
+- **Absturzsicher:** Jede Änderung wird ganz oder gar nicht gespeichert, auch bei Stromausfall.
+- **Sicherungen:** Kurz nach Änderungen (höchstens alle 10 Minuten), beim Beenden und vor Updates entsteht eine vollständige, geprüfte Kopie in `Dokumente\K-Love\Sicherungen`. Behalten werden die letzten 10 sowie je eine pro Tag (7), Woche (4) und Monat (12). Die neuesten 3 liegen zusätzlich bei den App-Daten.
+- **Selbstheilung:** Ist die Datenbank beschädigt, legt K-Love sie beiseite (nichts wird gelöscht) und spielt beim Start die neueste lesbare Sicherung ein.
+- **Wiederherstellen:** unter Einstellungen → Daten & Sicherung → Sicherungen. Beim **Zusammenführen** gewinnt die jeweils neuere Fassung; was auf einem Rechner gelöscht wurde, kommt nicht zurück (K-Love merkt sich Löschungen ein Jahr lang). Jede Wiederherstellung lässt sich rückgängig machen.
+- **Neuer Rechner:** „Sicherung speichern unter …“ erzeugt eine einzelne `.sqlite`-Datei, „Sicherung laden …“ liest sie (oder eine alte `.json`-Sicherung) wieder ein. Liegt der Sicherungsordner auf OneDrive, bietet K-Love auf einem neuen Rechner ohne Daten an, die neueste Sicherung zu laden.
 
-Alle Kopien lassen sich unter Einstellungen → Profil → Sicherheitskopien wiederherstellen. Beim **Zusammenführen** gewinnt die jeweils neuere Fassung; was auf einem Rechner gelöscht wurde, kommt nicht zurück (K-Love merkt sich Löschungen ein Jahr lang).
+Den Sicherungsordner kannst du in den Einstellungen ändern, z. B. auf OneDrive.
 
-Poster werden beim ersten Anzeigen lokal zwischengespeichert (`%APPDATA%k-loveposter-cache`) und sind danach auch offline da.
+**Umstieg von älteren Versionen:** Beim ersten Start werden die bisherigen Daten einmalig übernommen und geprüft – aus dem App-Speicher und aus der früheren Profildatei `k-love-profil.json` (zusammengeführt, die neuere Fassung gewinnt). Die alten Dateien (`k-love-profil*.json`, `Verlauf\`, `prefs.json`, `backup-config.json`) bleiben unverändert liegen und werden danach nicht mehr benutzt; du kannst sie löschen, wenn du magst.
 
-Den Ordner kannst du in den Einstellungen ändern, z. B. auf OneDrive. Zum Sichern oder Umziehen einfach den Ordner kopieren – startet K-Love auf einem neuen Rechner ohne Daten, bietet es an, das Profil zu laden.
+Poster werden beim ersten Anzeigen lokal zwischengespeichert (`%APPDATA%\K-Love\poster-cache`) und sind danach auch offline da – das ist nur ein Zwischenspeicher, keine Daten.
 
 ## Neue Version veröffentlichen
 

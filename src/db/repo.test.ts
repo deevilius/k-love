@@ -158,6 +158,26 @@ describe('Löschungen und Zusammenführen', () => {
     expect((await kvGet<HangulProgress>('hangul'))?.points).toBe(7)
   })
 
+  it('übernimmt denselben Song unter anderer ID nicht doppelt und biegt Playlists um', async () => {
+    const d = drama({})
+    await put('dramas', d)
+    await put('songs', { id: 'hier', dramaId: d.id, title: 'OST', url: 'https://youtu.be/x', source: 'youtube', order: 0 })
+    const r = await restoreBackup(
+      backup({
+        dramas: [d],
+        songs: [
+          { id: 'dort', dramaId: d.id, title: 'OST', url: 'https://youtu.be/x', source: 'youtube', order: 0 },
+          { id: 'neu', dramaId: d.id, title: 'Anderer', url: 'https://youtu.be/y', source: 'youtube', order: 1 },
+        ],
+        playlists: [{ id: 'p', name: 'Liste', songIds: ['dort', 'neu'], createdAt: '', updatedAt: '' }],
+      }),
+      'merge',
+    )
+    expect(r).toMatchObject({ songsAdded: 1, songsSame: 1 })
+    expect((await getStore().all<Song>('songs')).map((s) => s.id).sort()).toEqual(['hier', 'neu'])
+    expect((await getStore().get<{ songIds: string[] }>('playlists', 'p'))?.songIds).toEqual(['hier', 'neu'])
+  })
+
   it('exportiert Löschungen in der Sicherung', async () => {
     const d = drama({})
     await saveDrama(d)

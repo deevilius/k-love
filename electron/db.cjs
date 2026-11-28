@@ -193,6 +193,22 @@ function snapshotsToKeep(list, now = new Date()) {
   return keep
 }
 
+/**
+ * Inhalt einer Datenbankdatei (Sicherung oder Datei von einem anderen Rechner) lesen.
+ * Die Datei wird vorher vollständig geprüft und nur lesend geöffnet.
+ */
+function dumpFile(file) {
+  if (!verifyFile(file)) throw new Error('Die Datei ist keine lesbare K-Love-Datenbank.')
+  const snapDb = openRaw(file, true)
+  try {
+    if (userVersion(snapDb) > MIGRATIONS.length) throw new Error('Die Sicherung stammt aus einer neueren K-Love-Version. Bitte K-Love aktualisieren.')
+    const read = (t) => snapDb.prepare(selectAll(t)).all().map((r) => rowOut(t, r))
+    return { dramas: read('dramas'), songs: read('songs'), playlists: read('playlists'), kv: read('kv') }
+  } finally {
+    closeQuiet(snapDb)
+  }
+}
+
 /** Neueste vollständig lesbare Sicherung aus mehreren Ordnern */
 function newestGoodSnapshot(dirs) {
   const all = dirs.flatMap((dir) => listSnapshots(dir).map((s) => ({ ...s, dir })))
@@ -209,10 +225,17 @@ function newestGoodSnapshot(dirs) {
 
 /**
  * @param {string} dir Ordner der Datenbank (userData)
- * @param {{ snapshotDirs?: () => string[] }} opts snapshotDirs()[0] = Ziel neuer Sicherungen; alle werden bei einer Reparatur durchsucht
+ * @param {{ snapshotDirs?: () => string[], mirrorDir?: string | null }} opts
+ *   snapshotDirs()[0] = Ziel neuer Sicherungen; alle werden bei einer Reparatur durchsucht.
+ *   mirrorDir: Notfall-Kopie der neuesten Sicherungen bei den App-Daten – so findet die Reparatur sie auch,
+ *   wenn der gewählte Sicherungsordner unbekannt (Einstellung in der kaputten Datenbank) oder nicht erreichbar ist.
  */
 function openStore(dir, opts = {}) {
-  const snapshotDirs = opts.snapshotDirs ?? (() => [path.join(dir, 'Sicherungen')])
+  const mirrorDir = opts.mirrorDir === undefined ? path.join(dir, 'Sicherungen') : opts.mirrorDir
+  const snapshotDirs = () => {
+    const list = [...(opts.snapshotDirs ? opts.snapshotDirs() : []), ...(mirrorDir ? [mirrorDir] : [])]
+    return [...new Set(list.map((d) => path.resolve(d)))]
+  }
   fs.mkdirSync(dir, { recursive: true })
   const file = path.join(dir, DB_FILE)
   const marker = path.join(dir, MARKER)
@@ -396,16 +419,9 @@ function openStore(dir, opts = {}) {
     return keptAs
   }
 
-  /**
-   * Vollständige, geprüfte Kopie der Datenbank.
-   * Alte Kopien werden erst nach erfolgreicher Prüfung aufgeräumt.
-   */
-  function snapshot(reason = 'auto', now = new Date()) {
-    const target = snapshotDirs()[0]
-    fs.mkdirSync(target, { recursive: true })
-    let name = `k-love-${stamp(now)}.sqlite`
-    for (let i = 2; fs.existsSync(path.join(target, name)); i++) name = `k-love-${stamp(now)}-${i}.sqlite`
-    const tmp = path.join(target, `${name}.tmp`)
+  /** Schreibt eine vollständige Kopie, prüft sie und benennt sie erst dann um. Liefert die Zeilenzahlen. */
+  function writeVerifiedCopy(finalFile) {
+    const tmp = `${finalFile}.tmp`
     unlinkQuiet(tmp)
     const expected = counts(db)
     db.prepare('VACUUM INTO ?').run(tmp)
@@ -415,8 +431,39 @@ function openStore(dir, opts = {}) {
       unlinkQuiet(tmp)
       throw new Error('Sicherung konnte nicht bestätigt werden – ältere Sicherungen bleiben erhalten.')
     }
-    fs.renameSync(tmp, path.join(target, name))
+    fs.renameSync(tmp, finalFile)
+    return got
+  }
+
+  /** Sicherung an einen frei gewählten Ort (z. B. USB-Stick, neuer Rechner) */
+  function exportTo(file) {
+    if (typeof file !== 'string' || !file.toLowerCase().endsWith('.sqlite')) throw new Error('Ungültiger Dateiname')
+    return { file, counts: writeVerifiedCopy(file) }
+  }
+
+  /**
+   * Vollständige, geprüfte Kopie der Datenbank.
+   * Alte Kopien werden erst nach erfolgreicher Prüfung aufgeräumt.
+   */
+  function snapshot(reason = 'auto', now = new Date()) {
+    const target = snapshotDirs()[0]
+    fs.mkdirSync(target, { recursive: true })
+    let name = `k-love-${stamp(now)}.sqlite`
+    for (let i = 2; fs.existsSync(path.join(target, name)); i++) name = `k-love-${stamp(now)}-${i}.sqlite`
+    const got = writeVerifiedCopy(path.join(target, name))
     const info = { name, dir: target, at: now.toISOString(), reason, counts: got }
+    // Notfall-Kopie bei den App-Daten (nur die neuesten 3)
+    if (mirrorDir && path.resolve(mirrorDir) !== path.resolve(target)) {
+      try {
+        fs.mkdirSync(mirrorDir, { recursive: true })
+        fs.copyFileSync(path.join(target, name), path.join(mirrorDir, name + '.tmp'))
+        fsyncFile(path.join(mirrorDir, name + '.tmp'))
+        fs.renameSync(path.join(mirrorDir, name + '.tmp'), path.join(mirrorDir, name))
+        for (const old of listSnapshots(mirrorDir).slice(3)) unlinkQuiet(path.join(mirrorDir, old.name))
+      } catch (e) {
+        console.error('Notfall-Kopie fehlgeschlagen', e)
+      }
+    }
     if (stmts) setMeta('snapshot.last', info)
     // Aufräumen – erst jetzt, da die neue Kopie bestätigt ist
     const list = listSnapshots(target)
@@ -430,13 +477,7 @@ function openStore(dir, opts = {}) {
     if (typeof name !== 'string' || !SNAP_RE.test(name)) throw new Error('Ungültiger Dateiname')
     const found = snapshotDirs().find((d) => fs.existsSync(path.join(d, name)))
     if (!found) throw new Error('Sicherung nicht gefunden')
-    const snapDb = openRaw(path.join(found, name), true)
-    try {
-      const read = (t) => snapDb.prepare(selectAll(t)).all().map((r) => rowOut(t, r))
-      return { dramas: read('dramas'), songs: read('songs'), playlists: read('playlists'), kv: read('kv') }
-    } finally {
-      closeQuiet(snapDb)
-    }
+    return dumpFile(path.join(found, name))
   }
 
   /** Alle Sicherungen (neueste zuerst) mit Zeilenzahlen, ohne vollständige Prüfung */
@@ -476,6 +517,7 @@ function openStore(dir, opts = {}) {
     importLegacy,
     abortImport,
     snapshot,
+    exportTo,
     snapshots,
     readSnapshot,
     integrity,
@@ -486,4 +528,4 @@ function openStore(dir, opts = {}) {
   }
 }
 
-module.exports = { openStore, listSnapshots, snapshotsToKeep, verifyFile, TABLES, DB_FILE, MARKER, SNAP_RE }
+module.exports = { openStore, dumpFile, listSnapshots, snapshotsToKeep, verifyFile, TABLES, DB_FILE, MARKER, SNAP_RE }

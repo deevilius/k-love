@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { createTestBridge } from './testBridge'
@@ -11,22 +11,10 @@ import type { Drama, Playlist, Song } from '../types'
 
 type Bridge = ReturnType<typeof createTestBridge>
 let bridge: Bridge
-let written: { kind: string; json: string }[]
-let profiles: Record<string, string>
 
 function installWindow(api: Bridge['api']) {
-  ;(globalThis as { window?: unknown }).window = {
-    klove: {
-      db: api,
-      backup: {
-        write: vi.fn(async (json: string, kind: string) => (written.push({ kind, json }), { name: kind, dir: '', skipped: false })),
-        read: vi.fn(async (name: string) => {
-          if (!(name in profiles)) throw new Error('nicht da')
-          return profiles[name]
-        }),
-      },
-    },
-  }
+  // nur die Datenbank – es gibt keine Datei-Schnittstelle mehr
+  ;(globalThis as { window?: unknown }).window = { klove: { db: api } }
 }
 
 /** Realistischer Bestand wie auf einem echten Rechner */
@@ -77,8 +65,6 @@ const legacySnapshot = async () => ({
 const strip = <T extends { exportedAt: string }>(b: T) => ({ ...b, exportedAt: '' })
 
 beforeEach(async () => {
-  written = []
-  profiles = {}
   await Promise.all([legacyDb.dramas.clear(), legacyDb.songs.clear(), legacyDb.playlists.clear(), legacyDb.kv.clear()])
   bridge = createTestBridge()
   installWindow(bridge.api)
@@ -98,9 +84,6 @@ describe('Umzug IndexedDB → lokale Datenbank', () => {
     expect(await kvGet<Record<string, unknown>>('settings')).not.toHaveProperty('hangul')
     // Zwischenspeicher sind mit umgezogen
     expect(await kvGet('discover.days.v2')).toEqual({ '2026-11-01': [1, 2, 3] })
-    // Kopie vor dem Umzug geschrieben
-    const copy = written.find((w) => w.kind === 'pre-migration')
-    expect(JSON.parse(copy!.json).dramas).toHaveLength(130)
     // IndexedDB unangetastet
     expect(await legacySnapshot()).toEqual(before)
     expect(await bridge.api.status()).toMatchObject({ migrated: true, counts: { dramas: 130, songs: 1791, playlists: 1 } })
@@ -146,13 +129,12 @@ describe('Umzug IndexedDB → lokale Datenbank', () => {
     await boot()
     expect(getStore().kind).toBe('sqlite')
     expect(await bridge.api.status()).toMatchObject({ migrated: true, empty: true })
-    expect(written).toEqual([])
   })
 
   it('nach einer Reparatur ohne Datenbank-Sicherung wird das JSON-Profil eingespielt', async () => {
     await seedLegacy()
     await boot()
-    profiles['k-love-profil.json'] = JSON.stringify(await exportBackup())
+    const profileText = JSON.stringify(await exportBackup())
     // Datenbank zerstören, keine Sicherungen vorhanden
     bridge.store.close()
     fs.rmSync(path.join(bridge.dir, 'Sicherungen'), { recursive: true, force: true })
@@ -160,10 +142,43 @@ describe('Umzug IndexedDB → lokale Datenbank', () => {
     for (const ext of ['-wal', '-shm']) fs.rmSync(path.join(bridge.dir, `k-love.sqlite${ext}`), { force: true })
     const dir = bridge.dir
     bridge = createTestBridge(dir)
+    bridge.setLegacyProfile({ name: 'k-love-profil.json', text: profileText })
     installWindow(bridge.api)
     await boot()
     expect(getStore().kind).toBe('sqlite')
     expect((await getStore().all('dramas')).length).toBe(130)
+    expect((await kvGet<{ points: number }>('hangul'))?.points).toBe(42)
+  })
+
+  it('übernimmt das alte JSON-Profil einmalig (zusammenführen, Lernstand, nichts geht verloren)', async () => {
+    await seedLegacy()
+    // im Profil: ein zusätzliches Drama, ein neuer Song, weiterer Lernstand und eine Einstellung, die hier fehlt
+    const profile = {
+      ...dumpToBackup(await legacySnapshot()),
+      dramas: [...(await legacyDb.dramas.toArray()), { id: 'nur-im-profil', title: 'Nur im Profil', genres: [], actors: [], status: 'watchlist', ratings: {}, favorite: false, tags: [], createdAt: '2026-11-01', updatedAt: '2026-11-01' }],
+      songs: [...(await legacyDb.songs.toArray()), { id: 'neu', dramaId: 'nur-im-profil', title: 'Neu', url: 'u', source: 'other', order: 0 }],
+      settings: { koVoice: 'w', hangul: { points: 500, srs: { a: { s: 1, d: 5, lapses: 0, reps: 1 } } } },
+    }
+    bridge.setLegacyProfile({ name: 'k-love-profil.json', text: JSON.stringify(profile) })
+    await boot()
+    expect(getStore().kind).toBe('sqlite')
+    expect((await getStore().all('dramas')).length).toBe(131)
+    expect((await getStore().all('songs')).length).toBe(1792)
+    expect((await kvGet<{ points: number }>('hangul'))?.points).toBe(500)
+    const settings = await kvGet<Record<string, unknown>>('settings')
+    expect(settings).toMatchObject({ autoOst: true, koVoice: 'w' })
+    expect(settings).not.toHaveProperty('lastBackupAt')
+    expect(await bridge.api.getFlag('import.profile')).toMatchObject({ file: 'k-love-profil.json' })
+    // ein zweiter Start übernimmt nichts mehr
+    await getStore().apply([{ op: 'del', table: 'dramas', id: 'nur-im-profil' }])
+    await boot()
+    expect(await getStore().get('dramas', 'nur-im-profil')).toBeUndefined()
+  })
+
+  it('der weiter fortgeschrittene Lernstand bleibt, wenn das Profil älter ist', async () => {
+    await seedLegacy()
+    bridge.setLegacyProfile({ name: 'k-love-profil.json', text: JSON.stringify({ ...dumpToBackup(await legacySnapshot()), settings: { hangul: { points: 3 } } }) })
+    await boot()
     expect((await kvGet<{ points: number }>('hangul'))?.points).toBe(42)
   })
 })

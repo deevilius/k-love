@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useDramas } from '../db/repo'
-import { setPref } from '../lib/prefs'
+import { getPref, setPref } from '../lib/prefs'
+import { libraryFilters, setLibraryFilters } from '../lib/session'
 import { STATUS_LABELS, STATUS_ORDER, type Drama, type WatchStatus } from '../types'
 import { cx, fmtRating, overall } from '../lib/util'
 import { Empty, Poster, ScoreBubble, StatusBadge, useDismiss } from '../components/ui'
@@ -20,7 +21,7 @@ const SORT_LABELS: Record<Sort, string> = {
 
 function load<T>(key: string, fallback: T): T {
   try {
-    const v = localStorage.getItem(key)
+    const v = getPref(key)
     return v ? (JSON.parse(v) as T) : fallback
   } catch {
     return fallback
@@ -35,15 +36,8 @@ interface Filters {
   favOnly: boolean
 }
 const NO_FILTERS: Filters = { q: '', status: 'all', genre: '', platform: '', favOnly: false }
-/** Filter überleben den Wechsel zur Drama-Seite und zurück (bis die App geschlossen wird) */
-const FILTER_KEY = 'klove.filters'
-function loadFilters(): Filters {
-  try {
-    return { ...NO_FILTERS, ...JSON.parse(sessionStorage.getItem(FILTER_KEY) ?? '{}') }
-  } catch {
-    return NO_FILTERS
-  }
-}
+/** Filter überleben den Wechsel zur Drama-Seite und zurück (nur im Speicher, bis die App geschlossen wird) */
+const loadFilters = (): Filters => ({ ...NO_FILTERS, ...(libraryFilters() as Partial<Filters>) })
 
 /** Id des Suchfelds – Strg+F springt hierher */
 const LIBRARY_SEARCH_ID = 'library-search'
@@ -60,7 +54,7 @@ export default function Library() {
   const setGenre = (v: string) => setFilter('genre', v)
   const setPlatform = (v: string) => setFilter('platform', v)
   const setFavOnly = (v: boolean) => setFilter('favOnly', v)
-  useEffect(() => sessionStorage.setItem(FILTER_KEY, JSON.stringify(filters)), [filters])
+  useEffect(() => setLibraryFilters(filters), [filters])
   const filtered = q || status !== 'all' || genre || platform || favOnly
 
   // Strg+F von einer anderen Seite: nach dem Laden ins Suchfeld springen

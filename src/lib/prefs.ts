@@ -1,55 +1,52 @@
 /**
- * Oberflächen-Einstellungen (Lautstärken, Sender, Sortierung …).
- * Zur Laufzeit liest die App sie schnell und synchron aus localStorage; zusätzlich wird jede Änderung
- * in der Datenbank gespiegelt (Schlüssel 'ui'), damit sie in Sicherungen landen und ein beschädigter
- * Browser-Speicher sie nicht verliert.
+ * Oberflächen-Einstellungen (Lautstärken, Sender, Sortierung …) – gespeichert NUR in der Datenbank (Schlüssel 'ui').
+ * Beim Start werden sie einmal geladen und danach synchron aus dem Speicher gelesen.
+ * Den früheren Browser-Speicher (localStorage) liest K-Love nur noch einmalig zur Übernahme, geschrieben wird er nie.
  */
 import { kvGet, kvSet, UI_KEY } from '../db/repo'
 import { onStoreChange } from '../db/store'
 
 const PREFIX = 'klove.'
+let prefs: Record<string, string> = {}
 
-/** Alle eigenen Einträge aus localStorage */
-export function localPrefs(): Record<string, string> {
+export const getPref = (key: string): string | null => prefs[key] ?? null
+
+let timer: ReturnType<typeof setTimeout> | undefined
+/** Speichert eine Einstellung (sofort im Speicher, kurz danach in der Datenbank) */
+export function setPref(key: string, value: string) {
+  prefs = { ...prefs, [key]: value }
+  clearTimeout(timer)
+  timer = setTimeout(() => void kvSet(UI_KEY, prefs).catch((e) => console.error('Einstellung nicht gespeichert', e)), 500)
+}
+
+/** Frühere Werte aus dem Browser-Speicher – nur zum einmaligen Übernehmen */
+export function legacyLocalPrefs(): Record<string, string> {
   const out: Record<string, string> = {}
   if (typeof localStorage === 'undefined') return out
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i)
-    if (k?.startsWith(PREFIX)) out[k] = localStorage.getItem(k) ?? ''
+    // Filter waren nur für eine Sitzung gedacht
+    if (k?.startsWith(PREFIX) && k !== 'klove.filters') out[k] = localStorage.getItem(k) ?? ''
   }
   return out
 }
 
-let timer: ReturnType<typeof setTimeout> | undefined
-/** Speichert eine Einstellung (sofort lokal, kurz danach in der Datenbank) */
-export function setPref(key: string, value: string) {
-  localStorage.setItem(key, value)
-  clearTimeout(timer)
-  timer = setTimeout(() => void kvSet(UI_KEY, localPrefs()).catch((e) => console.error('Einstellung nicht gespeichert', e)), 500)
-}
-
-/** Werte aus der Datenbank in localStorage übernehmen (nach dem Start oder einer Wiederherstellung) */
-function hydrate(saved: Record<string, string> | undefined, overwrite: boolean) {
-  if (!saved || typeof saved !== 'object' || typeof localStorage === 'undefined') return
-  for (const [k, v] of Object.entries(saved)) {
-    if (!k.startsWith(PREFIX) || typeof v !== 'string') continue
-    if (overwrite || localStorage.getItem(k) === null) localStorage.setItem(k, v)
-  }
-}
+const clean = (v: unknown): Record<string, string> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k, x]) => k.startsWith(PREFIX) && typeof x === 'string')) : {}
 
 /**
- * Beim Start: fehlende Werte aus der Datenbank ergänzen (z. B. wenn der Browser-Speicher verloren ging)
- * und lokale Werte, die in der Datenbank noch fehlen, dort nachtragen.
+ * Beim Start: Einstellungen aus der Datenbank laden. Werte aus dem früheren Browser-Speicher, die in der
+ * Datenbank noch fehlen, werden einmalig übernommen.
  */
-export async function syncPrefsOnStartup() {
-  const saved = await kvGet<Record<string, string>>(UI_KEY)
-  hydrate(saved, false)
-  const local = localPrefs()
-  if (Object.keys(local).length && JSON.stringify(local) !== JSON.stringify(saved ?? {})) await kvSet(UI_KEY, local)
+export async function loadPrefs() {
+  const saved = clean(await kvGet(UI_KEY))
+  const legacy = legacyLocalPrefs()
+  const missing = Object.fromEntries(Object.entries(legacy).filter(([k]) => !(k in saved)))
+  prefs = { ...missing, ...saved }
+  if (Object.keys(missing).length) await kvSet(UI_KEY, prefs)
   // Nach einer Wiederherstellung die gesicherten Werte übernehmen (wirkt beim nächsten Öffnen der jeweiligen Funktion)
   onStoreChange(async (topics) => {
     if (!topics.some((t) => t === `kv:${UI_KEY}` || t === 'kv')) return
-    const next = await kvGet<Record<string, string>>(UI_KEY)
-    if (next && JSON.stringify(next) !== JSON.stringify(localPrefs())) hydrate(next, true)
+    prefs = { ...prefs, ...clean(await kvGet(UI_KEY)) }
   })
 }

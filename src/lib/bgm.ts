@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { startLofi } from './lofi'
-import { setPref } from './prefs'
+import { getPref, setPref } from './prefs'
 
 /**
  * Musik außerhalb der OST-Songs, in zwei Ebenen:
@@ -47,7 +47,7 @@ const emit = () => listeners.forEach((l) => l())
 const subscribe = (l: () => void) => (listeners.add(l), () => void listeners.delete(l))
 
 function readVolume(key: string) {
-  const raw = localStorage.getItem(key)
+  const raw = getPref(key)
   const v = Number(raw)
   return raw !== null && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.5
 }
@@ -74,7 +74,7 @@ interface Voice {
 // Lofi – Hintergrund
 // =====================================================================
 
-export const lofiEnabled = () => localStorage.getItem(LOFI_KEY) !== 'off'
+export const lofiEnabled = () => getPref(LOFI_KEY) !== 'off'
 export const lofiVolume = () => readVolume(LOFI_VOLUME_KEY)
 /** Regler (0.5 → 1) × leiseste Absenkung */
 const lofiLevel = () => lofiVolume() * 2 * duckLevel()
@@ -165,7 +165,7 @@ export interface RadioState {
   error?: string
 }
 
-const lastStation = () => (stationOf(localStorage.getItem(RADIO_KEY) ?? '') ?? STATIONS[0]).id
+const lastStation = () => (stationOf(getPref(RADIO_KEY) ?? '') ?? STATIONS[0]).id
 let radio: RadioState = { status: 'off', station: lastStation(), paused: false }
 let radioVoice: Voice | null = null
 /** Jede Wiedergabe bekommt eine Nummer – Rückrufe einer alten Wiedergabe werden ignoriert */

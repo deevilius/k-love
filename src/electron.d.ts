@@ -1,20 +1,5 @@
 export {}
 
-export interface BackupConfig {
-  dir: string
-  enabled: boolean
-}
-export interface BackupFile {
-  name: string
-  /** profile = aktuelles Profil, previous = Stand davor, pre-restore = vor der letzten Wiederherstellung,
-   *  pre-drop = vor dem Löschen vieler Dramen, daily = Tageskopie im Unterordner Verlauf */
-  kind: 'profile' | 'previous' | 'pre-restore' | 'pre-drop' | 'pre-migration' | 'daily' | 'broken'
-  date: string
-  size: number
-  /** Anzahl Dramen in der Datei, -1 = nicht lesbar */
-  dramas: number
-}
-
 export type DbTable = 'dramas' | 'songs' | 'playlists' | 'kv'
 export type DbOp = { op: 'put'; table: DbTable; value: object } | { op: 'del'; table: DbTable; id: string } | { op: 'clear'; table: DbTable }
 export interface DbDump {
@@ -47,7 +32,16 @@ export interface DbStatus {
   lastCheck: { at: string; full: boolean; result: string } | null
   lastSnapshot: DbSnapshotInfo | null
   snapshotError: string | null
+  /** Ordner, in den neue Sicherungen geschrieben werden */
+  snapshotDir: string
 }
+export interface DbFolder {
+  dir: string
+  snapshotDir: string
+  isDefault: boolean
+}
+/** Von außen geladene Sicherung: K-Love-Datenbank oder alte JSON-Sicherung (nur lesen) */
+export type ExternalBackup = { name: string; kind: 'db'; dump: DbDump } | { name: string; kind: 'json'; text: string }
 
 export interface YoutubeHit {
   kind: 'playlist' | 'video'
@@ -85,7 +79,7 @@ declare global {
     klove?: {
       getVersion(): Promise<string>
       checkForUpdates(): Promise<{ status: 'dev' | 'current' | 'available' | 'error'; version?: string; message?: string }>
-      diagnostics(): Promise<{ version: string; os: string; hasProfile: boolean; youtubeIssue?: string | null }>
+      diagnostics(): Promise<{ version: string; os: string; hasData: boolean; youtubeIssue?: string | null }>
       adblock: {
         get(): Promise<boolean>
         set(enabled: boolean): Promise<boolean>
@@ -115,17 +109,16 @@ declare global {
         readSnapshot(name: string): Promise<DbDump>
         snapshotNow(reason?: string): Promise<DbSnapshotInfo>
         integrity(): Promise<{ at: string; full: boolean; result: string }>
+        getFlag(key: string): Promise<unknown>
+        setFlag(key: string, value?: unknown): Promise<void>
+        /** Altes JSON-Profil, nur lesen (einmalige Übernahme) */
+        legacyProfile(): Promise<{ name: string; text: string } | null>
+        folder(): Promise<DbFolder>
+        chooseFolder(): Promise<DbFolder>
+        openFolder(): Promise<string>
+        exportTo(): Promise<{ file: string; counts: DbCounts } | null>
+        openExternal(): Promise<ExternalBackup | null>
         onChange(cb: (topics: string[]) => void): () => void
-      }
-      backup: {
-        config(): Promise<BackupConfig>
-        setEnabled(enabled: boolean): Promise<BackupConfig>
-        chooseDir(): Promise<BackupConfig>
-        openDir(): Promise<string>
-        list(): Promise<BackupFile[]>
-        read(name: string): Promise<string>
-        write(json: string, kind: 'profile' | 'pre-restore' | 'pre-migration', force?: boolean): Promise<{ name: string; dir: string; skipped: boolean }>
-        onRequest(cb: () => Promise<void>): () => void
       }
     }
   }

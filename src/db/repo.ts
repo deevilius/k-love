@@ -452,13 +452,26 @@ export interface RestoreResult {
   removed: number
   songsAdded: number
   songsUpdated: number
+  /** Songs, die es hier unter anderer ID schon gab (gleiches Drama, gleicher Link) */
+  songsSame: number
   playlistsAdded: number
 }
 
+/** Erkennungsmerkmal eines Songs unabhängig von seiner ID */
+const songKey = (s: Song) => `${s.dramaId}|${(s.url ?? '').trim() || (s.title ?? '').trim().toLowerCase()}`
+
 const UNDO_KEY = 'undoSnapshot'
 
+/** Felder aus früheren Versionen, die es nicht mehr gibt (Profildatei, Erinnerungen) */
+const OBSOLETE_SETTINGS = ['lastBackupAt', 'lastAutoBackupHash', 'backupReminderSnoozedUntil'] as const
+function withoutObsolete<T extends object>(s: T): T {
+  const out = { ...s } as Record<string, unknown>
+  for (const k of OBSOLETE_SETTINGS) delete out[k]
+  return out as T
+}
+
 /** Ersetzt alles durch eine Sicherung (innerhalb einer Transaktion) */
-function replaceAll(tx: Tx, b: Backup, keep?: Partial<Settings>) {
+function replaceAll(tx: Tx, b: Backup) {
   for (const t of ['dramas', 'songs', 'playlists'] as const) tx.clear(t)
   b.dramas.forEach((d) => tx.put('dramas', d))
   b.songs.forEach((s) => tx.put('songs', s))
@@ -466,7 +479,7 @@ function replaceAll(tx: Tx, b: Backup, keep?: Partial<Settings>) {
   tx.kvPut(TOMB_KEY, b.deleted ?? [])
   if (b.settings) {
     const { hangul, ...settings } = b.settings
-    tx.kvPut(SETTINGS_KEY, { ...settings, ...keep })
+    tx.kvPut(SETTINGS_KEY, withoutObsolete(settings))
     if (hangul) tx.kvPut(HANGUL_KEY, hangul)
     else tx.del('kv', HANGUL_KEY)
   }
@@ -481,14 +494,15 @@ function replaceAll(tx: Tx, b: Backup, keep?: Partial<Settings>) {
  */
 export async function restoreBackup(raw: Backup, mode: 'replace' | 'merge'): Promise<RestoreResult> {
   const b = validateBackup(raw)
-  const res: RestoreResult = { added: 0, updated: 0, skipped: 0, removed: 0, songsAdded: 0, songsUpdated: 0, playlistsAdded: 0 }
+  const res: RestoreResult = { added: 0, updated: 0, skipped: 0, removed: 0, songsAdded: 0, songsUpdated: 0, songsSame: 0, playlistsAdded: 0 }
+  /** ID in der Sicherung → ID des gleichen, schon vorhandenen Songs */
+  const sameSong = new Map<string, string>()
   const playlists = b.playlists ?? []
   await transact(async (tx) => {
     const snapshot = await exportBackup()
     tx.kvPut(UNDO_KEY, snapshot)
     if (mode === 'replace') {
-      // Zeitpunkt der letzten Sicherung dieses Geräts behalten
-      replaceAll(tx, { ...b, deleted: mergeTombstones(b.deleted ?? []) }, { lastBackupAt: snapshot.settings.lastBackupAt, lastAutoBackupHash: undefined })
+      replaceAll(tx, { ...b, deleted: mergeTombstones(b.deleted ?? []) })
       res.playlistsAdded = playlists.length
       res.added = b.dramas.length
       res.songsAdded = b.songs.length
@@ -531,12 +545,21 @@ export async function restoreBackup(raw: Backup, mode: 'replace' | 'merge'): Pro
     goneDramaIds.forEach((id) => tx.del('dramas', id))
     res.removed += goneDramaIds.size
 
-    // Songs
+    // Songs. Derselbe Song (gleiches Drama, gleicher Link) kann auf zwei Rechnern unter verschiedenen IDs
+    // entstanden sein (z. B. automatische OST-Suche) – er wird nicht doppelt übernommen; Playlists zeigen auf den vorhandenen.
     const localSongs = new Map(snapshot.songs.map((s) => [s.id, s]))
+    const byKey = new Map(snapshot.songs.map((s) => [songKey(s), s.id]))
     for (const s of b.songs) {
       if (deletedHere('song', s.id, s.updatedAt) || deletedHere('drama', s.dramaId) || goneDramaIds.has(s.dramaId)) continue
       const cur = localSongs.get(s.id)
+      const twin = cur ? undefined : byKey.get(songKey(s))
+      if (twin && twin !== s.id) {
+        sameSong.set(s.id, twin)
+        res.songsSame++
+        continue
+      }
       if (!cur) {
+        byKey.set(songKey(s), s.id)
         tx.put('songs', s)
         res.songsAdded++
       } else if ((s.updatedAt ?? '') > (cur.updatedAt ?? '')) {
@@ -551,8 +574,9 @@ export async function restoreBackup(raw: Backup, mode: 'replace' | 'merge'): Pro
 
     // Playlists: fehlende ergänzen, vorhandene nur, wenn die Sicherung neuer ist
     const localPl = new Map((snapshot.playlists ?? []).map((p) => [p.id, p]))
-    for (const p of playlists) {
-      if (deletedHere('playlist', p.id, p.updatedAt)) continue
+    for (const raw of playlists) {
+      if (deletedHere('playlist', raw.id, raw.updatedAt)) continue
+      const p = sameSong.size ? { ...raw, songIds: [...new Set(raw.songIds.map((id) => sameSong.get(id) ?? id))] } : raw
       const cur = localPl.get(p.id)
       if (!cur) res.playlistsAdded++
       if (!cur || (p.updatedAt ?? '') > (cur.updatedAt ?? '')) tx.put('playlists', p)
@@ -568,6 +592,32 @@ export async function restoreBackup(raw: Backup, mode: 'replace' | 'merge'): Pro
     tx.kvPut(TOMB_KEY, mergeTombstones(snapshot.deleted ?? [], b.deleted ?? []))
   })
   return res
+}
+
+/** Lernfortschritt grob vergleichen: mehr Punkte, bei Gleichstand mehr Karten */
+const progressScore = (h?: HangulProgress | null) => [h?.points ?? 0, Object.keys(h?.srs ?? {}).length, Object.keys(h?.items ?? {}).length]
+const better = (a: number[], b: number[]) => {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]
+  return false
+}
+
+/**
+ * Einmalige Übernahme des alten JSON-Profils: Dramen, Songs und Playlists werden zusammengeführt
+ * (neuere Fassung gewinnt, Gelöschtes bleibt gelöscht). Einstellungen und Oberflächen-Werte, die hier
+ * noch fehlen, werden ergänzt; der Lernstand wird übernommen, wenn er im Profil weiter ist.
+ */
+export async function importLegacyProfile(b: Backup): Promise<RestoreResult> {
+  const r = await restoreBackup(b, 'merge')
+  await transact(async (tx) => {
+    const { hangul: theirs, ...theirSettings } = b.settings ?? {}
+    const mine = await hangulOf((k) => tx.kvGet(k))
+    if (theirs && better(progressScore(normalizeProgress(theirs)), progressScore(mine))) tx.kvPut(HANGUL_KEY, theirs)
+    const cur = (await tx.kvGet<Partial<Settings>>(SETTINGS_KEY)) ?? {}
+    const { hangul: _h, ...curSettings } = cur
+    tx.kvPut(SETTINGS_KEY, withoutObsolete({ ...theirSettings, ...curSettings }))
+    if (b.ui) tx.kvPut(UI_KEY, { ...b.ui, ...((await tx.kvGet<Record<string, string>>(UI_KEY)) ?? {}) })
+  })
+  return r
 }
 
 export const useUndoSnapshot = () => useDbQuery(async () => (await kvGet<Backup>(UNDO_KEY)) ?? null, [], [`kv:${UNDO_KEY}`])

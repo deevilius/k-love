@@ -8,6 +8,7 @@ import { currentStreak, todayStr } from '../lib/gamify'
 import { dueCount } from '../lib/hangul'
 import { useRadio } from '../lib/bgm'
 import type { WatchStatus } from '../types'
+import { setLibraryFilters } from '../lib/session'
 
 const muted = 'text-sm text-stone-500 dark:text-rose-100/60'
 /** So viele Poster zeigt „Als Nächstes“ – der Rest steht in der Bibliothek */
@@ -48,9 +49,9 @@ export default function Home() {
     .filter((d) => d.status === 'watchlist')
     .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite) || b.createdAt.localeCompare(a.createdAt))
 
-  /** Bibliothek mit gesetztem Status-Filter öffnen (Library liest die Filter aus sessionStorage) */
+  /** Bibliothek mit gesetztem Status-Filter öffnen */
   const openLibrary = (status: WatchStatus) => {
-    sessionStorage.setItem('klove.filters', JSON.stringify({ status }))
+    setLibraryFilters({ status })
     nav('/library')
   }
 

@@ -36,31 +36,18 @@ contextBridge.exposeInMainWorld('klove', {
     readSnapshot: (name) => ipcRenderer.invoke('klove:db-readSnapshot', name),
     snapshotNow: (reason) => ipcRenderer.invoke('klove:db-snapshotNow', reason),
     integrity: () => ipcRenderer.invoke('klove:db-integrity'),
+    getFlag: (key) => ipcRenderer.invoke('klove:db-getFlag', key),
+    setFlag: (key, value) => ipcRenderer.invoke('klove:db-setFlag', key, value),
+    legacyProfile: () => ipcRenderer.invoke('klove:db-legacyProfile'),
+    folder: () => ipcRenderer.invoke('klove:db-folder'),
+    chooseFolder: () => ipcRenderer.invoke('klove:db-chooseFolder'),
+    openFolder: () => ipcRenderer.invoke('klove:db-openFolder'),
+    exportTo: () => ipcRenderer.invoke('klove:db-exportTo'),
+    openExternal: () => ipcRenderer.invoke('klove:db-openExternal'),
     onChange: (cb) => {
       const handler = (_e, topics) => cb(topics)
       ipcRenderer.on('klove:db-changed', handler)
       return () => ipcRenderer.removeListener('klove:db-changed', handler)
-    },
-  },
-  backup: {
-    config: () => ipcRenderer.invoke('klove:backup-config'),
-    setEnabled: (enabled) => ipcRenderer.invoke('klove:backup-set-enabled', enabled),
-    chooseDir: () => ipcRenderer.invoke('klove:backup-choose-dir'),
-    openDir: () => ipcRenderer.invoke('klove:backup-open-dir'),
-    list: () => ipcRenderer.invoke('klove:backup-list'),
-    read: (name) => ipcRenderer.invoke('klove:backup-read', name),
-    write: (json, kind, force) => ipcRenderer.invoke('klove:backup-write', json, kind, !!force),
-    /** Hauptprozess bittet vor dem Beenden um eine Sicherung */
-    onRequest: (cb) => {
-      const handler = async () => {
-        try {
-          await cb()
-        } finally {
-          ipcRenderer.send('klove:backup-done')
-        }
-      }
-      ipcRenderer.on('klove:backup-now', handler)
-      return () => ipcRenderer.removeListener('klove:backup-now', handler)
     },
   },
 })

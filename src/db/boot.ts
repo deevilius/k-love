@@ -1,19 +1,20 @@
 /**
- * Start der Datenhaltung – läuft, bevor die Oberfläche erscheint.
+ * Start der Datenhaltung – läuft, bevor die Oberfläche erscheint. Danach gibt es nur noch die Datenbank.
  *
  * Einmaliger Umzug IndexedDB → lokale Datenbank:
- * 1. Kopie des bisherigen Stands als k-love-profil.vor-umzug.json
- * 2. alles in EINEM Schritt übernehmen
- * 3. zurücklesen und Eintrag für Eintrag vergleichen
- * 4. bei einer Abweichung: Umzug verwerfen, mit IndexedDB weiterarbeiten, beim nächsten Start neu versuchen
+ * 1. alles in EINEM Schritt übernehmen
+ * 2. zurücklesen und Eintrag für Eintrag vergleichen
+ * 3. bei einer Abweichung: Umzug verwerfen, vorerst mit IndexedDB weiterarbeiten, beim nächsten Start neu versuchen
  * IndexedDB selbst wird nie verändert oder gelöscht.
+ *
+ * Einmalige Übernahme des alten JSON-Profils (DokumenteK-Lovek-love-profil.json): wird zusammengeführt
+ * (neuere Fassung gewinnt), die Datei bleibt unverändert liegen und wird danach nicht mehr benutzt.
  */
 import { db as legacyDb } from './db'
 import { dexieStore } from './dexieStore'
 import { setStore, sqliteStore } from './store'
-import { dumpToBackup, restoreBackup, UI_KEY, validateBackup } from './repo'
-import { localPrefs, syncPrefsOnStartup } from '../lib/prefs'
-import { writePreMigrationCopy } from '../lib/autoBackup'
+import { importLegacyProfile, restoreBackup, UI_KEY, validateBackup } from './repo'
+import { legacyLocalPrefs, loadPrefs } from '../lib/prefs'
 import type { DbDump } from '../electron'
 
 export interface BootNotice {
@@ -75,7 +76,7 @@ function prepare(legacy: DbDump): DbDump {
     if (!kv.has('hangul')) kv.set('hangul', hangul)
     kv.set('settings', rest)
   }
-  const ui = localPrefs()
+  const ui = legacyLocalPrefs()
   if (Object.keys(ui).length && !kv.has(UI_KEY)) kv.set(UI_KEY, ui)
   return { ...plain, kv: [...kv].map(([key, value]) => ({ key, value })) }
 }
@@ -83,7 +84,7 @@ function prepare(legacy: DbDump): DbDump {
 async function migrate(api: NonNullable<Window['klove']>['db']) {
   const legacy = await readLegacy()
   const total = legacy.dramas.length + legacy.songs.length + legacy.playlists.length + legacy.kv.length
-  if (total === 0 && !Object.keys(localPrefs()).length) {
+  if (total === 0 && !Object.keys(legacyLocalPrefs()).length) {
     // Neuinstallation: nichts umzuziehen, nur vermerken
     await api.importLegacy({ dramas: [], songs: [], playlists: [], kv: [] })
     return
@@ -92,13 +93,6 @@ async function migrate(api: NonNullable<Window['klove']>['db']) {
   legacy.songs.forEach((s, i) => assertJsonSafe(s, `Song ${i}`))
   legacy.playlists.forEach((p, i) => assertJsonSafe(p, `Playlist ${i}`))
   legacy.kv.forEach((r) => assertJsonSafe(r.value, `Einstellung ${r.key}`))
-
-  try {
-    await writePreMigrationCopy(dumpToBackup(legacy))
-  } catch (e) {
-    // IndexedDB bleibt ohnehin unverändert erhalten – der Umzug darf trotzdem laufen
-    console.error('Kopie vor dem Umzug fehlgeschlagen', e)
-  }
 
   const payload = prepare(legacy)
   let imported = false
@@ -114,20 +108,42 @@ async function migrate(api: NonNullable<Window['klove']>['db']) {
   }
 }
 
-/** Nach einer Reparatur ohne brauchbare Datenbank-Sicherung: das JSON-Profil einspielen */
-async function restoreFromProfile(): Promise<boolean> {
-  const backup = window.klove?.backup
-  if (!backup) return false
-  for (const name of ['k-love-profil.json', 'k-love-profil.vorher.json']) {
+type Api = NonNullable<Window['klove']>['db']
+
+/** Nach einer Reparatur ohne brauchbare Datenbank-Sicherung: das alte JSON-Profil einspielen (nur lesen) */
+async function restoreFromProfile(api: Api): Promise<boolean> {
+  try {
+    const legacy = await api.legacyProfile()
+    if (!legacy) return false
+    await restoreBackup(validateBackup(JSON.parse(legacy.text)), 'replace')
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Das alte JSON-Profil einmalig in die Datenbank zusammenführen */
+async function importOldProfileOnce(api: Api) {
+  if (await api.getFlag('import.profile')) return
+  const legacy = await api.legacyProfile().catch(() => null)
+  let note: string | null = null
+  if (legacy) {
     try {
-      const b = validateBackup(JSON.parse(await backup.read(name)))
-      await restoreBackup(b, 'replace')
-      return true
-    } catch {
-      /* nächste Datei */
+      // vorher eine Datenbank-Sicherung des jetzigen Stands; zusätzlich bietet „Rückgängig machen“ den alten Stand an
+      if (!(await api.status()).empty) await api.snapshotNow('vor-profil-uebernahme').catch(() => {})
+      const r = await importLegacyProfile(validateBackup(JSON.parse(legacy.text)))
+      const changed = r.added + r.updated + r.songsAdded + r.songsUpdated + r.playlistsAdded + r.removed
+      if (changed)
+        notices.push({
+          tone: 'info',
+          text: `Dein bisheriges Profil (${legacy.name}) wurde in die Datenbank übernommen: ${r.added} Dramen neu, ${r.updated} aktualisiert, ${r.songsAdded} Songs ergänzt. Die Datei bleibt unverändert liegen, K-Love benutzt sie nicht mehr. Unter Einstellungen → Sicherung kannst du die Übernahme rückgängig machen.`,
+        })
+    } catch (e) {
+      note = (e as Error).message
+      console.error('Altes Profil konnte nicht übernommen werden', e)
     }
   }
-  return false
+  await api.setFlag('import.profile', { at: new Date().toISOString(), file: legacy?.name ?? null, error: note })
 }
 
 const fmt = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '?')
@@ -135,8 +151,9 @@ const fmt = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleStr
 export async function boot() {
   const api = window.klove?.db
   if (!api) {
-    // ohne Desktop-App (z. B. Tests im Browser): wie bisher IndexedDB
+    // ohne Desktop-App (z. B. im Browser): IndexedDB
     setStore(dexieStore())
+    await loadPrefs().catch(() => {})
     return
   }
   let status = await api.status()
@@ -148,9 +165,9 @@ export async function boot() {
       setStore(dexieStore())
       notices.push({
         tone: 'warn',
-        text: `Deine Daten konnten noch nicht in den neuen, sichereren Speicher umziehen (${(e as Error).message}). Es ist nichts verloren gegangen: K-Love arbeitet vorerst wie bisher weiter und versucht es beim nächsten Start erneut.`,
+        text: `Deine Daten konnten noch nicht in die neue Datenbank umziehen (${(e as Error).message}). Es ist nichts verloren gegangen: K-Love arbeitet vorerst mit dem bisherigen Speicher weiter und versucht es beim nächsten Start erneut.`,
       })
-      await syncPrefsOnStartup().catch(() => {})
+      await loadPrefs().catch(() => {})
       return
     }
     status = await api.status()
@@ -165,14 +182,15 @@ export async function boot() {
         text: `Die Datenbank war beschädigt und wurde aus der Sicherung vom ${fmt(r.at)} wiederhergestellt. Die beschädigte Datei wurde aufbewahrt (${r.keptAs ?? '–'}).`,
       })
     } else if (status.migrated && status.empty) {
-      const ok = await restoreFromProfile()
+      const ok = await restoreFromProfile(api)
       notices.push({
         tone: 'warn',
         text: ok
-          ? 'Die Datenbank war beschädigt. Deine Daten wurden aus der Profildatei wiederhergestellt.'
-          : 'Die Datenbank war beschädigt und es gab keine lesbare Sicherung. Bitte unter Einstellungen → Sicherung eine Sicherheitskopie laden.',
+          ? 'Die Datenbank war beschädigt und es gab keine Datenbank-Sicherung. Deine Daten wurden aus der alten Profildatei wiederhergestellt.'
+          : 'Die Datenbank war beschädigt und es gab keine lesbare Sicherung. Bitte unter Einstellungen → Sicherung eine Sicherung laden.',
       })
     }
   }
-  await syncPrefsOnStartup().catch((e) => console.error('Oberflächen-Einstellungen nicht abgeglichen', e))
+  await importOldProfileOnce(api).catch((e) => console.error('Übernahme des alten Profils fehlgeschlagen', e))
+  await loadPrefs().catch((e) => console.error('Oberflächen-Einstellungen nicht geladen', e))
 }

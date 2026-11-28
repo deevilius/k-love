@@ -13,6 +13,8 @@ const require = createRequire(import.meta.url)
 const { openStore } = require('../../electron/db.cjs')
 
 export function createTestBridge(dir = fs.mkdtempSync(path.join(os.tmpdir(), 'klove-repo-'))) {
+  /** Was das alte JSON-Profil enthalten soll (null = keins vorhanden) */
+  let legacy: { name: string; text: string } | null = null
   const store = openStore(dir, { snapshotDirs: () => [path.join(dir, 'Sicherungen')] })
   const ev = emitter()
   const copy = <T>(v: T): T => structuredClone(v)
@@ -32,12 +34,18 @@ export function createTestBridge(dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kl
     readSnapshot: async (name: string) => copy(store.readSnapshot(name)),
     snapshotNow: async (reason?: string) => store.snapshot(reason ?? 'manuell'),
     integrity: async () => store.integrity(true),
+    getFlag: async (key: string) => store.getMeta(key) ?? null,
+    setFlag: async (key: string, value?: unknown) => store.setMeta(key, value ?? true),
+    legacyProfile: async () => legacy,
     onChange: ev.on,
   }
   return {
     dir,
     store,
     api: api as unknown as NonNullable<Window['klove']>['db'],
+    setLegacyProfile(v: { name: string; text: string } | null) {
+      legacy = v
+    },
     dispose() {
       try {
         store.close()
