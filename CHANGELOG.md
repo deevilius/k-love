@@ -4,6 +4,8 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
 
 ## Unveröffentlicht
 
+## 0.7.4 – 2026-11-28
+
 - 📇 **Erst lernen, dann üben**: Jede Stufe im Koreanisch-Trainer zeigt vorher alle Zeichen, Wörter oder Sätze auf einen Blick und geht sie mit **Lernkarten** einzeln durch – mit Aussprache, Bedeutung und Merkhilfen. Beim ersten Mal geht es erst danach zu den Fragen; später kannst du die Karten jederzeit wiederholen. Die Wort-Stufen erklären außerdem, worum es geht – z. B. die zwei Zahlensysteme bei den Zahlen.
 - 👨 Die männliche Stimme klingt jetzt etwas reifer.
 
