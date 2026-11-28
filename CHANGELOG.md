@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.11.0 – 2026-11-28
+
 Die Startseite begrüßt dich jetzt persönlicher – passend zur Tageszeit und mit einem koreanischen Wort für jeden Tag.
 
 ### ✨ Neu
