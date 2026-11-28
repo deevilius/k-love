@@ -8,6 +8,16 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
 
 - 📇 **Erst lernen, dann üben**: Jede Stufe im Koreanisch-Trainer zeigt vorher alle Zeichen, Wörter oder Sätze auf einen Blick und geht sie mit **Lernkarten** einzeln durch – mit Aussprache, Bedeutung und Merkhilfen. Beim ersten Mal geht es erst danach zu den Fragen; später kannst du die Karten jederzeit wiederholen. Die Wort-Stufen erklären außerdem, worum es geht – z. B. die zwei Zahlensysteme bei den Zahlen.
 - 👨 Die männliche Stimme klingt jetzt etwas reifer.
+- 🧠 **Koreanisch lernt mit dir mit** – dein bisheriger Lernstand bleibt komplett erhalten:
+  - 🔁 **Klügere Wiederholung**: Jedes Wort bekommt seinen eigenen Abstand – was dir leichtfällt, kommt seltener, schnelle sichere Antworten rücken weiter nach hinten. Ein Fehler wirft ein Wort nicht mehr ganz auf null zurück. „Heute dran“ mischt Stufen und Fragearten, und ähnliche Zeichen (ㄱ/ㅋ/ㄲ) kommen gezielt gegeneinander dran.
+  - 🎲 Nur geraten? Ein Klick (oder Taste G) – dann kommt die Frage früher wieder.
+  - 📕 **Fehlerheft**: Falsche Antworten sammeln sich mit Erklärung, warum die Wahl nicht passte. An einem späteren Tag richtig, und der Eintrag verschwindet.
+  - 🎚️ Die Runden passen sich an: Läuft es sehr gut, gibt es mehr Antworten und mehr zum Selbstbauen, sonst wird es leichter.
+  - 👀👂💬🗣️ Fortschritt je Fähigkeit: Lesen, Hören, Verstehen, Sprechen.
+- 👂 **Hören & Sprechen**: neue Stufen „Laute unterscheiden“ (가/카/까 …), „Wörter hören“ mit Diktat und **Nachsprechen** mit Mikrofon – Vorlage hören, selbst aufnehmen, beide Lautstärkekurven vergleichen. Die Aufnahmen werden nicht gespeichert. Überall gibt es jetzt 🐢 zum langsamen Anhören, dazu leise Soundeffekte und „Automatisch vorlesen“ zum Abschalten.
+- 🎬 **Mehr Abwechslung**: Lückensätze, Dialoge mit zwei Stimmen, die Wortgruppen „Café & Alltag“ und „Familie & Anrede“, Mini-Geschichten zum Mitlesen, Blitzrunde, Memory, Wort des Tages und eine **Boss-Runde** am Ende jedes Bereichs (15 Fragen, 3 Leben, eine Krone).
+- 🎯 **Quests, XP und Abzeichen**: täglich drei Quests (eine darfst du tauschen), Wochenquests, über 30 Abzeichen und „Du gegen dich“ im Vergleich zur Vorwoche. 🧊 **Pause-Tage** schützen deine Serie: Ein einzelner ausgelassener Tag pro Woche ist frei, alle 7 Tage am Stück gibt es einen Pause-Tag dazu.
+- 🎟️ **Seasonpass**: alle 4 Wochen eine neue Season mit eigenem Thema – los geht es mit „Café in Seoul“. 30 Stufen mit Stickern, Titeln, Kartendesigns, Pause-Tagen und einer Bonus-Geschichte. Kostenlos, ohne Zufallsbelohnungen; wer hinterherhängt, bekommt doppelte XP, und verpasste Seasons lassen sich im Archiv nachholen.
 
 ## 0.7.3 – 2026-11-28
 

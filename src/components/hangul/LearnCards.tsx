@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { LessonCard } from '../../lib/hangul'
-import { speakKorean, useSpeech } from '../../lib/speech'
+import { speakAuto, speakKorean } from '../../lib/speech'
 import { cx } from '../../lib/util'
-import { useExerciseKeys } from './shared'
+import { ListenButtons, useExerciseKeys } from './shared'
 
 /**
  * Lernkarten vor dem Quiz: jede Karte einzeln, wird beim Zeigen vorgelesen.
@@ -14,20 +14,22 @@ export default function LearnCards({
   cards,
   onDone,
   onBack,
+  doneLabel,
 }: {
   title: string
   cards: LessonCard[]
   onDone: () => void
   onBack: () => void
+  /** Beschriftung der letzten Taste */
+  doneLabel?: string
 }) {
-  const speech = useSpeech()
   const [i, setI] = useState(0)
   const card = cards[i]
   const last = i === cards.length - 1
 
   // Jede neue Karte einmal vorlesen
   useEffect(() => {
-    if (card) speakKorean(card.say)
+    if (card) speakAuto(card.say)
   }, [card])
 
   const next = () => (last ? onDone() : setI(i + 1))
@@ -41,6 +43,7 @@ export default function LearnCards({
       e.preventDefault()
       prev()
     } else if (e.key.toLowerCase() === 'r') speakKorean(card.say)
+    else if (e.key.toLowerCase() === 'l') speakKorean(card.say, { slow: true })
     else if (e.key === 'Escape') onBack()
   })
 
@@ -96,11 +99,7 @@ export default function LearnCards({
             ))}
           </div>
         )}
-        {speech.canSpeak(card.say) && (
-          <button type="button" className="btn-ghost" onClick={() => speakKorean(card.say)}>
-            🔊 Nochmal anhören
-          </button>
-        )}
+        <ListenButtons text={card.say} />
       </div>
 
       <div className="flex items-center justify-between gap-2">
@@ -109,7 +108,7 @@ export default function LearnCards({
         </button>
         <span className="hidden text-xs text-stone-500 sm:inline dark:text-rose-100/60">Laut mitsprechen hilft beim Merken.</span>
         <button type="button" className="btn-primary" onClick={next} autoFocus>
-          {last ? "Jetzt üben – 10 Fragen" : 'Weiter →'}
+          {last ? (doneLabel ?? "Jetzt üben – 10 Fragen") : 'Weiter →'}
         </button>
       </div>
     </div>

@@ -1,0 +1,361 @@
+import { useMemo } from 'react'
+import { ROUND_SIZE, compose, lessonCards, letter, titleCards, type Lesson } from '../../lib/hangul'
+import { speakKorean, useSpeech } from '../../lib/speech'
+import { CONTRASTS } from '../../lib/koreanContent'
+
+type LibraryTitle = { title: string; originalTitle?: string }
+
+const PREVIEW: Record<string, string> = {
+  silben1: '가 너 도 루',
+  batchim: '간 공 밥 일',
+  woerter: '사랑해',
+  titel: '도깨비',
+  bauen: 'ㄱ+ㅏ+ㄴ = 간',
+  bedeutung: '사랑해 = ?',
+  hoeflich: '안녕하세요',
+  essen: '떡볶이 김밥',
+  gefuehle: '설레 행복해',
+  zahlen: '하나 둘 셋',
+  antippen: '사 + 랑 + 해',
+  saetze1: '나는 너를 좋아해',
+  saetze2: '왜 전화 안 받아?',
+  hoeren1: '🔊 가 카 까',
+  hoeren2: '🔊 사랑해',
+  cafe: '아메리카노 주세요',
+  familie: '할머니 동생',
+  luecken: '오빠, ＿＿?',
+  dialoge1: '밥 먹었어? → 아직!',
+  nachsprechen: '🎙️ 안녕하세요',
+}
+export const preview = (l: Lesson) => (l.kind === 'letters' ? [...l.letters].join(' ') : PREVIEW[l.id] ?? '')
+
+// ---------- Einführung vor der Runde ----------
+
+const CARD_NOUN: Partial<Record<Lesson['kind'], string>> = {
+  sentences: 'Sätze',
+  cloze: 'Sätze',
+  titles: 'Titel',
+  dialog: 'Dialoge',
+  listen: 'Lautgruppen',
+  speak: 'Wörter und Sätze',
+}
+
+/** Erklärungen für die Wort-Stufen: worum es geht und was man sich merken kann */
+const LESSON_TIPS: Record<string, string[]> = {
+  bedeutung: [
+    'Lesen kannst du diese Wörter schon – jetzt lernst du, was sie bedeuten. Viele davon hörst du in fast jeder Folge.',
+    'Familienwörter wie 오빠 oder 언니 hängen davon ab, wer spricht: Eine Frau sagt zum älteren Bruder 오빠, ein Mann sagt 형.',
+  ],
+  hoeflich: [
+    'Koreanisch hat Höflichkeitsstufen. Gegenüber Fremden, Älteren und im Laden endet vieles auf -요 oder -니다 – das ist höflich.',
+    'Unter Freunden fällt die Endung weg (반말, „Du-Sprache“). In Dramen hörst du beides – oft ist es ein Zeichen, wie nah sich zwei Figuren sind.',
+  ],
+  essen: [
+    'Essen ist in Dramen überall – vom 라면 um Mitternacht bis zum 삼겹살-Grillabend mit den Kollegen.',
+    'Viele Gerichte heißen nach ihren Zutaten: 김밥 ist eine Reisrolle mit Seetang, in 비빔밥 wird der Reis (밥) mit Gemüse vermischt.',
+  ],
+  gefuehle: [
+    'Gefühle sagt man im Koreanischen meist ohne „ich“ – 배고파 heißt einfach „hungrig“ und bedeutet je nach Lage „Ich habe Hunger“ oder „Hast du Hunger?“.',
+    'Diese Formen sind locker (unter Freunden). Höflich hängt man -요 an.',
+  ],
+  zahlen: [
+    'Koreanisch hat zwei Zahlensysteme. Hier lernst du die koreanischen Zahlwörter von 하나 (1) bis 열 (10).',
+    'Damit zählt man Dinge, sagt sein Alter und die Uhrzeit (die Stunden). Für Geld, Datum und Minuten gibt es ein zweites System, das später kommt.',
+    'Geh die Karten in Ruhe durch und zähl laut mit – die Merkhilfen helfen bei den Zahlen, die sich ähnlich anhören.',
+  ],
+  antippen: ['Du kennst diese Wörter vom Lesen. Jetzt schreibst du sie selbst – geh sie vorher noch einmal durch und achte darauf, welche Silben dazugehören.'],
+  cafe: [
+    'Mit diesen Wörtern kommst du durch jedes Café und jeden 편의점 in Seoul.',
+    'Viele sind englische Lehnwörter – 카페, 케이크, 택시. Sprich sie laut auf Englisch und dann koreanisch: Der Klang ist ähnlich, aber jede Silbe endet weicher.',
+  ],
+  familie: [
+    'In Korea nennt man sich selten beim Namen, sondern nach der Beziehung: 할머니, 오빠, 동생 …',
+    'Verliebte und Ehepaare haben eigene Kosenamen – 자기야 hörst du in fast jeder Romanze, 여보 eher bei Ehepaaren.',
+  ],
+}
+
+export default function Intro({
+  lesson,
+  library,
+  practiced,
+  onLearn,
+  onStart,
+  onBack,
+}: {
+  lesson: Lesson
+  library: LibraryTitle[]
+  /** Stufe wurde schon geübt – dann darf man direkt starten */
+  practiced: boolean
+  onLearn: () => void
+  onStart: () => void
+  onBack: () => void
+}) {
+  const voice = useSpeech().any
+  const ownTitles = useMemo(() => titleCards(library).own.length, [library])
+  const cards = useMemo(() => lessonCards(lesson, library), [lesson, library])
+  // Erst lernen, dann üben: Beim ersten Mal führt der Weg über die Lernkarten
+  const mustLearn = cards.length > 0 && !practiced
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <button type="button" className="btn-ghost -ml-3" onClick={onBack}>
+        ← Übersicht
+      </button>
+      <h1 className="h-display text-2xl font-bold">{lesson.title}</h1>
+
+      {lesson.kind === 'letters' && (
+        <>
+          <p className="text-sm text-stone-600 dark:text-rose-100/70">Das sind die neuen Zeichen{voice ? ' – tippe eins an, um es zu hören' : ''}. Mit den Lernkarten gehst du sie danach einzeln durch, dann kommen zehn Fragen.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[...lesson.letters].map((c) => {
+              const l = letter(c)!
+              return (
+                <button key={c} type="button" onClick={() => speakKorean(l.say)} className="card flex items-center gap-4 p-4 text-left transition hover:shadow-md">
+                  <span className="ko w-14 text-center text-5xl font-bold text-pink-700 dark:text-pink-300">{c}</span>
+                  <span className="text-sm">
+                    <span className="block text-base font-extrabold">{l.rom}</span>
+                    <span className="text-stone-600 dark:text-rose-100/70">{l.hint}</span>
+                  </span>
+                  {voice && <span className="ml-auto text-lg" aria-hidden>🔊</span>}
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+
+      {lesson.id === 'silben1' && (
+        <div className="card space-y-4 p-5 text-sm leading-relaxed">
+          <p>Koreanisch schreibt man nicht Buchstabe für Buchstabe, sondern in <b>Silbenblöcken</b>: ein Konsonant, dann ein Vokal.</p>
+          <Blocks items={[['ㄱ', 'ㅏ'], ['ㄴ', 'ㅓ'], ['ㅁ', 'ㅣ']]} note="Senkrechter Vokal (ㅏ ㅓ ㅣ) → rechts daneben" />
+          <Blocks items={[['ㄱ', 'ㅗ'], ['ㄷ', 'ㅜ'], ['ㅅ', 'ㅡ']]} note="Waagerechter Vokal (ㅗ ㅜ ㅡ) → darunter" />
+          <Blocks items={[['ㅇ', 'ㅏ'], ['ㅇ', 'ㅜ']]} note="Beginnt die Silbe mit einem Vokal, steht davor das stumme ㅇ" />
+        </div>
+      )}
+
+      {lesson.id === 'batchim' && (
+        <div className="card space-y-4 p-5 text-sm leading-relaxed">
+          <p>
+            Unten im Block kann noch ein Konsonant stehen – der <b>Schlusskonsonant</b> (Batchim). Am Silbenende klingen manche Zeichen anders:
+          </p>
+          <Blocks items={[['ㄱ', 'ㅏ', 'ㄴ'], ['ㅂ', 'ㅏ', 'ㅂ'], ['ㄱ', 'ㅗ', 'ㅇ'], ['ㅇ', 'ㅣ', 'ㄹ']]} note="ㄱ → k, ㄹ → l, ㅂ → p, ㅇ → ng" />
+          <p className="text-stone-600 dark:text-rose-100/70">Neu sind auch die behauchten Konsonanten und die Vokale mit j aus den letzten beiden Stufen.</p>
+        </div>
+      )}
+
+      {lesson.kind === 'words' && (
+        <div className="card space-y-2 p-5 text-sm leading-relaxed">
+          <p>Jetzt liest du echte Wörter, die in fast jedem Drama vorkommen – von 사랑해 bis 대박. Nach jeder Antwort siehst du, was das Wort bedeutet.</p>
+          <p className="text-stone-600 dark:text-rose-100/70">Tipp: Silbe für Silbe lesen. Die Umschrift folgt der offiziellen Romanisierung.</p>
+        </div>
+      )}
+
+      {lesson.kind === 'build' && (
+        <div className="card space-y-4 p-5 text-sm leading-relaxed">
+          <p>Jetzt baust du selbst: Setz die Zeichen zu einem Block zusammen – oder zerleg einen Block in seine Teile.</p>
+          <Blocks items={[['ㅎ', 'ㅏ', 'ㄴ'], ['ㄱ', 'ㅡ', 'ㄹ'], ['ㅂ', 'ㅗ', 'ㅁ']]} note="Anlaut + Vokal (+ Schlusskonsonant unten) = ein Block" />
+          <p className="text-stone-600 dark:text-rose-100/70">Achtung: Die falschen Antworten unterscheiden sich immer nur in einem Teil.</p>
+        </div>
+      )}
+
+      {lesson.kind === 'meaning' && (
+        <div className="card space-y-3 p-5 text-sm leading-relaxed">
+          <p>
+            Lesen kannst du schon – jetzt geht es darum, was die Wörter <b>bedeuten</b>. Meist siehst du das koreanische Wort, manchmal die deutsche Bedeutung.
+          </p>
+          {LESSON_TIPS[lesson.id]?.map((t) => (
+            <p key={t} className="text-stone-700 dark:text-rose-100/80">
+              {t}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {lesson.kind === 'spell' && (
+        <div className="card space-y-4 p-5 text-sm leading-relaxed">
+          <p>
+            Jetzt schreibst du selbst: Du siehst, was ein Wort bedeutet, und tippst seine Silben in der richtigen Reihenfolge an. Selbst zusammensetzen prägt sich viel
+            besser ein als nur auswählen.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-2xl" aria-hidden>
+              💗
+            </span>
+            <span className="font-semibold">Ich liebe dich</span>
+            <span className="text-stone-400">→</span>
+            {['사', '랑', '해'].map((s) => (
+              <span key={s} className="ko rounded-xl bg-white px-3 py-1.5 text-2xl font-bold shadow-sm dark:bg-white/10">
+                {s}
+              </span>
+            ))}
+          </div>
+          {LESSON_TIPS[lesson.id]?.map((t) => (
+            <p key={t} className="text-stone-700 dark:text-rose-100/80">
+              {t}
+            </p>
+          ))}
+          <p className="text-stone-600 dark:text-rose-100/70">Tasten 1–9 setzen eine Kachel, die Rücktaste nimmt sie zurück, Enter prüft.</p>
+        </div>
+      )}
+
+      {lesson.kind === 'sentences' && (
+        <div className="card space-y-4 p-5 text-sm leading-relaxed">
+          <p>Jetzt geht es um ganze Sätze, wie sie in Dramen fallen. Du siehst den deutschen Satz und bringst die koreanischen Wörter in die richtige Reihenfolge.</p>
+          <p>
+            Merkhilfe: Im Koreanischen steht das <b>Verb fast immer am Ende</b>. Aus „Ich mag dich“ wird „Ich dich mag“:{' '}
+            <button type="button" onClick={() => speakKorean('나는 너를 좋아해')} className="ko rounded-lg bg-rose-50 px-2 py-0.5 font-bold text-pink-700 dark:bg-white/5 dark:text-pink-300">
+              나는 너를 좋아해
+            </button>
+          </p>
+          <p className="text-stone-600 dark:text-rose-100/70">
+            Nach jedem Satz siehst du jedes Wort mit seiner Bedeutung{voice ? ' und kannst es dir anhören' : ''}.
+            {lesson.distractors > 0 && ' Achtung: Hier ist immer ein Wort zu viel dabei.'}
+          </p>
+        </div>
+      )}
+
+      {lesson.kind === 'meaning' && (
+        <p className="text-sm text-stone-600 dark:text-rose-100/70">
+          In jeder Runde wechseln sich die Aufgaben ab: auswählen, Silben antippen und eine Runde Paare finden.
+        </p>
+      )}
+
+      {lesson.kind === 'titles' && (
+        <div className="card space-y-2 p-5 text-sm leading-relaxed">
+          <p>Erkennst du das Drama am koreanischen Titel?</p>
+          <p className="text-stone-600 dark:text-rose-100/70">
+            {ownTitles > 0
+              ? `${ownTitles} ${ownTitles === 1 ? 'Drama' : 'Dramen'} aus deiner Bibliothek ${ownTitles === 1 ? 'hat' : 'haben'} einen koreanischen Originaltitel – die kommen bevorzugt dran, dazu bekannte Klassiker.`
+              : 'In deiner Bibliothek hat noch kein Drama einen koreanischen Originaltitel – darum kommen bekannte Klassiker dran. Trag beim Bearbeiten den Originaltitel ein, dann übst du mit deinen eigenen Dramen.'}
+          </p>
+        </div>
+      )}
+
+      {lesson.kind === 'listen' && (
+        <div className="card space-y-4 p-5 text-sm leading-relaxed">
+          <p>
+            Jetzt trainierst du dein <b>Gehör</b>. Manche koreanischen Laute klingen für deutsche Ohren fast gleich – zum Beispiel gibt es drei Arten von k: weich, mit Hauch und
+            angespannt. Du hörst eine Silbe und wählst, welche es war.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {CONTRASTS.slice(0, 3).map((c) => (
+              <span key={c.syllables.join('')} className="flex gap-1 rounded-xl bg-rose-50 p-1 dark:bg-white/5">
+                {c.syllables.map((s) => (
+                  <button key={s} type="button" onClick={() => speakKorean(s)} className="ko rounded-lg px-2 py-1 text-xl font-bold text-pink-700 hover:bg-white dark:text-pink-300 dark:hover:bg-white/10">
+                    {s}
+                  </button>
+                ))}
+              </span>
+            ))}
+          </div>
+          <p className="text-stone-600 dark:text-rose-100/70">Tipp: Mit 🐢 hörst du jede Silbe langsamer. Taste R spielt nochmal ab, L langsam.</p>
+        </div>
+      )}
+
+      {lesson.kind === 'listenWords' && (
+        <div className="card space-y-2 p-5 text-sm leading-relaxed">
+          <p>
+            Die Drama-Wörter kennst du schon vom Lesen – jetzt erkennst du sie <b>nur am Klang</b>, so wie in einer echten Folge. Manchmal wählst du die Schrift, manchmal die
+            Bedeutung, und beim <b>Diktat</b> setzt du das gehörte Wort selbst aus Silben zusammen.
+          </p>
+          <p className="text-stone-600 dark:text-rose-100/70">Taste R spielt nochmal ab, L langsam. Erst nach der Antwort siehst du das Wort.</p>
+        </div>
+      )}
+
+      {lesson.kind === 'cloze' && (
+        <div className="card space-y-2 p-5 text-sm leading-relaxed">
+          <p>
+            In jedem Drama-Satz fehlt ein Wort. Lies den Satz, schau auf die deutsche Bedeutung und wähle das passende Wort. So übst du, Wörter <b>im Zusammenhang</b> zu verstehen.
+          </p>
+          <p className="text-stone-600 dark:text-rose-100/70">Achte auf die Wortstellung: Das Verb steht fast immer am Ende.</p>
+        </div>
+      )}
+
+      {lesson.kind === 'dialog' && (
+        <div className="card space-y-2 p-5 text-sm leading-relaxed">
+          <p>
+            Jemand spricht dich an – was antwortest du? Du hörst und liest einen Satz und wählst die passende Antwort. Danach hörst du die Antwort mit einer zweiten Stimme, wie
+            in einem echten Gespräch.
+          </p>
+          <p className="text-stone-600 dark:text-rose-100/70">Sprich die Antwort ruhig laut mit – so bleibt sie besser hängen.</p>
+        </div>
+      )}
+
+      {lesson.kind === 'speak' && (
+        <div className="card space-y-2 p-5 text-sm leading-relaxed">
+          <p>
+            <b>Nachsprechen</b> (Shadowing) ist eine der wirksamsten Methoden für eine gute Aussprache: Du hörst die Vorlage, sprichst sie nach und vergleichst deine Aufnahme mit
+            dem Original – auch als Lautstärkekurve.
+          </p>
+          <p>Danach bewertest du dich selbst: Wie die Vorlage, fast, oder nochmal üben. Ehrlich bewerten lohnt sich – Wackelkandidaten kommen dann öfter dran.</p>
+          <p className="text-stone-600 dark:text-rose-100/70">
+            Deine Aufnahmen bleiben nur im Arbeitsspeicher und werden nicht gespeichert. Ohne Mikrofon sprichst du einfach laut nach und bewertest dich selbst.
+          </p>
+        </div>
+      )}
+
+      {cards.length > 0 && lesson.kind !== 'letters' && (
+        <div className="card space-y-3 p-5">
+          <div className="text-sm font-semibold">
+            Alle {cards.length} {CARD_NOUN[lesson.kind] ?? 'Wörter'} auf einen Blick
+            {voice && <span className="font-normal text-stone-500 dark:text-rose-100/60"> – tippe eins an, um es zu hören</span>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {cards.map((c) => (
+              <button key={c.key} type="button" onClick={() => speakKorean(c.say)} className="rounded-xl bg-rose-50 px-3 py-2 text-left transition hover:bg-rose-100 dark:bg-white/5 dark:hover:bg-white/10">
+                <span className="ko block text-lg font-bold text-pink-700 dark:text-pink-300">
+                  {c.emoji && <span className="mr-1 font-sans" aria-hidden>{c.emoji}</span>}
+                  {c.ko}
+                </span>
+                <span className="block text-xs text-stone-600 dark:text-rose-100/70">{[c.rom, c.de].filter(Boolean).join(' · ')}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {mustLearn ? (
+          <>
+            <button type="button" className="btn-primary" onClick={onLearn} autoFocus>
+              📇 Erst lernen – {cards.length} Karten
+            </button>
+            <span className="text-xs text-stone-500 dark:text-rose-100/60">Danach kommen {ROUND_SIZE} Fragen dazu.</span>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn-primary" onClick={onStart} autoFocus>
+              Los geht's – {ROUND_SIZE} Fragen
+            </button>
+            {cards.length > 0 && (
+              <button type="button" className="btn-outline" onClick={onLearn}>
+                📇 Lernkarten wiederholen
+              </button>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Zeigt, wie Zeichen zu einem Block werden: ㄱ + ㅏ = 가 */
+function Blocks({ items, note }: { items: [string, string, string?][]; note: string }) {
+  return (
+    <div>
+      <div className="flex flex-wrap gap-3">
+        {items.map(([i, v, f]) => (
+          <button
+            key={i + v + (f ?? '')}
+            type="button"
+            onClick={() => speakKorean(compose(i, v, f))}
+            className="ko rounded-xl bg-rose-50 px-3 py-2 text-lg dark:bg-white/5"
+          >
+            {[i, v, f].filter(Boolean).join(' + ')} = <b className="text-2xl text-pink-700 dark:text-pink-300">{compose(i, v, f)}</b>
+          </button>
+        ))}
+      </div>
+      <div className="mt-1 text-xs text-stone-500 dark:text-rose-100/60">{note}</div>
+    </div>
+  )
+}

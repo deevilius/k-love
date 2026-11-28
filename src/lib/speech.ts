@@ -57,27 +57,51 @@ export function setSpeechVoice(v: SpeechVoice | undefined): Promise<void> {
   return loadClips(next)
 }
 
-/** Welche Stimme hat eine Aufnahme dieses Texts? Erst die gewählte, sonst die andere. */
-function clipVoice(text: string): SpeechVoice | undefined {
+/** Welche Stimme hat eine Aufnahme dieses Texts? Erst die gewünschte (sonst die gewählte), dann die andere. */
+function clipVoice(text: string, prefer: SpeechVoice = voice): SpeechVoice | undefined {
   const id = clipId(text)
-  return [voice, ...SPEECH_VOICES.filter((v) => v !== voice)].find((v) => clips.get(v)?.has(id))
+  return [prefer, ...SPEECH_VOICES.filter((v) => v !== prefer)].find((v) => clips.get(v)?.has(id))
 }
 
 export const hasClip = (text: string) => !!clipVoice(text)
+
+/** Adresse der Aufnahme eines Texts (für den Vergleich beim Nachsprechen) */
+export function clipUrl(text: string, prefer?: SpeechVoice): string | undefined {
+  const v = clipVoice(text, prefer)
+  return v && `${clipDir(v)}/${clipId(text)}.mp3`
+}
 
 /** Lässt sich dieser Text gerade aussprechen? */
 export const canSpeak = (text: string) => hasClip(text) || !!koreanVoice()
 
 let current: HTMLAudioElement | null = null
 
-export function speakKorean(text: string) {
+export interface SpeakOptions {
+  /** Langsamer (🐢) – gleiche Tonhöhe, nur gedehnt */
+  slow?: boolean
+  /** Diese Stimme bevorzugen (Dialoge mit zwei Stimmen) */
+  voice?: SpeechVoice
+  /** Wird aufgerufen, wenn das Vorlesen fertig ist */
+  onEnd?: () => void
+}
+
+/** Langsam vorlesen: 75 % Tempo */
+export const SLOW_RATE = 0.75
+
+export function speakKorean(text: string, opts: SpeakOptions = {}) {
   const s = synth()
-  const v = clipVoice(text)
-  if (v) {
+  const url = clipUrl(text, opts.voice)
+  if (url) {
     s?.cancel()
     current?.pause()
-    current = new Audio(`${clipDir(v)}/${clipId(text)}.mp3`)
-    void current.play().catch(() => {})
+    const a = new Audio(url)
+    if (opts.slow) {
+      a.playbackRate = SLOW_RATE
+      a.preservesPitch = true
+    }
+    if (opts.onEnd) a.addEventListener('ended', opts.onEnd, { once: true })
+    current = a
+    void a.play().catch(() => {})
     return
   }
   const sys = koreanVoice()
@@ -87,8 +111,29 @@ export function speakKorean(text: string) {
   const u = new SpeechSynthesisUtterance(text)
   u.voice = sys
   u.lang = sys.lang
-  u.rate = 0.8
+  u.rate = opts.slow ? 0.55 : 0.8
+  if (opts.onEnd) u.onend = opts.onEnd
   s.speak(u)
+}
+
+/** Vorlesen anhalten */
+export function stopSpeaking() {
+  current?.pause()
+  synth()?.cancel()
+}
+
+// ---------- Automatisch vorlesen ----------
+
+let autoplay = true
+
+/** Einstellung „Automatisch vorlesen“ (Lernkarten und Auflösungen) – Hörübungen spielen immer ab */
+export function setAutoplay(on: boolean | undefined) {
+  autoplay = on !== false
+}
+
+/** Vorlesen, sofern „Automatisch vorlesen“ an ist */
+export function speakAuto(text: string, opts?: SpeakOptions) {
+  if (autoplay) speakKorean(text, opts)
 }
 
 /**

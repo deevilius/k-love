@@ -113,6 +113,40 @@ export const NUMBER_WORDS: Word[] = [
   { ko: '열', rom: 'yeol', de: 'zehn (10)', hint: 'Kurz und rund wie die Zehn: „yeol“.' },
 ]
 
+/** Café, Laden und unterwegs – das, was man in Seoul als Erstes braucht */
+export const CAFE_WORDS: Word[] = [
+  { ko: '카페', rom: 'kape', de: 'Café' },
+  { ko: '아메리카노', rom: 'amerikano', de: 'Americano (Kaffee)', hint: 'Der Lieblingskaffee in Korea – am liebsten mit Eis: 아이스 아메리카노.' },
+  { ko: '케이크', rom: 'keikeu', de: 'Kuchen / Torte', hint: 'Englische Wörter bekommen im Koreanischen oft ein ㅡ am Ende: cake → 케이크.' },
+  { ko: '포장', rom: 'pojang', de: 'zum Mitnehmen' },
+  { ko: '영수증', rom: 'yeongsujeung', de: 'Quittung' },
+  { ko: '카드', rom: 'kadeu', de: 'Karte (zum Bezahlen)' },
+  { ko: '얼마예요', rom: 'eolmayeyo', de: 'Wie viel kostet das?' },
+  { ko: '이거 주세요', rom: 'igeo juseyo', de: 'Das hier, bitte', hint: '이거 = das hier, 주세요 = geben Sie mir bitte. Damit kommst du überall durch.' },
+  { ko: '화장실', rom: 'hwajangsil', de: 'Toilette' },
+  { ko: '편의점', rom: 'pyeonuijeom', de: 'Laden an der Ecke (Convenience Store)', hint: 'Der 편의점 hat rund um die Uhr offen – in Dramen isst man dort Ramyeon am Fenster.' },
+  { ko: '지하철', rom: 'jihacheol', de: 'U-Bahn' },
+  { ko: '택시', rom: 'taeksi', de: 'Taxi' },
+  { ko: '핸드폰', rom: 'haendeupon', de: 'Handy', hint: 'Von „hand phone“ – so heißt das Handy in Korea.' },
+]
+
+/** Familie und Anrede – wer wen wie nennt */
+export const FAMILY_WORDS: Word[] = [
+  { ko: '가족', rom: 'gajok', de: 'Familie' },
+  { ko: '할머니', rom: 'halmeoni', de: 'Oma' },
+  { ko: '할아버지', rom: 'harabeoji', de: 'Opa' },
+  { ko: '동생', rom: 'dongsaeng', de: 'jüngeres Geschwister', hint: 'Für jüngere Geschwister gibt es nur ein Wort – egal ob Bruder oder Schwester.' },
+  { ko: '아들', rom: 'adeul', de: 'Sohn' },
+  { ko: '딸', rom: 'ttal', de: 'Tochter', hint: 'Achtung: 딸 (Tochter) und 딸기 (Erdbeere) fangen gleich an.' },
+  { ko: '남편', rom: 'nampyeon', de: 'Ehemann' },
+  { ko: '아내', rom: 'anae', de: 'Ehefrau' },
+  { ko: '여보', rom: 'yeobo', de: 'Schatz (unter Eheleuten)' },
+  { ko: '자기야', rom: 'jagiya', de: 'Liebling (unter Verliebten)' },
+  { ko: '남자친구', rom: 'namjachingu', de: 'fester Freund', hint: '남자 = Mann, 친구 = Freund. Kurz: 남친.' },
+  { ko: '여자친구', rom: 'yeojachingu', de: 'feste Freundin', hint: '여자 = Frau, 친구 = Freund. Kurz: 여친.' },
+  { ko: '친구', rom: 'chingu', de: 'Freund / Freundin (Kumpel)' },
+]
+
 // ---------- Emojis (Bild + Wort merkt man sich besser) ----------
 
 const EMOJI: Record<string, string> = {
@@ -126,6 +160,10 @@ const EMOJI: Record<string, string> = {
   딸기: '🍓', 빵: '🍞', 고기: '🍖',
   행복해: '😊', 슬퍼: '😢', 화났어: '😡', 무서워: '😨', 설레: '💓', 배고파: '🤤', 피곤해: '🥱', 좋아해: '😍', 싫어: '🙅',
   심심해: '😑', 부끄러워: '😳', 외로워: '🥀', 아파: '🤕',
+  카페: '🏠', 아메리카노: '🧊', 케이크: '🍰', 포장: '🥡', 영수증: '🧾', 카드: '💳', 얼마예요: '💰', '이거 주세요': '👉', 화장실: '🚻',
+  편의점: '🏪', 지하철: '🚇', 택시: '🚕', 핸드폰: '📱',
+  가족: '👨‍👩‍👧', 할머니: '👵', 할아버지: '👴', 동생: '🧒', 아들: '👦', 딸: '👧', 남편: '🤵', 아내: '👰', 여보: '💑', 자기야: '😘',
+  남자친구: '🙋‍♂️', 여자친구: '🙋‍♀️', 친구: '🧑‍🤝‍🧑',
   하나: '1️⃣', 둘: '2️⃣', 셋: '3️⃣', 넷: '4️⃣', 다섯: '5️⃣', 여섯: '6️⃣', 일곱: '7️⃣', 여덟: '8️⃣', 아홉: '9️⃣', 열: '🔟',
 }
 
@@ -172,4 +210,57 @@ export const DRAMA_SENTENCES: Sentence[] = [
   S('Ich werde dich beschützen.', ['내가', 'ich'], ['너를', 'dich'], ['지켜', 'beschützen'], ['줄게', 'werde ich']),
   S('Ich habe dieses Wochenende Zeit.', ['저', 'ich (höflich)'], ['이번', 'dieses'], ['주말에', 'am Wochenende'], ['시간', 'Zeit'], ['있어요', 'habe']),
   S('Der Vorsitzende ist gerade in einer Besprechung.', ['회장님이', 'der Vorsitzende'], ['지금', 'jetzt'], ['회의', 'Besprechung'], ['중이에요', 'ist gerade in']),
+]
+
+// ---------- Dialoge ----------
+
+export interface Dialog {
+  /** Was gesagt wird */
+  a: { ko: string; de: string }
+  /** Die passende Antwort */
+  b: { ko: string; de: string }
+}
+
+const D = (aKo: string, aDe: string, bKo: string, bDe: string): Dialog => ({ a: { ko: aKo, de: aDe }, b: { ko: bKo, de: bDe } })
+
+/** Kurze Wechsel aus dem Drama-Alltag. Jede Antwort passt nur zu ihrer Frage. */
+export const DIALOGS: Dialog[] = [
+  D('안녕하세요!', 'Guten Tag!', '네, 안녕하세요!', 'Ja, guten Tag!'),
+  D('이름이 뭐예요?', 'Wie heißt du? (höflich)', '제 이름은 지수예요.', 'Ich heiße Jisu.'),
+  D('감사합니다.', 'Vielen Dank.', '아니에요.', 'Keine Ursache.'),
+  D('미안해.', 'Es tut mir leid.', '괜찮아, 신경 쓰지 마.', 'Schon gut, mach dir keinen Kopf.'),
+  D('밥 먹었어?', 'Hast du schon gegessen?', '아직, 같이 먹을래?', 'Noch nicht – essen wir zusammen?'),
+  D('어디야?', 'Wo bist du?', '지금 집이야.', 'Ich bin gerade zu Hause.'),
+  D('사랑해.', 'Ich liebe dich.', '나도 사랑해.', 'Ich dich auch.'),
+  D('커피 마실래?', 'Willst du einen Kaffee?', '좋아, 아이스 아메리카노!', 'Gern, einen Iced Americano!'),
+  D('얼마예요?', 'Wie viel kostet das?', '오천 원이에요.', '5.000 Won.'),
+  D('잘 자!', 'Schlaf gut!', '너도 잘 자!', 'Du auch!'),
+  D('생일 축하해!', 'Alles Gute zum Geburtstag!', '와, 고마워!', 'Oh, danke!'),
+  D('왜 전화 안 받았어?', 'Warum bist du nicht rangegangen?', '미안, 회의 중이었어.', 'Sorry, ich war in einer Besprechung.'),
+  D('내일 시간 있어?', 'Hast du morgen Zeit?', '응, 내일 만나자!', 'Ja, lass uns morgen treffen!'),
+  D('여보세요?', 'Hallo? (am Telefon)', '여보세요, 나야.', 'Hallo, ich bin’s.'),
+  D('화이팅!', 'Du schaffst das!', '힘낼게!', 'Ich geb mein Bestes!'),
+]
+
+// ---------- Hören: ähnliche Laute ----------
+
+export interface Contrast {
+  /** Silben, die man leicht verwechselt */
+  syllables: string[]
+  /** Zu jeder Silbe: wie sie klingt */
+  notes: string[]
+  hint: string
+}
+
+/** Laute, die für deutsche Ohren fast gleich klingen – zum gezielten Hinhören */
+export const CONTRASTS: Contrast[] = [
+  { syllables: ['가', '카', '까'], notes: ['ga – weich', 'ka – mit Hauch', 'kka – hart, ohne Hauch'], hint: 'Halte die Hand vor den Mund: Nur bei 카 spürst du einen Luftstoß. 까 ist kurz und angespannt.' },
+  { syllables: ['다', '타', '따'], notes: ['da – weich', 'ta – mit Hauch', 'tta – hart, ohne Hauch'], hint: 'Wie bei ㄱ/ㅋ/ㄲ: weich, behaucht, angespannt.' },
+  { syllables: ['바', '파', '빠'], notes: ['ba – weich', 'pa – mit Hauch', 'ppa – hart (wie in 오빠)'], hint: '빠 kennst du aus 오빠 – kurz und knackig, ganz ohne Hauch.' },
+  { syllables: ['자', '차', '짜'], notes: ['ja – weiches dsch', 'cha – tsch mit Hauch', 'jja – hartes tz (wie in 진짜)'], hint: '짜 klingt wie in 진짜 – ein kurzes, hartes „tz“.' },
+  { syllables: ['사', '싸'], notes: ['sa – weiches s', 'ssa – scharfes s'], hint: '싸 ist gespannter und schärfer, fast gezischt.' },
+  { syllables: ['어', '오'], notes: ['eo – offen wie in „Post“', 'o – geschlossen wie in „Ofen“'], hint: 'Bei 어 bleibt der Mund offen, bei 오 werden die Lippen rund.' },
+  { syllables: ['우', '으'], notes: ['u – Lippen rund', 'eu – Lippen breit'], hint: 'Bei 으 lächelst du – die Lippen bleiben breit statt rund.' },
+  { syllables: ['아', '어'], notes: ['a – wie in „Mama“', 'eo – offenes o'], hint: '아 ist hell, 어 klingt dunkler, irgendwo zwischen a und o.' },
+  { syllables: ['여', '요'], notes: ['yeo – jo mit offenem o', 'yo – jo mit rundem o'], hint: 'Wie 어/오, nur mit j davor.' },
 ]
