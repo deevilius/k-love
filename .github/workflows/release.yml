@@ -1,19 +1,20 @@
 name: Release (Windows)
 
-# Nur auf Knopfdruck: GitHub → Actions → „Release (Windows)“ → „Run workflow“.
-# Pushes und Tags lösen kein Release aus.
+# Nur auf Knopfdruck – am einfachsten lokal mit `npm run release` (startet diesen Workflow und wartet darauf),
+# alternativ GitHub → Actions → „Release (Windows)“ → „Run workflow“. Pushes und Tags lösen kein Release aus.
 on:
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Versionssprung (patch = Fehlerbehebung, minor = neue Funktionen, major = großer Umbau)'
+        description: 'Versionssprung (auto = aus dem Changelog: ✨ Neu/👋 Entfernt → minor, sonst patch)'
         type: choice
-        options: [patch, minor, major]
-        default: patch
+        options: [auto, patch, minor, major]
+        default: auto
 
 permissions:
   contents: write       # Tag + Release anlegen
   pull-requests: write  # Release-PR erstellen und mergen (main ist geschützt)
+  statuses: write       # Pflicht-Check „check“ für den Release-Commit melden
   id-token: write       # Herkunftsnachweis signieren
   attestations: write
 
@@ -22,9 +23,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: windows-latest
+  # Schnell und billig: Gibt es Release-Notes? Welcher Versionssprung?
+  vorpruefung:
+    runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
+    outputs:
+      bump: ${{ steps.bump.outputs.bump }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Release-Notes und Versionssprung
+        id: bump
+        env:
+          INPUT_BUMP: ${{ inputs.bump }}
+        run: |
+          SUGGESTED=$(node scripts/changelog.mjs --bump)
+          BUMP=$([ "$INPUT_BUMP" = "auto" ] && echo "$SUGGESTED" || echo "$INPUT_BUMP")
+          echo "bump=$BUMP" >> "$GITHUB_OUTPUT"
+          echo "Versionssprung: $BUMP (Vorschlag aus dem Changelog: $SUGGESTED)" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    needs: vorpruefung
+    runs-on: windows-latest
     defaults:
       run:
         shell: bash
@@ -39,22 +58,26 @@ jobs:
       - name: Version erhöhen und Changelog übernehmen
         id: version
         run: |
-          npm version ${{ inputs.bump }} --no-git-tag-version
+          npm version ${{ needs.vorpruefung.outputs.bump }} --no-git-tag-version
           VERSION=$(node -p "require('./package.json').version")
           node scripts/changelog.mjs "$VERSION"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      # Erst testen und bauen – schlägt das fehl, wird nichts committet oder veröffentlicht
-      - name: Tests
-        run: npm test
+      # Erst prüfen und bauen – schlägt das fehl, wird nichts committet oder veröffentlicht.
+      # Dieselben Prüfungen wie im Workflow „Prüfen“ (npm run check baut dabei auch dist/).
+      - name: Prüfen (npm run check)
+        run: npm run check
 
-      - name: App bauen
+      - name: Installer bauen
         run: |
-          npm run build
           npx electron-builder --win --publish never
+          V=${{ steps.version.outputs.version }}
+          test -f "release/K-Love-Setup-$V.exe" || { echo "::error::Installer für $V fehlt"; exit 1; }
+          grep -q "^version: $V$" release/latest.yml || { echo "::error::latest.yml passt nicht zu $V"; exit 1; }
 
-      # main ist geschützt (nur per Pull Request). Deshalb landet der Versions-Commit
-      # über einen eigenen Release-PR in main, der sofort gemergt wird.
+      # main ist geschützt (nur per PR, Check „check“ muss grün sein). Der Versions-Commit kommt über
+      # einen eigenen Release-PR. PRs dieses Workflows starten keine anderen Workflows – deshalb meldet
+      # er „check“ selbst, nachdem er oben genau diese Prüfungen bestanden hat.
       - name: Version committen, taggen und per PR nach main bringen
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -67,6 +90,9 @@ jobs:
           git commit -m "v$V"
           git tag "v$V"
           git push origin "release/v$V" "v$V"
+          gh api "repos/${{ github.repository }}/statuses/$(git rev-parse HEAD)" \
+            -f state=success -f context=check -f description="Im Release-Workflow geprüft" \
+            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           gh pr create --base main --head "release/v$V" --title "v$V" --body-file release-notes.md
           # Merge-Commit (kein Squash), damit der getaggte Commit Teil von main wird
           gh pr merge "release/v$V" --merge --delete-branch

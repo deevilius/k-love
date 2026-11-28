@@ -36,12 +36,18 @@ Poster werden beim ersten Anzeigen lokal zwischengespeichert (`%APPDATA%\K-Love\
 
 ## Neue Version veröffentlichen
 
-Releases entstehen **nur auf Knopfdruck**, nicht durch Pushes oder Tags.
+Releases entstehen **nur auf Knopfdruck**, nicht durch Pushes oder Tags. Veröffentlicht wird immer der Stand von `main` auf GitHub.
 
-1. In `CHANGELOG.md` unter **„Unveröffentlicht“** eintragen, was sich geändert hat (dieser Text erscheint in der App vor dem Update), committen und pushen.
-2. Auf GitHub: **Actions → „Release (Windows)“ → „Run workflow“**, Versionssprung wählen (`patch`, `minor` oder `major`).
+1. Jede Änderung, die Nutzer merken, steht schon im PR unter **„Unveröffentlicht“** in `CHANGELOG.md` (dieser Text erscheint in der App vor dem Update).
+2. Lokal:
 
-Die Action erhöht die Version, macht aus „Unveröffentlicht“ den Abschnitt der neuen Version, baut den Installer, committet und taggt `vX.Y.Z` und veröffentlicht das Release. Ist „Unveröffentlicht“ leer, bricht sie ab. Danach lokal `git pull`.
+```powershell
+npm run release
+```
+
+Das Skript zeigt die Release-Notes und die neue Versionsnummer, fragt nach und startet dann die Action „Release (Windows)“. Es wartet, bis sie fertig ist, und holt danach `main` auf deinen Rechner. Der Versionssprung ergibt sich aus dem Changelog: Steht dort `### ✨ Neu` oder `### 👋 Entfernt`, wird es `minor`, sonst `patch`. Selbst festlegen geht mit `npm run release -- major` (oder `patch`/`minor`). `npm run release -- --dry-run` zeigt nur an, was passieren würde. Voraussetzung ist die angemeldete [GitHub CLI](https://cli.github.com/) (`gh auth login`).
+
+Die Action prüft alles wie `npm run check`, erhöht die Version, macht aus „Unveröffentlicht“ den Abschnitt der neuen Version, baut den Installer, committet und taggt `vX.Y.Z` (per Release-PR, weil `main` geschützt ist) und veröffentlicht das Release. Ist „Unveröffentlicht“ leer, bricht sie nach wenigen Sekunden ab. Ohne Terminal geht es auch auf GitHub über **Actions → „Release (Windows)“ → „Run workflow“**.
 
 ## Download-Seite
 
@@ -59,14 +65,23 @@ npm run dev
 
 | Befehl | Was passiert |
 |---|---|
+| `npm run neu -- <name>` | Neuen Branch für eine Änderung vom aktuellen `main` anlegen, erledigte Branches aufräumen |
 | `npm run dev` | Vite-Dev-Server + Electron mit Hot-Reload |
 | `npm start` | App bauen und starten wie installiert |
 | `npm run dist` | Installer lokal bauen (`release/`), ohne Veröffentlichung |
 | `npm test` | Tests (Vitest) |
 | `npm run typecheck` | TypeScript prüfen |
+| `npm run check` | Alles prüfen wie CI: Typen, Tests, Build, Electron-Skripte |
+| `npm run changelog:check` | Changelog-Wächter lokal: veröffentlichte Versionen unverändert? Release-Notes-Vorschau |
+| `npm run release` | Neue Version veröffentlichen (siehe oben) |
 | `npm run audio` | Aussprache-Aufnahmen für den Koreanisch-Trainer erzeugen (siehe unten) |
 
-Jeder Pull Request wird von der Action „Prüfen“ getestet und gebaut; der Release-Workflow lässt die Tests ebenfalls vor dem Bauen laufen.
+So läuft eine Änderung:
+
+1. `npm run neu -- kurzer-name`: ein Branch pro Änderung, immer frisch von `main`. Alte Branches nicht weiterverwenden.
+2. Ändern, unter „Unveröffentlicht“ in `CHANGELOG.md` eintragen, was Nutzer davon merken, und vor dem Push `npm run check` ausführen.
+3. Pull Request öffnen. Die Action „Prüfen“ führt `npm run check` aus und den Changelog-Wächter: Er lehnt Änderungen an schon veröffentlichten Versionen ab und zeigt in der Zusammenfassung des Laufs die Release-Notes, wie sie im Update-Dialog erscheinen. `main` ist geschützt: nur per PR und nur mit grünem „check“.
+4. Nach dem Merge löscht GitHub den Branch. Der nächste `npm run neu` räumt ihn auch lokal weg.
 
 Update-Dialog testen (ohne echtes Release):
 

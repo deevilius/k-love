@@ -1,7 +1,8 @@
 name: Prüfen
 
-# Bei jedem Pull Request und jedem Push auf main: Typen prüfen, Tests laufen lassen, App bauen.
-# Der Windows-Installer entsteht weiterhin nur im Release-Workflow.
+# Bei jedem Pull Request und jedem Push auf main: dasselbe wie lokal `npm run check`
+# (Typen, Tests, App-Build, Electron-Skripte) – bei PRs zusätzlich der Changelog-Wächter.
+# Der Job heißt „check“ und ist für main Pflicht. Der Windows-Installer entsteht nur im Release-Workflow.
 on:
   pull_request:
   push:
@@ -22,16 +23,16 @@ jobs:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Changelog-Wächter vergleicht mit main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Typen prüfen
-        run: npm run typecheck
-      - name: Tests
-        run: npm test
-      - name: App bauen
-        run: npx vite build
-      - name: Electron-Skripte prüfen
-        run: for f in electron/*.cjs; do node --check "$f"; done
+      # Release-PRs ändern den Changelog absichtlich (aus „Unveröffentlicht“ wird die Version)
+      - name: Changelog prüfen
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/')
+        run: node scripts/changelog-check.mjs origin/${{ github.base_ref }}
+      - name: Prüfen (npm run check)
+        run: npm run check
