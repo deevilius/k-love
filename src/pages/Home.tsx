@@ -9,6 +9,9 @@ import { dueCount } from '../lib/hangul'
 import { useRadio } from '../lib/bgm'
 import type { WatchStatus } from '../types'
 import { setLibraryFilters } from '../lib/session'
+import { greetingFor, wordOfDay } from '../lib/greeting'
+import { speakKorean, useSpeech } from '../lib/speech'
+import type { Word } from '../lib/koreanContent'
 
 const muted = 'text-sm text-stone-500 dark:text-rose-100/60'
 /** So viele Poster zeigt „Als Nächstes“ – der Rest steht in der Bibliothek */
@@ -25,6 +28,10 @@ export default function Home() {
     const today = todayStr()
     return { streak: currentStreak(progress, today).count, due: dueCount(progress, today, dramas ?? []) }
   }, [progress, dramas])
+
+  const day = todayStr()
+  const greeting = greetingFor(new Date().getHours(), day)
+  const word = wordOfDay(day)
 
   if (dramas === undefined) return null
 
@@ -61,13 +68,16 @@ export default function Home() {
         <CoupleArt className="w-20 shrink-0 sm:w-24" />
         <div className="min-w-0">
           <h1 className="h-display text-2xl leading-tight font-bold sm:text-3xl">
-            <span className="text-pink-600 dark:text-pink-300">안녕하세요!</span> Schön, dass du da bist
+            <span className="text-pink-600 dark:text-pink-300">안녕하세요!</span> {greeting.title}
           </h1>
-          <p className={muted}>
-            {dramas.length} Dramen in deiner Bibliothek · {completed} fertig geschaut
+          <p className="mt-0.5 text-stone-700 dark:text-rose-50/85">{greeting.text}</p>
+          <p className={`mt-1 ${muted}`}>
+            {dramas.length} {dramas.length === 1 ? 'Drama' : 'Dramen'} in deiner Bibliothek · {completed} fertig geschaut
           </p>
         </div>
       </section>
+
+      <WordOfDay word={word} />
 
       {watching.length > 0 && (
         <section>
@@ -114,7 +124,7 @@ export default function Home() {
           title="Koreanisch lernen"
           text={
             korean.due > 0
-              ? `${korean.due} Wörter heute dran${korean.streak > 1 ? ` · 🔥 ${korean.streak} Tage` : ''}`
+              ? `${korean.due} ${korean.due === 1 ? 'Wort' : 'Wörter'} heute dran${korean.streak > 1 ? ` · 🔥 ${korean.streak} Tage` : ''}`
               : korean.streak > 1
                 ? `🔥 ${korean.streak} Tage in Folge`
                 : 'Hangul, Wörter und Sätze aus deinen Dramen'
@@ -129,6 +139,32 @@ export default function Home() {
         </Link>
       </p>
     </div>
+  )
+}
+
+/** Ein koreanisches Wort pro Tag – zum Anhören und Weiterlernen */
+function WordOfDay({ word }: { word: Word }) {
+  const speech = useSpeech()
+  return (
+    <section className="card flex flex-wrap items-center gap-x-4 gap-y-2 p-4">
+      <span className="text-xs font-bold tracking-wide text-pink-600 uppercase dark:text-pink-300">Wort des Tages</span>
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
+        <span className="text-2xl font-bold" lang="ko">
+          {word.ko}
+        </span>
+        <span className="truncate text-sm text-stone-500 dark:text-rose-100/60">
+          {word.rom} · {word.de}
+        </span>
+      </span>
+      {speech.canSpeak(word.ko) && (
+        <button type="button" className="btn-ghost" onClick={() => speakKorean(word.ko)} aria-label={`${word.ko} anhören`}>
+          🔊 Anhören
+        </button>
+      )}
+      <Link to="/hangul" className="text-sm font-semibold text-pink-600 hover:underline dark:text-pink-300">
+        Mehr lernen ›
+      </Link>
+    </section>
   )
 }
 

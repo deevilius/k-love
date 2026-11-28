@@ -15,6 +15,15 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Die Startseite begrüßt dich jetzt persönlicher – passend zur Tageszeit und mit einem koreanischen Wort für jeden Tag.
+
+### ✨ Neu
+- **Wort des Tages** – Auf der Startseite steht jeden Tag ein neues koreanisches Wort mit Aussprache und Übersetzung. Mit „Anhören“ hörst du es dir an, „Mehr lernen“ bringt dich direkt zum Koreanisch-Trainer.
+
+### 👍 Verbessert
+- **Begrüßung** – Die Startseite sagt dir je nach Tageszeit Guten Morgen, Hallo oder Schönen Abend und hat jeden Tag einen kleinen, wechselnden Begrüßungstext.
+- **Richtige Einzahl** – Auf der Startseite steht jetzt „1 Drama“ und „1 Wort heute dran“ statt „1 Dramen“ und „1 Wörter“.
+
 ## 0.10.0 – 2026-11-28
 
 Deine Daten liegen jetzt in einer eigenen, besser geschützten Datenbank auf deinem Rechner – mit automatischen, geprüften Sicherungen.
