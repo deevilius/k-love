@@ -5,6 +5,10 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
 ## Unveröffentlicht
 
 - 📇 **Erst lernen, dann üben**: Jede Stufe im Koreanisch-Trainer zeigt vorher alle Zeichen, Wörter oder Sätze auf einen Blick und geht sie mit **Lernkarten** einzeln durch – mit Aussprache, Bedeutung und Merkhilfen. Beim ersten Mal geht es erst danach zu den Fragen; später kannst du die Karten jederzeit wiederholen. Die Wort-Stufen erklären außerdem, worum es geht – z. B. die zwei Zahlensysteme bei den Zahlen.
+- 👨 Die männliche Stimme klingt jetzt etwas reifer.
+
+## 0.7.3 – 2026-11-28
+
 - 👨👩 Die koreanische Aussprache gibt es jetzt mit **männlicher oder weiblicher Stimme**. Umschalten kannst du oben auf der Koreanisch-Seite, mit kurzer Hörprobe; deine Wahl bleibt gespeichert. Voreingestellt ist die männliche Stimme.
 
 ## 0.7.2 – 2026-11-28
