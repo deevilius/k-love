@@ -4,6 +4,8 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
 
 ## Unveröffentlicht
 
+## 0.7.3 – 2026-11-28
+
 - 👨👩 Die koreanische Aussprache gibt es jetzt mit **männlicher oder weiblicher Stimme**. Umschalten kannst du oben auf der Koreanisch-Seite, mit kurzer Hörprobe; deine Wahl bleibt gespeichert. Voreingestellt ist die männliche Stimme.
 
 ## 0.7.2 – 2026-11-28
