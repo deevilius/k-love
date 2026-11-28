@@ -4,6 +4,16 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
 
 ## Unveröffentlicht
 
+- 한 **Koreanisch** wird größer und verspielter – dein bisheriger Lernstand bleibt komplett erhalten:
+  - 💬 Neuer Bereich **Wörter verstehen**: „Was heißt das?“ mit den Drama-Wörtern, dazu Höflich & Alltag, Essen & Trinken, Gefühle und Zählen 1–10. Wird frei, sobald du die Drama-Wörter lesen kannst.
+  - 🧱 Neue Stufe **Silben-Baukasten**: Zeichen zu Blöcken zusammensetzen und wieder zerlegen.
+  - 💗 Jede richtige Antwort bringt ein Herz, eine perfekte Runde 5 extra. Mit den Herzen steigst du auf, vom 🌱 Neuling bis zum 👑 Hallyu-Star. Wer schon geübt hat, bekommt die Herzen für den bisherigen Lernstand gutgeschrieben.
+  - 🎯 **Tagesziel** (15 Herzen) und 🔥 **Combo** für mehrere richtige Antworten in Folge.
+  - 🔁 **Heute dran**: Verteilte Wiederholung – was du gerade zu vergessen beginnst, kommt genau dann wieder. Richtig beantwortet rückt ein Wort immer weiter nach hinten (1, 2, 4, 7, 14 Tage), falsch beantwortet ist es gleich wieder dran.
+  - 🧩 Neue Spielformen: **Silben antippen** (Wörter selbst zusammensetzen), **Paare finden** (Koreanisch ↔ Deutsch, mit Emojis) und **Sätze bauen**. In den Wort-Stufen wechseln sich die Formate ab.
+  - 🎬 Neuer Bereich **Dramen verstehen**: 22 typische Drama-Sätze von „오빠, 어디야?“ bis „왜 전화 안 받아?“ – nach jedem Satz siehst du jedes Wort mit Bedeutung.
+  - 💡 Falsch beantwortete Fragen kommen am Ende der Runde noch einmal.
+
 ## 0.7.0 – 2026-11-27
 
 - 🧭 Aufgeräumtes Menü: oben nur noch Bibliothek, Entdecken, Musik und Koreanisch – jetzt auch auf kleineren Fenstern mit Text. **➕ Hinzufügen** ist ein eigener Knopf, Statistik und Einstellungen findest du unter **⋯**.
