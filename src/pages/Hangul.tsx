@@ -30,7 +30,7 @@ import {
   type Lesson,
   type Question,
 } from '../lib/hangul'
-import { speakKorean, useKoreanVoice } from '../lib/speech'
+import { speakKorean, useSpeech } from '../lib/speech'
 import { cx, today } from '../lib/util'
 import { confirmDialog } from '../components/Dialogs'
 import ChoiceExercise from '../components/hangul/ChoiceExercise'
@@ -137,7 +137,8 @@ function Overview({
   onOpen: (l: Lesson) => void
   onMix: () => void
 }) {
-  const voice = useKoreanVoice()
+  const speech = useSpeech()
+  const ownTitles = useMemo(() => titleCards(library).own.length, [library])
   const days = streak(progress.days, today())
   const known = knownLetters(progress)
   const points = progress.points ?? 0
@@ -321,10 +322,10 @@ function Overview({
             </div>
           </div>
         )}
-        {!voice && (
+        {!speech.voice && ownTitles > 0 && (
           <p className="text-xs text-stone-500 dark:text-rose-100/60">
-            🔈 Für die Aussprache braucht Windows die koreanische Stimme: Einstellungen → Zeit und Sprache → Sprache und Region → Sprache hinzufügen → Koreanisch (mit
-            „Text-in-Sprache“). Danach K-Love neu starten.
+            🔈 Alle Zeichen, Wörter und Sätze sind eingesprochen. Optional: Damit K-Love auch die koreanischen Titel deiner eigenen Dramen vorliest, kannst du in Windows die
+            koreanische Stimme hinzufügen (Einstellungen → Zeit und Sprache → Sprache und Region → Koreanisch mit „Text-in-Sprache“).
           </p>
         )}
       </section>
@@ -354,7 +355,7 @@ function Bar({ value, className }: { value: number; className: string }) {
 // ---------- Einführung vor der Runde ----------
 
 function Intro({ lesson, library, onStart, onBack }: { lesson: Lesson; library: LibraryTitle[]; onStart: () => void; onBack: () => void }) {
-  const voice = useKoreanVoice()
+  const voice = useSpeech().any
   const ownTitles = useMemo(() => titleCards(library).own.length, [library])
 
   return (
@@ -527,9 +528,6 @@ function Blocks({ items, note }: { items: [string, string, string?][]; note: str
 
 const PRAISE = ['Richtig!', '잘 했어! Gut gemacht!', 'Genau!', '좋아! Super!', 'Stimmt!', '대박!']
 
-/** Nach einer richtigen Antwort automatisch weiter (ms); Sätze bleiben stehen, damit man die Wörter ansehen kann */
-const AUTO_NEXT: Record<Question['type'], number | null> = { choice: 1100, tiles: 1400, pairs: 900, order: null }
-
 function Quiz({
   lesson,
   progress,
@@ -543,7 +541,7 @@ function Quiz({
   onCancel: () => void
   onDone: (result: RoundResult) => void
 }) {
-  const voice = useKoreanVoice()
+  const speech = useSpeech()
   // Die Runde wird einmal erzeugt; der Lernstand ändert sich währenddessen
   const [queue, setQueue] = useState<Question[]>(() =>
     lesson ? makeRound(lesson, progress, Math.random, library) : makeMix(progress, Math.random, library, today()),
@@ -598,15 +596,9 @@ function Quiz({
     if (q.say && q.type !== 'pairs') speakKorean(q.say)
   }
 
+  // Die Rückmeldung bleibt stehen, bis man selbst weitergeht (Weiter oder Enter) – auch bei richtigen Antworten
   const nextRef = useRef(next)
   nextRef.current = next
-  useEffect(() => {
-    if (!outcome?.ok) return
-    const delay = AUTO_NEXT[q.type]
-    if (delay === null) return
-    const t = setTimeout(() => nextRef.current(), delay)
-    return () => clearTimeout(t)
-  }, [outcome, q])
 
   // Enter = weiter, Esc = abbrechen (die Übungen haben eigene Tasten)
   useEffect(() => {
@@ -683,16 +675,14 @@ function Quiz({
             {q.explain && <div className="ko text-stone-600 dark:text-rose-100/70">{q.explain}</div>}
             {!outcome.ok && !isRetry && q.type !== 'pairs' && <div className="text-xs text-stone-500 dark:text-rose-100/60">Kein Problem – die Frage kommt am Ende der Runde nochmal.</div>}
           </div>
-          {voice && q.say && (
+          {q.say && speech.canSpeak(q.say) && (
             <button type="button" className="btn-ghost text-lg" onClick={() => speakKorean(q.say!)} aria-label="Nochmal anhören">
               🔊
             </button>
           )}
-          {(!outcome.ok || AUTO_NEXT[q.type] === null) && (
-            <button type="button" className="btn-primary" onClick={next} autoFocus>
-              Weiter
-            </button>
-          )}
+          <button type="button" className="btn-primary" onClick={next} autoFocus>
+            Weiter
+          </button>
         </div>
       )}
     </div>

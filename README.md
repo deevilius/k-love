@@ -66,6 +66,7 @@ npm run dev
 | `npm run dist` | Installer lokal bauen (`release/`), ohne Veröffentlichung |
 | `npm test` | Tests (Vitest) |
 | `npm run typecheck` | TypeScript prüfen |
+| `npm run audio` | Aussprache-Aufnahmen für den Koreanisch-Trainer erzeugen (siehe unten) |
 
 Jeder Pull Request wird von der Action „Prüfen“ getestet und gebaut; der Release-Workflow lässt die Tests ebenfalls vor dem Bauen laufen.
 
@@ -80,6 +81,16 @@ Großen Versionssprung testen (tut so, als wäre 0.1.0 installiert, und lädt di
 ```powershell
 $env:KLOVE_FAKE_UPDATE = 'old'; npm run dev
 ```
+
+### Aussprache-Aufnahmen
+
+Der Koreanisch-Trainer liest jedes Zeichen, Wort und jeden Satz mit mitgelieferten Aufnahmen vor (`public/audio/ko`), damit niemand eine Windows-Stimme installieren muss. Kommen neue Wörter oder Sätze dazu, schlägt ein Test fehl, bis die Aufnahmen erzeugt sind:
+
+```powershell
+npm run audio
+```
+
+Das Skript lädt beim ersten Lauf das freie Sprachmodell [Supertonic 3](https://github.com/supertone-inc/supertonic) (~130 MB, aus den [sherpa-onnx-Releases](https://github.com/k2-fsa/sherpa-onnx)) nach `.cache/tts`. Danach erzeugt es offline nur die fehlenden Aufnahmen und löscht nicht mehr gebrauchte. Ein Konto oder Schlüssel ist nicht nötig. `npm run audio -- --sample` legt Stimmproben aller Stimmen nach `.cache/tts/samples` (zum Anhören `index.html` öffnen). Lizenz: Modell OpenRAIL-M, Beispielcode MIT, siehe `public/audio/ko/LICENSE.txt`. Eigene Drama-Titel haben keine Aufnahme; die liest K-Love nur vor, wenn die koreanische Windows-Stimme installiert ist.
 
 ## Technik
 
