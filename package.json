@@ -9,6 +9,10 @@
     "start": "npm run build && electron .",
     "dist": "npm run build && electron-builder --win --publish never",
     "changelog": "node scripts/changelog.mjs",
+    "changelog:check": "node scripts/changelog-check.mjs",
+    "check": "node scripts/check.mjs",
+    "neu": "node scripts/neu.mjs",
+    "release": "node scripts/release.mjs",
     "test": "vitest run",
     "typecheck": "tsc -p . --noEmit",
     "audio": "node scripts/audio.mjs"
