@@ -1,11 +1,12 @@
 /**
- * Erzeugt die mitgelieferten Aussprache-Aufnahmen (public/audio/ko) – offline mit dem freien Sprachmodell
+ * Erzeugt die mitgelieferten Aussprache-Aufnahmen (public/audio/ko/<Stimme>) – offline mit dem freien Sprachmodell
  * Supertonic 3 über sherpa-onnx. Kein Konto, kein Schlüssel; das Modell (~130 MB) wird beim ersten Lauf
  * aus den offiziellen sherpa-onnx-Releases nach .cache/tts geladen.
  *
  *   npm run audio                → fehlende Aufnahmen erzeugen, nicht mehr gebrauchte löschen
  *   npm run audio -- --sample    → Probewörter mit allen Stimmen nach .cache/tts/samples (zum Anhören)
- *   npm run audio -- --limit 20  → nur die ersten 20 fehlenden (Probelauf)
+ *   npm run audio -- --limit 20  → nur die ersten 20 fehlenden je Stimme (Probelauf)
+ *   npm run audio -- --voice m   → nur eine Stimme (w = weiblich, m = männlich)
  *
  * Welche Texte gesprochen werden, bestimmt spokenTexts() in src/lib/hangul.ts; die Dateinamen clipId() in src/lib/clip.ts.
  */
@@ -24,14 +25,20 @@ const CACHE = path.join(ROOT, '.cache', 'tts')
 const MODEL_DIR = path.join(CACHE, MODEL_NAME)
 const OUT = path.join(ROOT, 'public', 'audio', 'ko')
 
-/** Gewählte Stimme (sid 0–9) und Tempo – etwas langsamer, damit man beim Lernen gut mithört */
-const VOICE = Number(process.env.KLOVE_TTS_VOICE ?? 0)
+/**
+ * Stimmen der App (Ordner public/audio/ko/<Kürzel>) mit der Modell-Stimme (sid 0–9) aus den Stimmproben.
+ * Die Kürzel müssen zu SPEECH_VOICES in src/lib/clip.ts passen.
+ */
+const VOICES = { w: { sid: 0, name: 'weiblich' }, m: { sid: 7, name: 'männlich' } }
+/** Tempo – etwas langsamer, damit man beim Lernen gut mithört */
 const SPEED = Number(process.env.KLOVE_TTS_SPEED ?? 0.9)
 const KBPS = 48
 
 const args = process.argv.slice(2)
 const SAMPLE = args.includes('--sample')
 const LIMIT = args.includes('--limit') ? Number(args[args.indexOf('--limit') + 1]) : Infinity
+/** --voice m: nur diese Stimme erzeugen */
+const ONLY = args.includes('--voice') ? args[args.indexOf('--voice') + 1] : undefined
 
 // ---------- Modell ----------
 
@@ -69,7 +76,7 @@ function createTts() {
     },
     maxNumSentences: 1,
   })
-  const speak = (text, sid = VOICE) =>
+  const speak = (text, sid) =>
     tts.generate({ text, generationConfig: new sherpa.GenerationConfig({ sid, speed: SPEED, numSteps: 8, extra: { lang: 'ko' } }) })
   return { sherpa, speak }
 }
@@ -112,7 +119,7 @@ async function loadSources() {
   try {
     const hangul = await server.ssrLoadModule('/src/lib/hangul.ts')
     const clip = await server.ssrLoadModule('/src/lib/clip.ts')
-    return { texts: hangul.spokenTexts(), clipId: clip.clipId }
+    return { texts: hangul.spokenTexts(), clipId: clip.clipId, voices: clip.SPEECH_VOICES }
   } finally {
     await server.close()
   }
@@ -144,47 +151,60 @@ async function sample() {
 }
 
 async function generate() {
-  const { texts, clipId } = await loadSources()
-  fs.mkdirSync(OUT, { recursive: true })
+  const { texts, clipId, voices } = await loadSources()
+  for (const key of voices) if (!VOICES[key]) throw new Error(`Stimme „${key}“ aus clip.ts fehlt in VOICES (scripts/audio.mjs)`)
   const wanted = new Map(texts.map((t) => [clipId(t), t]))
   if (wanted.size !== texts.length) throw new Error('clipId-Kollision – bitte clip.ts prüfen')
+  let tts = null
 
-  // Nicht mehr gebrauchte Aufnahmen entfernen
-  let removed = 0
-  for (const f of fs.readdirSync(OUT)) {
-    if (f.endsWith('.mp3') && !wanted.has(f.slice(0, -4))) {
-      fs.unlinkSync(path.join(OUT, f))
-      removed++
+  for (const key of voices) {
+    if (ONLY && ONLY !== key) continue
+    const { sid, name } = VOICES[key]
+    const dir = path.join(OUT, key)
+    fs.mkdirSync(dir, { recursive: true })
+
+    // Nicht mehr gebrauchte Aufnahmen entfernen
+    let removed = 0
+    for (const f of fs.readdirSync(dir)) {
+      if (f.endsWith('.mp3') && !wanted.has(f.slice(0, -4))) {
+        fs.unlinkSync(path.join(dir, f))
+        removed++
+      }
     }
+
+    const missing = [...wanted].filter(([id]) => !fs.existsSync(path.join(dir, `${id}.mp3`))).slice(0, LIMIT)
+    let chars = 0
+    if (missing.length) {
+      tts ??= createTts()
+      const start = Date.now()
+      for (const [n, [id, text]] of missing.entries()) {
+        const audio = tts.speak(text, sid)
+        fs.writeFileSync(path.join(dir, `${id}.mp3`), toMp3(normalize(trim(audio.samples, audio.sampleRate)), audio.sampleRate))
+        chars += text.length
+        if ((n + 1) % 50 === 0 || n + 1 === missing.length) console.log(`[${name}] ${n + 1}/${missing.length} (${Math.round((Date.now() - start) / 1000)} s)`)
+      }
+    }
+
+    const present = [...wanted.keys()].filter((id) => fs.existsSync(path.join(dir, `${id}.mp3`))).sort()
+    fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(present) + '\n')
+    const size = present.reduce((a, id) => a + fs.statSync(path.join(dir, `${id}.mp3`)).size, 0)
+    console.log(
+      `[${name}] ${missing.length} neu (${chars} Zeichen), ${present.length - missing.length} schon da, ${removed} entfernt, ` +
+        `${present.length}/${wanted.size} vorhanden, ${(size / 1e6).toFixed(1)} MB.`,
+    )
   }
 
-  const missing = [...wanted].filter(([id]) => !fs.existsSync(path.join(OUT, `${id}.mp3`))).slice(0, LIMIT)
-  let chars = 0
-  if (missing.length) {
-    const { speak } = createTts()
-    const start = Date.now()
-    for (const [n, [id, text]] of missing.entries()) {
-      const audio = speak(text)
-      fs.writeFileSync(path.join(OUT, `${id}.mp3`), toMp3(normalize(trim(audio.samples, audio.sampleRate)), audio.sampleRate))
-      chars += text.length
-      if ((n + 1) % 50 === 0 || n + 1 === missing.length) console.log(`${n + 1}/${missing.length} (${Math.round((Date.now() - start) / 1000)} s)`)
-    }
-  }
-
-  const present = [...wanted.keys()].filter((id) => fs.existsSync(path.join(OUT, `${id}.mp3`))).sort()
-  fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(present) + '\n')
   fs.writeFileSync(
     path.join(OUT, 'LICENSE.txt'),
     `Koreanische Aussprache-Aufnahmen für K-Love, erzeugt mit scripts/audio.mjs.\n\n` +
       `Sprachmodell: Supertonic 3 von Supertone Inc. (https://github.com/supertone-inc/supertonic),\n` +
       `in der sherpa-onnx-Fassung ${MODEL_NAME} (https://github.com/k2-fsa/sherpa-onnx).\n` +
       `Modell-Lizenz: OpenRAIL-M (https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE),\n` +
-      `Beispielcode: MIT. Stimme ${VOICE}, Tempo ${SPEED}.\n`,
-  )
-  const size = present.reduce((a, id) => a + fs.statSync(path.join(OUT, `${id}.mp3`)).size, 0)
-  console.log(
-    `Fertig: ${missing.length} neu (${chars} Zeichen), ${present.length - missing.length} schon da, ${removed} entfernt, ` +
-      `${present.length}/${wanted.size} vorhanden, ${(size / 1e6).toFixed(1)} MB.`,
+      `Beispielcode: MIT. Tempo ${SPEED}. Stimmen: ` +
+      Object.entries(VOICES)
+        .map(([k, v]) => `${k}/ = ${v.name} (Stimme ${v.sid})`)
+        .join(', ') +
+      `.\n`,
   )
 }
 

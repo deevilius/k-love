@@ -112,6 +112,8 @@ export interface Settings {
   streamingProviders?: string[]
   /** Eigene Bewertungskategorien (leer = die fünf Standards) */
   ratingCategories?: RatingCategory[]
+  /** Stimme der koreanischen Aussprache: w = weiblich, m = männlich (leer = männlich) */
+  koVoice?: 'w' | 'm'
   /** Lernstand im Hangul-Trainer */
   hangul?: HangulProgress
 }

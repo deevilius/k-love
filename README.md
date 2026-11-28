@@ -90,7 +90,7 @@ Der Koreanisch-Trainer liest jedes Zeichen, Wort und jeden Satz mit mitgeliefert
 npm run audio
 ```
 
-Das Skript lädt beim ersten Lauf das freie Sprachmodell [Supertonic 3](https://github.com/supertone-inc/supertonic) (~130 MB, aus den [sherpa-onnx-Releases](https://github.com/k2-fsa/sherpa-onnx)) nach `.cache/tts`. Danach erzeugt es offline nur die fehlenden Aufnahmen und löscht nicht mehr gebrauchte. Ein Konto oder Schlüssel ist nicht nötig. `npm run audio -- --sample` legt Stimmproben aller Stimmen nach `.cache/tts/samples` (zum Anhören `index.html` öffnen). Lizenz: Modell OpenRAIL-M, Beispielcode MIT, siehe `public/audio/ko/LICENSE.txt`. Eigene Drama-Titel haben keine Aufnahme; die liest K-Love nur vor, wenn die koreanische Windows-Stimme installiert ist.
+Das Skript lädt beim ersten Lauf das freie Sprachmodell [Supertonic 3](https://github.com/supertone-inc/supertonic) (~130 MB, aus den [sherpa-onnx-Releases](https://github.com/k2-fsa/sherpa-onnx)) nach `.cache/tts`. Danach erzeugt es offline für beide Stimmen (`public/audio/ko/w` weiblich, `public/audio/ko/m` männlich; Zuordnung in `VOICES` im Skript) nur die fehlenden Aufnahmen und löscht nicht mehr gebrauchte. `npm run audio -- --voice m` erzeugt nur eine Stimme. Ein Konto oder Schlüssel ist nicht nötig. `npm run audio -- --sample` legt Stimmproben aller Stimmen nach `.cache/tts/samples` (zum Anhören `index.html` öffnen). Lizenz: Modell OpenRAIL-M, Beispielcode MIT, siehe `public/audio/ko/LICENSE.txt`. Eigene Drama-Titel haben keine Aufnahme; die liest K-Love nur vor, wenn die koreanische Windows-Stimme installiert ist.
 
 ## Technik
 

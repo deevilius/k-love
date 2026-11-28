@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { updateHangul, useDramas, useHangulProgress } from '../db/repo'
+import { saveSettings, updateHangul, useDramas, useHangulProgress, useSettings } from '../db/repo'
 import {
   DAILY_GOAL,
   answerText,
@@ -30,7 +30,8 @@ import {
   type Lesson,
   type Question,
 } from '../lib/hangul'
-import { speakKorean, useSpeech } from '../lib/speech'
+import { setSpeechVoice, speakKorean, useSpeech } from '../lib/speech'
+import { DEFAULT_SPEECH_VOICE, type SpeechVoice } from '../lib/clip'
 import { cx, today } from '../lib/util'
 import { confirmDialog } from '../components/Dialogs'
 import ChoiceExercise from '../components/hangul/ChoiceExercise'
@@ -77,6 +78,9 @@ const preview = (l: Lesson) => (l.kind === 'letters' ? [...l.letters].join(' ') 
 export default function Hangul() {
   const progress = useHangulProgress()
   const dramas = useDramas()
+  // Gespeicherte Stimme für alle Aufnahmen auf dieser Seite
+  const koVoice = useSettings().koVoice
+  useEffect(() => void setSpeechVoice(koVoice), [koVoice])
   const [view, setView] = useState<View>({ name: 'overview' })
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -171,6 +175,7 @@ function Overview({
             </span>
           </div>
         </div>
+        {speech.audio && <VoicePicker />}
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2">
@@ -337,6 +342,43 @@ function Overview({
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+const VOICE_OPTIONS = [
+  { id: 'w', label: 'Weiblich', icon: '👩' },
+  { id: 'm', label: 'Männlich', icon: '👨' },
+] as const
+
+/** Stimme der Aussprache wählen – mit kurzer Hörprobe */
+function VoicePicker() {
+  const current = useSettings().koVoice ?? DEFAULT_SPEECH_VOICE
+  const choose = (v: SpeechVoice) => {
+    void saveSettings({ koVoice: v })
+    // Hörprobe erst, wenn die Aufnahmen der neuen Stimme bekannt sind
+    void setSpeechVoice(v).then(() => speakKorean('안녕하세요'))
+  }
+  return (
+    <div className="shrink-0 space-y-1 sm:text-right">
+      <div className="text-xs font-semibold text-stone-500 dark:text-rose-100/60">🔊 Stimme</div>
+      <div className="inline-flex rounded-full bg-rose-100 p-1 dark:bg-white/10" role="radiogroup" aria-label="Stimme der Aussprache">
+        {VOICE_OPTIONS.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={current === o.id}
+            onClick={() => choose(o.id)}
+            className={cx(
+              'rounded-full px-3 py-1 text-sm font-semibold transition',
+              current === o.id ? 'bg-white text-pink-700 shadow-sm dark:bg-pink-600 dark:text-white' : 'text-stone-600 hover:text-pink-700 dark:text-rose-100/70',
+            )}
+          >
+            <span aria-hidden>{o.icon}</span> {o.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

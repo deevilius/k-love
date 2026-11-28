@@ -17,5 +17,10 @@ export function clipId(text: string): string {
   return (h >>> 0).toString(16).padStart(8, '0')
 }
 
-/** Ordner der Aufnahmen, relativ zur index.html (Dev-Server und app://k-love) */
-export const CLIP_DIR = 'audio/ko'
+/** Stimmen der Aufnahmen: w = weiblich, m = männlich */
+export type SpeechVoice = 'w' | 'm'
+export const SPEECH_VOICES: SpeechVoice[] = ['w', 'm']
+export const DEFAULT_SPEECH_VOICE: SpeechVoice = 'm'
+
+/** Ordner der Aufnahmen einer Stimme, relativ zur index.html (Dev-Server und app://k-love) */
+export const clipDir = (voice: SpeechVoice) => `audio/ko/${voice}`
