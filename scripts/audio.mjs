@@ -29,7 +29,7 @@ const OUT = path.join(ROOT, 'public', 'audio', 'ko')
  * Stimmen der App (Ordner public/audio/ko/<Kürzel>) mit der Modell-Stimme (sid 0–9) aus den Stimmproben.
  * Die Kürzel müssen zu SPEECH_VOICES in src/lib/clip.ts passen.
  */
-const VOICES = { w: { sid: 0, name: 'weiblich' }, m: { sid: 7, name: 'männlich' } }
+const VOICES = { w: { sid: 0, name: 'weiblich' }, m: { sid: 9, name: 'männlich' } }
 /** Tempo – etwas langsamer, damit man beim Lernen gut mithört */
 const SPEED = Number(process.env.KLOVE_TTS_SPEED ?? 0.9)
 const KBPS = 48
@@ -163,10 +163,17 @@ async function generate() {
     const dir = path.join(OUT, key)
     fs.mkdirSync(dir, { recursive: true })
 
-    // Nicht mehr gebrauchte Aufnahmen entfernen
+    // Wurden Stimme oder Tempo geändert, gelten alle Aufnahmen dieses Ordners als veraltet
+    const metaFile = path.join(dir, 'voice.json')
+    const meta = { model: MODEL_NAME, sid, speed: SPEED, kbps: KBPS }
+    const old = fs.existsSync(metaFile) ? fs.readFileSync(metaFile, 'utf8').trim() : null
+    const changed = old !== null && old !== JSON.stringify(meta)
+    if (changed) console.log(`[${name}] Stimme oder Tempo geändert – erzeuge alle Aufnahmen neu`)
+
+    // Nicht mehr gebrauchte (oder veraltete) Aufnahmen entfernen
     let removed = 0
     for (const f of fs.readdirSync(dir)) {
-      if (f.endsWith('.mp3') && !wanted.has(f.slice(0, -4))) {
+      if (f.endsWith('.mp3') && (changed || !wanted.has(f.slice(0, -4)))) {
         fs.unlinkSync(path.join(dir, f))
         removed++
       }
@@ -187,6 +194,8 @@ async function generate() {
 
     const present = [...wanted.keys()].filter((id) => fs.existsSync(path.join(dir, `${id}.mp3`))).sort()
     fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(present) + '\n')
+    // Erst nach einem vollständigen Lauf festhalten, womit die Aufnahmen erzeugt wurden
+    if (present.length === wanted.size) fs.writeFileSync(metaFile, JSON.stringify(meta) + '\n')
     const size = present.reduce((a, id) => a + fs.statSync(path.join(dir, `${id}.mp3`)).size, 0)
     console.log(
       `[${name}] ${missing.length} neu (${chars} Zeichen), ${present.length - missing.length} schon da, ${removed} entfernt, ` +
