@@ -4,6 +4,8 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
 
 ## Unveröffentlicht
 
+## 0.7.1 – 2026-11-28
+
 - 한 **Koreanisch** wird größer und verspielter – dein bisheriger Lernstand bleibt komplett erhalten:
   - 💬 Neuer Bereich **Wörter verstehen**: „Was heißt das?“ mit den Drama-Wörtern, dazu Höflich & Alltag, Essen & Trinken, Gefühle und Zählen 1–10. Wird frei, sobald du die Drama-Wörter lesen kannst.
   - 🧱 Neue Stufe **Silben-Baukasten**: Zeichen zu Blöcken zusammensetzen und wieder zerlegen.
