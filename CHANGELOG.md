@@ -4,6 +4,8 @@ Neue Einträge kommen unter „Unveröffentlicht“. Beim Release wird dieser Ab
 
 ## Unveröffentlicht
 
+## 0.8.0 – 2026-11-28
+
 - 🧠 **Koreanisch lernt mit dir mit** – dein bisheriger Lernstand bleibt komplett erhalten:
   - 🔁 **Klügere Wiederholung**: Jedes Wort bekommt seinen eigenen Abstand – was dir leichtfällt, kommt seltener, schnelle sichere Antworten rücken weiter nach hinten. Ein Fehler wirft ein Wort nicht mehr ganz auf null zurück. „Heute dran“ mischt Stufen und Fragearten, und ähnliche Zeichen (ㄱ/ㅋ/ㄲ) kommen gezielt gegeneinander dran.
   - 🎲 Nur geraten? Ein Klick (oder Taste G) – dann kommt die Frage früher wieder.
