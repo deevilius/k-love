@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.12.0 – 2026-11-29
+
 Ein neues Drama einzutragen geht jetzt fast von allein – mit Vorschlägen beim Tippen und allen wichtigen Infos auf einen Klick.
 
 ### ✨ Neu
