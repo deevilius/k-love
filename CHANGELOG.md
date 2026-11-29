@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.14.0 – 2026-11-29
+
 Der Koreanisch-Trainer hilft dir jetzt mehr beim Lernen: mit Tipps, genauen Hinweisen zu Fehlern und einem sanfteren Weg von der Schrift zu Wörtern und Sätzen.
 
 ### ✨ Neu
