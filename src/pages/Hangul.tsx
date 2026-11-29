@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useDramas, useHangulProgress, useSettings } from '../db/repo'
-import { LESSONS, PASS_SCORE, isUnlocked, lessonCards, type HangulProgress, type Lesson } from '../lib/hangul'
+import { useHangulProgress, useSettings } from '../db/repo'
+import { lessonCards, nextOpenLesson, type Lesson } from '../lib/hangul'
 import { gameOf } from '../lib/gamify'
 import type { Story } from '../lib/koreanStories'
 import { cardTheme } from '../lib/seasons'
@@ -10,7 +10,7 @@ import Done from '../components/hangul/Done'
 import { BlitzRound, MemoryGame, StoryReader } from '../components/hangul/Games'
 import Intro from '../components/hangul/Intro'
 import LearnCards from '../components/hangul/LearnCards'
-import Overview from '../components/hangul/Overview'
+import Overview, { type OverviewTab } from '../components/hangul/Overview'
 import Quiz, { sessionLesson, type RoundResult, type Session } from '../components/hangul/Quiz'
 import SeasonPanel from '../components/hangul/SeasonPanel'
 import { CardThemeContext } from '../components/hangul/shared'
@@ -26,19 +26,18 @@ type View =
   | { name: 'story'; story: Story }
   | { name: 'season' }
 
-type LibraryTitle = { title: string; originalTitle?: string }
-const NO_DRAMAS: LibraryTitle[] = []
 let roundSeq = 0
 
 export default function Hangul() {
   const progress = useHangulProgress()
-  const dramas = useDramas()
   const settings = useSettings()
   // Gespeicherte Stimme und Einstellungen für alles auf dieser Seite
   useEffect(() => void setSpeechVoice(settings.koVoice), [settings.koVoice])
   useEffect(() => setSfx(settings.koSfx), [settings.koSfx])
   useEffect(() => setAutoplay(settings.koAutoplay), [settings.koAutoplay])
   const [view, setView] = useState<View>({ name: 'overview' })
+  // Gewählter Reiter der Übersicht – bleibt beim Zurückkommen aus einer Runde erhalten
+  const [tab, setTab] = useState<OverviewTab>('learn')
   useEffect(() => {
     window.scrollTo({ top: 0 })
   }, [view.name])
@@ -55,7 +54,6 @@ export default function Hangul() {
         return (
           <Intro
             lesson={view.lesson}
-            library={dramas ?? NO_DRAMAS}
             practiced={progress.best[view.lesson.id] !== undefined}
             onLearn={() => setView({ name: 'learn', lesson: view.lesson })}
             onStart={() => start({ kind: 'lesson', lesson: view.lesson })}
@@ -66,19 +64,16 @@ export default function Hangul() {
         return (
           <LearnCards
             title={view.lesson.title}
-            cards={lessonCards(view.lesson, dramas ?? NO_DRAMAS)}
+            cards={lessonCards(view.lesson)}
             onDone={() => start({ kind: 'lesson', lesson: view.lesson })}
             onBack={() => setView({ name: 'intro', lesson: view.lesson })}
           />
         )
       case 'quiz':
-        // Erst starten, wenn die Bibliothek geladen ist (Titel-Stufe)
-        return dramas ? (
-          <Quiz key={view.round} session={view.session} progress={progress} library={dramas} onCancel={overview} onDone={(result) => setView({ name: 'done', session: view.session, result })} />
-        ) : null
+        return <Quiz key={view.round} session={view.session} progress={progress} onCancel={overview} onDone={(result) => setView({ name: 'done', session: view.session, result })} />
       case 'done': {
         const lesson = sessionLesson(view.session)
-        const next = lesson ? nextLesson(lesson, progress) : undefined
+        const next = lesson ? nextOpenLesson(progress, lesson) : undefined
         return (
           <Done
             result={view.result}
@@ -103,7 +98,8 @@ export default function Hangul() {
         return (
           <Overview
             progress={progress}
-            library={dramas ?? NO_DRAMAS}
+            tab={tab}
+            onTab={setTab}
             onOpen={(lesson) => setView({ name: 'intro', lesson })}
             onMix={() => start({ kind: 'mix' })}
             onMistakes={() => start({ kind: 'mistakes' })}
@@ -116,10 +112,4 @@ export default function Hangul() {
         )
     }
   }
-}
-
-/** Die nächste freie, noch nicht bestandene Stufe nach dieser (sonst die direkt folgende, falls frei) */
-function nextLesson(lesson: Lesson, p: HangulProgress): Lesson | undefined {
-  const after = LESSONS.slice(LESSONS.indexOf(lesson) + 1).filter((l) => isUnlocked(l, p))
-  return after.find((l) => (p.best[l.id] ?? 0) < PASS_SCORE) ?? after[0]
 }

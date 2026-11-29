@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   DRAMA_WORDS,
-  FAMOUS_TITLES,
   LESSONS,
   LETTERS,
   PASS_SCORE,
@@ -11,6 +10,7 @@ import {
   emptyProgress,
   finishRound,
   isUnlocked,
+  nextOpenLesson,
   DRAMA_SENTENCES,
   INTERVALS,
   MAX_TILES,
@@ -31,7 +31,6 @@ import {
   recordAnswer,
   romanizeSyllable,
   streak,
-  titleCards,
   todayPoints,
   recordMistake,
   openMistakes,
@@ -97,7 +96,6 @@ describe('Daten', () => {
   it('Umschriften und Wörter sind eindeutig', () => {
     expect(new Set(LETTERS.map((l) => l.rom)).size).toBe(LETTERS.length)
     expect(new Set(DRAMA_WORDS.map((w) => w.rom)).size).toBe(DRAMA_WORDS.length)
-    expect(new Set(FAMOUS_TITLES.map((t) => t.title)).size).toBe(FAMOUS_TITLES.length)
   })
 
   it('Drama-Sätze: Wörter ergeben den Satz, die Stufen haben genug Sätze', () => {
@@ -159,13 +157,13 @@ function expectValid(q: Question) {
 
 describe('Wiederholung (Heute dran)', () => {
   it('leer, solange nichts geübt wurde, sonst nur geübte Einträge', () => {
-    expect(makeMix(emptyProgress(), seeded(1), [], '2026-11-28')).toEqual([])
+    expect(makeMix(emptyProgress(), seeded(1), '2026-11-28')).toEqual([])
     let p = emptyProgress()
     for (const c of 'ㅏㅓㅗ') p = recordAnswer(p, c, true, '2026-11-28')
     p = recordAnswer(p, 'm:사랑해', false, '2026-11-28')
     p = recordAnswer(p, 'o:나는 너를 좋아해', true, '2026-11-28')
     p = recordAnswer(p, 's:대박', true, '2026-11-28')
-    const qs = makeMix(p, seeded(2), [], '2026-11-28')
+    const qs = makeMix(p, seeded(2), '2026-11-28')
     expect(qs.map((q) => q.itemId).sort()).toEqual(['m:사랑해', 'o:나는 너를 좋아해', 's:대박', 'ㅏ', 'ㅓ', 'ㅗ'].sort())
     for (const q of qs) expectValid(q)
   })
@@ -175,7 +173,7 @@ describe('Wiederholung (Heute dran)', () => {
     for (const c of 'ㅏㅓㅗㅜㅡㅣㄱㄴㄷㄹㅁㅂ') p = recordAnswer(p, c, true, '2026-11-28')
     // Gestern falsch → heute fällig
     p = recordAnswer(p, 'ㅅ', false, '2026-11-27')
-    for (let s = 1; s <= 5; s++) expect(makeMix(p, seeded(s), [], '2026-11-28').map((q) => q.itemId)).toContain('ㅅ')
+    for (let s = 1; s <= 5; s++) expect(makeMix(p, seeded(s), '2026-11-28').map((q) => q.itemId)).toContain('ㅅ')
   })
 
   it('Intervalle: richtig rückt weiter nach hinten, falsch ist sofort wieder dran', () => {
@@ -256,20 +254,6 @@ describe('makeRound', () => {
     for (let s = 1; s <= 30; s++) for (const q of makeRound(l, p, seeded(s))) counts.set(q.itemId, (counts.get(q.itemId) ?? 0) + 1)
     expect(counts.get('ㅣ')!).toBeGreaterThan(counts.get('ㅏ')! * 2)
   })
-
-  it('Titel-Stufe nimmt eigene Dramen mit koreanischem Titel bevorzugt', () => {
-    const library = [
-      { title: 'Mein Lieblingsdrama', originalTitle: '나의 드라마' },
-      { title: 'Ohne Originaltitel' },
-      { title: 'Goblin', originalTitle: '도깨비' },
-    ]
-    const { own, famous } = titleCards(library)
-    expect(own.map((c) => c.title)).toEqual(['Mein Lieblingsdrama', 'Goblin'])
-    expect(famous.some((f) => f.ko === '도깨비')).toBe(false)
-    const ids = makeRound(lesson('titel'), emptyProgress(), seeded(5), library).map((q) => q.itemId)
-    expect(ids).toContain('t:나의 드라마')
-    expect(ids).toContain('t:도깨비')
-  })
 })
 
 describe('Fortschritt', () => {
@@ -294,10 +278,21 @@ describe('Fortschritt', () => {
     p = finishRound(p, 'vokale1', 3, '2026-11-27')
     expect(p.best.vokale1).toBe(PASS_SCORE)
     expect(isUnlocked(lesson('konsonanten1'), p)).toBe(true)
-    // Wörter, Titel und Doppelkonsonanten hängen an den Schlusskonsonanten
-    expect(isUnlocked(lesson('titel'), { ...p, best: { ...p.best, batchim: 9 } })).toBe(true)
-    expect(isUnlocked(lesson('titel'), { ...p, unlockAll: true })).toBe(true)
+    // Wörter und Doppelkonsonanten hängen an den Schlusskonsonanten
+    expect(isUnlocked(lesson('doppelt'), { ...p, best: { ...p.best, batchim: 9 } })).toBe(true)
+    expect(isUnlocked(lesson('doppelt'), { ...p, unlockAll: true })).toBe(true)
     expect(p.days).toEqual(['2026-11-27'])
+  })
+
+  it('nächste Stufe: erste freie, noch nicht bestandene', () => {
+    const p = emptyProgress()
+    expect(nextOpenLesson(p)?.id).toBe('vokale1')
+    const after = finishRound(p, 'vokale1', PASS_SCORE, '2026-11-27')
+    expect(nextOpenLesson(after)?.id).toBe('konsonanten1')
+    expect(nextOpenLesson(after, lesson('vokale1'))?.id).toBe('konsonanten1')
+    const all = { ...p, best: Object.fromEntries(LESSONS.map((l) => [l.id, ROUND_SIZE])) }
+    expect(nextOpenLesson(all)).toBeUndefined()
+    expect(nextOpenLesson(all, lesson('vokale1'))?.id).toBe('konsonanten1')
   })
 
   it('alter Lernstand ohne Herzen bleibt erhalten und bekommt Herzen nachträglich', () => {
@@ -310,7 +305,7 @@ describe('Fortschritt', () => {
     expect(p.points).toBe(9 + 8 + 3 + 5)
     // Alte Stufen bleiben frei, neue hängen hinten an
     expect(isUnlocked(lesson('silben1'), p)).toBe(true)
-    expect(LESSONS.slice(0, 10).map((l) => l.id)).toEqual(['vokale1', 'konsonanten1', 'silben1', 'konsonanten2', 'vokale2', 'batchim', 'woerter', 'titel', 'doppelt', 'vokale3'])
+    expect(LESSONS.slice(0, 10).map((l) => l.id)).toEqual(['vokale1', 'konsonanten1', 'silben1', 'konsonanten2', 'vokale2', 'batchim', 'woerter', 'doppelt', 'vokale3', 'bauen'])
     // Einmal gespeicherte Herzen werden nicht neu berechnet
     expect(normalizeProgress({ ...old, points: 2 }).points).toBe(2)
   })

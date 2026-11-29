@@ -26,8 +26,8 @@ export default function Home() {
 
   const korean = useMemo(() => {
     const today = todayStr()
-    return { streak: currentStreak(progress, today).count, due: dueCount(progress, today, dramas ?? []) }
-  }, [progress, dramas])
+    return { streak: currentStreak(progress, today).count, due: dueCount(progress, today) }
+  }, [progress])
 
   const day = todayStr()
   const greeting = greetingFor(new Date().getHours(), day)

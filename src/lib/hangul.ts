@@ -127,7 +127,7 @@ export const LETTERS: Letter[] = [
 
 export const letter = (ch: string) => LETTERS.find((l) => l.ch === ch)
 
-// ---------- Wörter und Titel ----------
+// ---------- Wörter ----------
 
 export {
   CAFE_WORDS,
@@ -148,55 +148,12 @@ export {
 } from './koreanContent'
 export { addDays } from './srs'
 
-export interface TitleCard {
-  ko: string
-  title: string
-}
-
-/** Bekannte Dramen – für die Titel-Stufe, wenn die eigene Bibliothek zu wenige koreanische Titel hat */
-export const FAMOUS_TITLES: TitleCard[] = [
-  { ko: '사랑의 불시착', title: 'Crash Landing on You' },
-  { ko: '눈물의 여왕', title: 'Queen of Tears' },
-  { ko: '도깨비', title: 'Goblin' },
-  { ko: '이상한 변호사 우영우', title: 'Extraordinary Attorney Woo' },
-  { ko: '이태원 클라쓰', title: 'Itaewon Class' },
-  { ko: '사이코지만 괜찮아', title: "It's Okay to Not Be Okay" },
-  { ko: '갯마을 차차차', title: 'Hometown Cha-Cha-Cha' },
-  { ko: '태양의 후예', title: 'Descendants of the Sun' },
-  { ko: '사내맞선', title: 'Business Proposal' },
-  { ko: '선재 업고 튀어', title: 'Lovely Runner' },
-  { ko: '응답하라 1988', title: 'Reply 1988' },
-  { ko: '슬기로운 의사생활', title: 'Hospital Playlist' },
-  { ko: '꽃보다 남자', title: 'Boys Over Flowers' },
-  { ko: '김비서가 왜 그럴까', title: "What's Wrong with Secretary Kim" },
-  { ko: '별에서 온 그대', title: 'My Love from the Star' },
-  { ko: '호텔 델루나', title: 'Hotel Del Luna' },
-  { ko: '스물다섯 스물하나', title: 'Twenty-Five Twenty-One' },
-  { ko: '나의 아저씨', title: 'My Mister' },
-  { ko: '동백꽃 필 무렵', title: 'When the Camellia Blooms' },
-  { ko: '오징어 게임', title: 'Squid Game' },
-]
-
-const normTitle = (s: string) => s.toLowerCase().replace(/[^a-z0-9가-힣]/g, '')
-
-/** Titel aus der Bibliothek (mit koreanischem Originaltitel) und bekannte Dramen, die dort fehlen */
-export function titleCards(library: { title: string; originalTitle?: string }[]): { own: TitleCard[]; famous: TitleCard[] } {
-  const own: TitleCard[] = []
-  for (const d of library) {
-    if (!hasHangul(d.originalTitle) || !d.title.trim()) continue
-    const card = { ko: d.originalTitle!.trim(), title: d.title.trim() }
-    if (!own.some((o) => o.ko === card.ko || o.title === card.title)) own.push(card)
-  }
-  const seen = new Set(own.flatMap((c) => [normTitle(c.ko), normTitle(c.title)]))
-  return { own, famous: FAMOUS_TITLES.filter((f) => !seen.has(normTitle(f.ko)) && !seen.has(normTitle(f.title))) }
-}
-
 // ---------- Lernstufen ----------
 
 export type Lesson =
   | { id: string; title: string; kind: 'letters'; letters: string; requires?: string }
   | { id: string; title: string; kind: 'syllables'; initials: string; vowels: string; finals: string[]; requires?: string }
-  | { id: string; title: string; kind: 'words' | 'titles'; requires?: string }
+  | { id: string; title: string; kind: 'words'; requires?: string }
   /** Bedeutung: koreanisches Wort ↔ deutsche Übersetzung */
   | { id: string; title: string; kind: 'meaning'; words: Word[]; requires?: string }
   /** Baukasten: Zeichen zu Silbenblöcken zusammensetzen und zerlegen */
@@ -226,7 +183,6 @@ export const LESSONS: Lesson[] = [
   { id: 'vokale2', title: 'Vokale mit j', kind: 'letters', letters: 'ㅑㅕㅛㅠㅐㅔ' },
   { id: 'batchim', title: 'Schlusskonsonanten', kind: 'syllables', initials: BASIC_CONSONANTS, vowels: 'ㅏㅓㅗㅜㅡㅣㅑㅕㅛㅠㅐㅔ', finals: [...'ㄱㄴㄹㅁㅂㅇ'] },
   { id: 'woerter', title: 'Drama-Wörter', kind: 'words', requires: 'batchim' },
-  { id: 'titel', title: 'Drama-Titel', kind: 'titles', requires: 'batchim' },
   { id: 'doppelt', title: 'Doppelkonsonanten', kind: 'letters', letters: 'ㄲㄸㅃㅆㅉ', requires: 'batchim' },
   { id: 'vokale3', title: 'Zusammengesetzte Vokale', kind: 'letters', letters: 'ㅒㅖㅘㅙㅚㅝㅞㅟㅢ', requires: 'doppelt' },
   // Neue Stufen nur hinten anhängen: Freischaltung und Bestwerte hängen an den IDs, so bleibt jeder Lernstand gültig
@@ -257,7 +213,7 @@ export const LESSONS: Lesson[] = [
 
 export type LessonGroup = 'read' | 'understand' | 'drama' | 'hear'
 
-/** Stufen zum Lesen (Zeichen, Silben, Titel), zum Verstehen (Wörter), für ganze Drama-Sätze und zum Hören & Sprechen */
+/** Stufen zum Lesen (Zeichen, Silben, Wörter), zum Verstehen (Wörter), für ganze Drama-Sätze und zum Hören & Sprechen */
 export const lessonGroup = (l: Lesson): LessonGroup =>
   l.kind === 'sentences' || l.kind === 'cloze' || l.kind === 'dialog'
     ? 'drama'
@@ -411,6 +367,16 @@ export function isUnlocked(lesson: Lesson, p: HangulProgress): boolean {
   const i = LESSONS.indexOf(lesson)
   const req = lesson.requires ?? LESSONS[i - 1]?.id
   return !req || (p.best[req] ?? 0) >= PASS_SCORE
+}
+
+/**
+ * Die nächste freie, noch nicht bestandene Stufe.
+ * Mit `after`: nur Stufen danach, und falls alle bestanden sind, die direkt folgende freie.
+ */
+export function nextOpenLesson(p: HangulProgress, after?: Lesson): Lesson | undefined {
+  const rest = after ? LESSONS.slice(LESSONS.indexOf(after) + 1) : LESSONS
+  const open = rest.filter((l) => isUnlocked(l, p))
+  return open.find((l) => (p.best[l.id] ?? 0) < PASS_SCORE) ?? (after ? open[0] : undefined)
 }
 
 /**
@@ -758,20 +724,6 @@ function readingQuestion(w: Word, rng: Rng): ChoiceQuestion {
   }
 }
 
-function titleQuestion(c: TitleCard, cards: TitleCard[], rng: Rng): ChoiceQuestion {
-  return {
-    type: 'choice',
-    itemId: `t:${c.ko}`,
-    prompt: c.ko,
-    promptLang: 'ko',
-    options: options(c.title, cards.map((x) => x.title), rng),
-    optionLang: 'latin',
-    answer: c.title,
-    say: c.ko,
-    caption: 'Welches Drama ist das?',
-  }
-}
-
 /** Bedeutung: meist Koreanisch → Deutsch, manchmal umgekehrt */
 function meaningQuestion(w: Word, words: Word[], rng: Rng): ChoiceQuestion {
   const base = { type: 'choice' as const, itemId: `m:${w.ko}`, say: w.ko }
@@ -970,12 +922,12 @@ function meaningRound(lesson: Extract<Lesson, { kind: 'meaning' }>, p: HangulPro
 }
 
 /** Eine Runde mit ROUND_SIZE Fragen für diese Stufe – die Schwierigkeit passt sich der Trefferquote an */
-export function makeRound(lesson: Lesson, p: HangulProgress, rng: Rng = Math.random, library: { title: string; originalTitle?: string }[] = []): Question[] {
+export function makeRound(lesson: Lesson, p: HangulProgress, rng: Rng = Math.random): Question[] {
   const d = difficultyFor(p)
-  return withDifficulty(d, () => buildRound(lesson, p, rng, library, d))
+  return withDifficulty(d, () => buildRound(lesson, p, rng, d))
 }
 
-function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, library: { title: string; originalTitle?: string }[], d: Difficulty): Question[] {
+function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, d: Difficulty): Question[] {
   switch (lesson.kind) {
     case 'letters': {
       const own = [...lesson.letters].map((c) => letter(c)!)
@@ -999,16 +951,6 @@ function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, library: { titl
       return pickWeighted(lesson.sentences, (s) => `o:${s.ko}`, p, ROUND_SIZE, rng, true).map((s) => orderQuestion(s, lesson.sentences, lesson.distractors, rng))
     case 'words':
       return pickWeighted(DRAMA_WORDS, (w) => `w:${w.ko}`, p, ROUND_SIZE, rng, true).map((w) => readingQuestion(w, rng))
-    case 'titles': {
-      const { own, famous } = titleCards(library)
-      const cards = [...own, ...famous]
-      // Eigene Dramen bevorzugen: bis zu sieben aus der Bibliothek, der Rest bekannte
-      const fromOwn = pickWeighted(own, (c) => `t:${c.ko}`, p, Math.min(7, own.length), rng, true)
-      const picked = pickWeighted(famous, (c) => `t:${c.ko}`, p, ROUND_SIZE - fromOwn.length, rng, true)
-      // Eigene Titel an zufälligen Stellen einstreuen (beide Listen sind verschieden – nichts doppelt nebeneinander)
-      for (const c of fromOwn) picked.splice(Math.floor(rng() * (picked.length + 1)), 0, c)
-      return picked.map((c) => titleQuestion(c, cards, rng))
-    }
     case 'listen':
       return pickWeighted(contrastSyllables(lesson), (x) => `h:${x.syl}`, p, ROUND_SIZE, rng).map((x) => listenQuestion(x.syl, x.c, rng))
     case 'listenWords': {
@@ -1030,8 +972,6 @@ function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, library: { titl
 
 const lessonsOf = <K extends Lesson['kind']>(kind: K) => LESSONS.filter((l): l is Extract<Lesson, { kind: K }> => l.kind === kind)
 
-type Library = { title: string; originalTitle?: string }[]
-
 /** Präfix und Schlüssel eines Eintrags: „m:사랑해“ → ['m', '사랑해'], „ㄱ“ → ['', 'ㄱ'] */
 export function splitItem(itemId: string): [string, string] {
   const colon = itemId.indexOf(':')
@@ -1039,7 +979,7 @@ export function splitItem(itemId: string): [string, string] {
 }
 
 /** Eine Frage zu einem schon geübten Eintrag – in dem Format, in dem er geübt wurde */
-export function questionForItem(itemId: string, rng: Rng = Math.random, library: Library = []): Question | undefined {
+export function questionForItem(itemId: string, rng: Rng = Math.random): Question | undefined {
   const [prefix, key] = splitItem(itemId)
   const findWord = (lessons: { words: Word[] }[]) => {
     for (const l of lessons) {
@@ -1078,12 +1018,6 @@ export function questionForItem(itemId: string, rng: Rng = Math.random, library:
       const s = lesson?.sentences.find((x) => x.ko === key)
       return lesson && s && orderQuestion(s, lesson.sentences, lesson.distractors, rng)
     }
-    case 't': {
-      const { own, famous } = titleCards(library)
-      const cards = [...own, ...famous]
-      const c = cards.find((x) => x.ko === key)
-      return c && titleQuestion(c, cards, rng)
-    }
     case 'h': {
       for (const l of lessonsOf('listen')) {
         const c = l.contrasts.find((x) => x.syllables.includes(key))
@@ -1117,13 +1051,13 @@ export function questionForItem(itemId: string, rng: Rng = Math.random, library:
 }
 
 /** Alle geübten Einträge, zu denen es (noch) eine Frage gibt */
-function practicedItems(p: HangulProgress, library: Library): string[] {
-  return Object.keys(p.items).filter((id) => questionForItem(id, () => 0.5, library))
+function practicedItems(p: HangulProgress): string[] {
+  return Object.keys(p.items).filter((id) => questionForItem(id, () => 0.5))
 }
 
 /** So viele Einträge sind heute zur Wiederholung dran */
-export function dueCount(p: HangulProgress, today: string, library: Library = []): number {
-  return practicedItems(p, library).filter((id) => isDue(p, id, today)).length
+export function dueCount(p: HangulProgress, today: string): number {
+  return practicedItems(p).filter((id) => isDue(p, id, today)).length
 }
 
 /** Fähigkeit eines Eintrags – zum Mischen und für die Fortschrittsbalken */
@@ -1164,8 +1098,8 @@ export function interleave(ids: string[], rng: Rng): string[] {
  * verschachtelt über Stufen und Fragearten. Leer, solange noch nichts geübt wurde.
  * Neue, noch nie gelernte Einträge kommen hier nie dran – die lernt man zuerst mit den Lernkarten.
  */
-export function makeMix(p: HangulProgress, rng: Rng = Math.random, library: Library = [], today?: string): Question[] {
-  const ids = practicedItems(p, library)
+export function makeMix(p: HangulProgress, rng: Rng = Math.random, today?: string): Question[] {
+  const ids = practicedItems(p)
   // Die ältesten Fälligkeiten zuerst – was am längsten wartet, droht am ehesten vergessen zu werden
   const due = today
     ? shuffle(ids.filter((id) => isDue(p, id, today)), rng)
@@ -1176,24 +1110,24 @@ export function makeMix(p: HangulProgress, rng: Rng = Math.random, library: Libr
   const fill = pickWeighted(rest, (id) => id, p, Math.min(ROUND_SIZE - due.length, rest.length), rng, true)
   return withDifficulty(difficultyFor(p), () =>
     interleave([...due, ...fill], rng)
-      .map((id) => questionForItem(id, rng, library))
+      .map((id) => questionForItem(id, rng))
       .filter((q): q is Question => !!q),
   )
 }
 
 /** Fehlerheft: Einträge, die noch nicht an einem späteren Tag richtig waren (neueste zuerst) */
-export function openMistakes(p: HangulProgress, library: Library = []): Mistake[] {
-  return [...(p.mistakes ?? [])].reverse().filter((m) => questionForItem(m.id, () => 0.5, library))
+export function openMistakes(p: HangulProgress): Mistake[] {
+  return [...(p.mistakes ?? [])].reverse().filter((m) => questionForItem(m.id, () => 0.5))
 }
 
 /** Runde aus dem Fehlerheft – die ältesten Fehler zuerst, höchstens ROUND_SIZE */
-export function makeMistakesRound(p: HangulProgress, rng: Rng = Math.random, library: Library = []): Question[] {
-  const ids = openMistakes(p, library)
+export function makeMistakesRound(p: HangulProgress, rng: Rng = Math.random): Question[] {
+  const ids = openMistakes(p)
     .reverse()
     .slice(0, ROUND_SIZE)
     .map((m) => m.id)
   return interleave(ids, rng)
-    .map((id) => questionForItem(id, rng, library))
+    .map((id) => questionForItem(id, rng))
     .filter((q): q is Question => !!q)
 }
 
@@ -1206,13 +1140,13 @@ export const BOSS_LIVES = 3
 export const groupPassed = (group: LessonGroup, p: HangulProgress) => LESSONS.filter((l) => lessonGroup(l) === group).every((l) => (p.best[l.id] ?? 0) >= PASS_SCORE)
 
 /** Boss-Runde: gemischte Prüfung über alle geübten Einträge einer Gruppe, die schwächsten bevorzugt */
-export function makeBossRound(group: LessonGroup, p: HangulProgress, rng: Rng = Math.random, library: Library = []): Question[] {
-  const prefixes: Record<LessonGroup, string[]> = { read: ['', 'b', 'w', 't'], understand: ['m', 's'], drama: ['o', 'c', 'g'], hear: ['h', 'd', 'sp'] }
-  const ids = practicedItems(p, library).filter((id) => prefixes[group].includes(splitItem(id)[0]))
+export function makeBossRound(group: LessonGroup, p: HangulProgress, rng: Rng = Math.random): Question[] {
+  const prefixes: Record<LessonGroup, string[]> = { read: ['', 'b', 'w'], understand: ['m', 's'], drama: ['o', 'c', 'g'], hear: ['h', 'd', 'sp'] }
+  const ids = practicedItems(p).filter((id) => prefixes[group].includes(splitItem(id)[0]))
   const picked = pickWeighted(ids, (id) => id, p, Math.min(BOSS_SIZE, ids.length), rng, true)
   return withDifficulty('normal', () =>
     interleave(picked, rng)
-      .map((id) => questionForItem(id, rng, library))
+      .map((id) => questionForItem(id, rng))
       .filter((q): q is Question => !!q),
   )
 }
@@ -1258,7 +1192,6 @@ export function whyWrong(q: Question, given: string | undefined): string | undef
       const t = DRAMA_SENTENCES.flatMap((s) => s.tokens).find((x) => x.ko === given)
       return t && `${given} heißt „${t.de}“.`
     }
-    if (prefix === 't') return undefined
     const words = allWords()
     const byKo = words.find((w) => w.ko === given)
     if (byKo) return `${given} heißt „${byKo.de}“.`
@@ -1420,7 +1353,6 @@ export function makeMemory(cards: GameCard[], rng: Rng = Math.random): GameCard[
 
 /**
  * Alle Texte, die die App vorliest – für die mitgelieferten Aufnahmen (`npm run audio`).
- * Eigene Drama-Titel fehlen absichtlich: Die kennt die App erst beim Nutzen.
  */
 export function spokenTexts(): string[] {
   const out = new Set<string>()
@@ -1440,7 +1372,6 @@ export function spokenTexts(): string[] {
   }
   for (const s of STORIES) s.lines.forEach(addSentence)
   DRAMA_WORDS.forEach((w) => add(w.ko))
-  FAMOUS_TITLES.forEach((t) => add(t.ko))
   return [...out].sort()
 }
 
@@ -1467,7 +1398,7 @@ const sentenceCard = (s: Sentence): LessonCard => ({ key: s.ko, ko: s.ko, de: s.
  * Alles, was eine Stufe abfragt – zum Lernen vor der ersten Runde.
  * Silben- und Baukasten-Stufen haben keine Karten: Sie setzen nur gelernte Zeichen zusammen und werden mit Beispielen erklärt.
  */
-export function lessonCards(lesson: Lesson, library: Library = []): LessonCard[] {
+export function lessonCards(lesson: Lesson): LessonCard[] {
   switch (lesson.kind) {
     case 'letters':
       return [...lesson.letters].map((c) => {
@@ -1483,10 +1414,6 @@ export function lessonCards(lesson: Lesson, library: Library = []): LessonCard[]
     case 'sentences':
     case 'cloze':
       return lesson.sentences.map(sentenceCard)
-    case 'titles': {
-      const { own, famous } = titleCards(library)
-      return [...own, ...famous].map((c) => ({ key: c.ko, ko: c.ko, de: c.title, say: c.ko }))
-    }
     case 'listen':
       return lesson.contrasts.map((c) => ({
         key: c.syllables.join(''),
