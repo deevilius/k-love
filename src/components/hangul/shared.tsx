@@ -21,6 +21,8 @@ export interface ExerciseProps<Q> {
   answered: boolean
   /** results: bei Übungen mit mehreren Wörtern (Paare) das Ergebnis je Wort */
   onAnswer: (ok: boolean, results?: { itemId: string; ok: boolean }[], extra?: AnswerExtra) => void
+  /** So viele Tipps wurden zu dieser Frage schon genommen (Quiz zählt, die Übung zeigt sie) */
+  hints?: number
 }
 
 /** Gewähltes Kartendesign aus dem Seasonpass (Tailwind-Verlauf) */

@@ -366,6 +366,53 @@ export function isUnlocked(lesson: Lesson, p: HangulProgress): boolean {
   if (p.unlockAll) return true
   const i = LESSONS.indexOf(lesson)
   const req = lesson.requires ?? LESSONS[i - 1]?.id
+  if (req && (p.best[req] ?? 0) < PASS_SCORE) return false
+  return !behindHangulGate(lesson) || hangulGateOpen(p)
+}
+
+// ---------- Hangul-Tor: erst die Schrift, dann Wörter und Sätze ----------
+
+/** Die Grundzeichen, die sitzen sollen, bevor es mit Wörtern und Sätzen losgeht */
+export const HANGUL_BASE: string[] = ['vokale1', 'konsonanten1', 'konsonanten2', 'vokale2'].flatMap((id) => {
+  const l = LESSONS.find((x) => x.id === id)
+  return l?.kind === 'letters' ? [...l.letters] : []
+})
+/** Ab diesem Lernstand gilt ein Zeichen fürs Tor als sicher … */
+export const SURE_LEVEL = 2
+/** … und wenn es mindestens so oft geübt wurde (ein schneller Zufallstreffer reicht nicht) */
+export const SURE_REPS = 3
+
+/** Sitzt dieses Zeichen? Lernstand 3 (mehrere Tage gehalten) zählt immer, Lernstand 2 erst nach mehreren Antworten */
+export function isSure(p: HangulProgress, ch: string): boolean {
+  const level = p.items[ch] ?? 0
+  if (level > SURE_LEVEL) return true
+  return level === SURE_LEVEL && (cardOf(p, ch)?.reps ?? 0) >= SURE_REPS
+}
+/** So viel der Grundzeichen müssen sicher sein */
+export const HANGUL_READY_SHARE = 0.8
+
+/** Wörter, Sätze, Hören: alles außer den reinen Schrift-Stufen, dazu die ersten Drama-Wörter */
+export const behindHangulGate = (l: Lesson) => lessonGroup(l) !== 'read' || l.kind === 'words'
+
+/** Grundzeichen, die noch nicht sicher sitzen */
+export const hangulGap = (p: HangulProgress) => HANGUL_BASE.filter((ch) => !isSure(p, ch))
+
+/** So viele Grundzeichen müssen sicher sein */
+export const HANGUL_READY_COUNT = Math.ceil(HANGUL_BASE.length * HANGUL_READY_SHARE)
+
+export const hangulReady = (p: HangulProgress) => HANGUL_BASE.length - hangulGap(p).length >= HANGUL_READY_COUNT
+
+/**
+ * Das Tor ist offen, wenn die Schrift sitzt – oder man schon dahinter geübt hat
+ * (Bestandsschutz: wer früher weiter war, verliert keine freigeschaltete Stufe).
+ */
+export const hangulGateOpen = (p: HangulProgress) => !!p.unlockAll || hangulReady(p) || LESSONS.some((l) => behindHangulGate(l) && p.best[l.id] !== undefined)
+
+/** Wartet diese Stufe nur noch auf das Hangul-Tor (die vorige Stufe ist geschafft)? */
+export function waitsForHangul(lesson: Lesson, p: HangulProgress): boolean {
+  if (!behindHangulGate(lesson) || hangulGateOpen(p)) return false
+  const i = LESSONS.indexOf(lesson)
+  const req = lesson.requires ?? LESSONS[i - 1]?.id
   return !req || (p.best[req] ?? 0) >= PASS_SCORE
 }
 
@@ -432,13 +479,15 @@ export type Difficulty = 'easy' | 'normal' | 'hard'
 
 /**
  * Wünschenswerte Schwierigkeit: Am meisten lernt man bei etwa 85 % Treffern.
- * Über 90 % werden die Runden schwerer (mehr Antworten, mehr selbst bauen), unter 75 % leichter.
+ * Erst über 95 % in drei Runden werden sie schwerer (mehr Antworten, mehr selbst bauen), unter 80 % leichter.
  */
 export function difficultyFor(p: HangulProgress): Difficulty {
   const r = (p.recent ?? []).slice(-3)
   if (r.length < 2) return 'normal'
   const avg = r.reduce((a, b) => a + b, 0) / r.length
-  return avg > 0.9 ? 'hard' : avg < 0.75 ? 'easy' : 'normal'
+  // Schwerer erst, wenn es über drei Runden wirklich sitzt; leichter schon bei den ersten Wacklern
+  if (avg < 0.8) return 'easy'
+  return r.length >= 3 && avg > 0.95 ? 'hard' : 'normal'
 }
 
 /** Tage in Folge geübt – zählt bis heute oder gestern (heute darf noch kommen) */
@@ -561,15 +610,16 @@ const shuffle = <T>(list: T[], rng: Rng): T[] => {
 }
 
 /**
- * Antworten je Auswahlfrage – je nach Schwierigkeit 3, 4 oder 6.
+ * Antworten je Auswahlfrage – je nach Schwierigkeit 3, 4 oder 5.
  * Wird nur während makeRound/makeMix umgestellt (withDifficulty), sonst immer 4.
  */
 let optionCount = 4
-const OPTION_COUNT: Record<Difficulty, number> = { easy: 3, normal: 4, hard: 6 }
+const OPTION_COUNT: Record<Difficulty, number> = { easy: 3, normal: 4, hard: 5 }
 
-function withDifficulty<T>(d: Difficulty, fn: () => T): T {
+/** max: höchstens so viele Antworten (Schrift-Stufen: 4, damit Hangul in Ruhe sitzen kann) */
+function withDifficulty<T>(d: Difficulty, fn: () => T, max = Infinity): T {
   const before = optionCount
-  optionCount = OPTION_COUNT[d]
+  optionCount = Math.min(max, OPTION_COUNT[d])
   try {
     return fn()
   } finally {
@@ -725,9 +775,10 @@ function readingQuestion(w: Word, rng: Rng): ChoiceQuestion {
 }
 
 /** Bedeutung: meist Koreanisch → Deutsch, manchmal umgekehrt */
-function meaningQuestion(w: Word, words: Word[], rng: Rng): ChoiceQuestion {
+function meaningQuestion(w: Word, words: Word[], rng: Rng, level = 1): ChoiceQuestion {
   const base = { type: 'choice' as const, itemId: `m:${w.ko}`, say: w.ko }
-  if (rng() < 0.3)
+  // Deutsch → Koreanisch (schwerer) erst, wenn man das Wort schon einmal richtig hatte
+  if (level >= 1 && rng() < 0.3)
     return {
       ...base,
       prompt: w.de,
@@ -912,9 +963,12 @@ const contrastSyllables = (l: Extract<Lesson, { kind: 'listen' }>) => l.contrast
 function meaningRound(lesson: Extract<Lesson, { kind: 'meaning' }>, p: HangulProgress, rng: Rng, d: Difficulty): Question[] {
   const words = lesson.words
   const picked = pickWeighted(words, (w) => `m:${w.ko}`, p, ROUND_SIZE - 1, rng, true)
-  // Schwerer: mehr selbst bauen (Abrufen statt Wiedererkennen); leichter: mehr auswählen
-  const tilesAt = new Set(shuffle([...picked.keys()], rng).slice(0, d === 'hard' ? 5 : d === 'easy' ? 1 : 3))
-  const qs: Question[] = picked.map((w, i) => (tilesAt.has(i) ? tilesQuestion(w, words, rng) : meaningQuestion(w, words, rng)))
+  const level = (w: Word) => p.items[`m:${w.ko}`] ?? 0
+  // Schwerer: mehr selbst bauen (Abrufen statt Wiedererkennen); leichter: mehr auswählen.
+  // Selbst bauen nur bei Wörtern, die man schon sicher wiedererkennt – neue erst auswählen.
+  const canBuild = shuffle([...picked.keys()], rng).filter((i) => level(picked[i]) >= 2)
+  const tilesAt = new Set(canBuild.slice(0, d === 'hard' ? 4 : d === 'easy' ? 0 : 2))
+  const qs: Question[] = picked.map((w, i) => (tilesAt.has(i) ? tilesQuestion(w, words, rng) : meaningQuestion(w, words, rng, level(w))))
   const pairWords = pickWeighted(words, (w) => `m:${w.ko}`, p, 5, rng, true)
   // Die Paare-Karte nie als allererste Frage
   qs.splice(1 + Math.floor(rng() * qs.length), 0, pairsQuestion(pairWords))
@@ -924,7 +978,42 @@ function meaningRound(lesson: Extract<Lesson, { kind: 'meaning' }>, p: HangulPro
 /** Eine Runde mit ROUND_SIZE Fragen für diese Stufe – die Schwierigkeit passt sich der Trefferquote an */
 export function makeRound(lesson: Lesson, p: HangulProgress, rng: Rng = Math.random): Question[] {
   const d = difficultyFor(p)
-  return withDifficulty(d, () => buildRound(lesson, p, rng, d))
+  return withDifficulty(d, () => mixInReview(buildRound(lesson, p, rng, d), lesson, p, rng), lessonGroup(lesson) === 'read' ? 4 : Infinity)
+}
+
+/** So viele Fragen einer Runde wiederholen die vorige Stufe desselben Bereichs – weiche Übergänge */
+export const REVIEW_PER_ROUND = 2
+
+/**
+ * Zwei Fragen der Runde durch Fragen aus der zuletzt bestandenen Stufe davor (gleicher Bereich) ersetzen.
+ * Zeichen-Stufen wiederholen schon selbst; die erste Frage und Paare-Karten bleiben unberührt.
+ */
+function mixInReview(qs: Question[], lesson: Lesson, p: HangulProgress, rng: Rng): Question[] {
+  if (lesson.kind === 'letters') return qs
+  const group = lessonGroup(lesson)
+  const prev = LESSONS.slice(0, LESSONS.indexOf(lesson))
+    .reverse()
+    .find((l) => lessonGroup(l) === group && (p.best[l.id] ?? 0) >= PASS_SCORE)
+  if (!prev) return qs
+  const ids = new Set(qs.map((q) => q.itemId))
+  const review = buildRound(prev, p, rng, 'easy')
+    .filter((q) => q.type !== 'pairs' && q.type !== 'speak' && !ids.has(q.itemId))
+    .filter((q, k, all) => all.findIndex((x) => x.itemId === q.itemId) === k)
+    .slice(0, REVIEW_PER_ROUND)
+  const slots = shuffle(
+    qs.map((_, k) => k).filter((k) => k > 0 && qs[k].type !== 'pairs'),
+    rng,
+  ).slice(0, review.length)
+  const out = [...qs]
+  slots.forEach((k, n) => (out[k] = review[n]))
+  return out
+}
+
+/** Neue Einträge in kleinen Schritten: alle schon geübten, dazu die kürzesten neuen (für Sätze) */
+function gentlePool<T>(items: T[], idOf: (t: T) => string, size: (t: T) => number, p: HangulProgress): T[] {
+  const seen = items.filter((t) => p.items[idOf(t)] !== undefined)
+  const fresh = items.filter((t) => p.items[idOf(t)] === undefined).sort((a, b) => size(a) - size(b))
+  return [...seen, ...fresh.slice(0, Math.max(4, ROUND_SIZE - seen.length))]
 }
 
 function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, d: Difficulty): Question[] {
@@ -934,7 +1023,7 @@ function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, d: Difficulty):
       const earlier = earlierLetters(lesson)
       const pool = [...earlier, ...own]
       // Wiederholungen aus früheren Stufen an zufälligen Stellen (verschachtelt üben), der Rest neu
-      const review = earlier.length ? pickWeighted(earlier, (l) => l.ch, p, d === 'hard' ? 3 : 2, rng) : []
+      const review = earlier.length ? pickWeighted(earlier, (l) => l.ch, p, d === 'hard' ? 4 : 3, rng) : []
       const picked = pickWeighted(own, (l) => l.ch, p, ROUND_SIZE - review.length, rng)
       for (const r of review) picked.splice(Math.floor(rng() * (picked.length + 1)), 0, r)
       return picked.map((l) => letterQuestion(l, pool, rng))
@@ -947,8 +1036,12 @@ function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, d: Difficulty):
       return meaningRound(lesson, p, rng, d)
     case 'spell':
       return pickWeighted(lesson.words, (w) => `s:${w.ko}`, p, ROUND_SIZE, rng, true).map((w) => tilesQuestion(w, lesson.words, rng))
-    case 'sentences':
-      return pickWeighted(lesson.sentences, (s) => `o:${s.ko}`, p, ROUND_SIZE, rng, true).map((s) => orderQuestion(s, lesson.sentences, lesson.distractors, rng))
+    case 'sentences': {
+      const pool = gentlePool(lesson.sentences, (s) => `o:${s.ko}`, (s) => s.tokens.length, p)
+      // Ablenker-Kacheln erst, wenn es gut läuft
+      const distractors = d === 'easy' ? 0 : lesson.distractors
+      return pickWeighted(pool, (s) => `o:${s.ko}`, p, ROUND_SIZE, rng, true).map((s) => orderQuestion(s, lesson.sentences, distractors, rng))
+    }
     case 'words':
       return pickWeighted(DRAMA_WORDS, (w) => `w:${w.ko}`, p, ROUND_SIZE, rng, true).map((w) => readingQuestion(w, rng))
     case 'listen':
@@ -956,11 +1049,13 @@ function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, d: Difficulty):
     case 'listenWords': {
       const dictation = d === 'hard' ? 4 : d === 'easy' ? 2 : 3
       const picked = pickWeighted(lesson.words, (w) => `h:${w.ko}`, p, ROUND_SIZE, rng, true)
-      const at = new Set(shuffle([...picked.keys()], rng).slice(0, dictation))
+      // Diktat nur für Wörter, die man am Klang schon einmal erkannt hat
+      const known = (w: Word) => (p.items[`h:${w.ko}`] ?? 0) >= 1 || p.items[`d:${w.ko}`] !== undefined
+      const at = new Set(shuffle([...picked.keys()], rng).filter((i) => known(picked[i])).slice(0, dictation))
       return picked.map((w, i) => (at.has(i) ? dictationQuestion(w, lesson.words, rng) : listenWordQuestion(w, lesson.words, rng)))
     }
     case 'cloze':
-      return pickWeighted(lesson.sentences, (s) => `c:${s.ko}`, p, ROUND_SIZE, rng, true).map((s) => clozeQuestion(s, lesson.sentences, rng))
+      return pickWeighted(gentlePool(lesson.sentences, (s) => `c:${s.ko}`, (s) => s.tokens.length, p), (s) => `c:${s.ko}`, p, ROUND_SIZE, rng, true).map((s) => clozeQuestion(s, lesson.sentences, rng))
     case 'dialog':
       return pickWeighted(lesson.dialogs, (x) => `g:${x.a.ko}`, p, ROUND_SIZE, rng, true).map((x) => dialogQuestion(x, lesson.dialogs, rng))
     case 'speak':
@@ -1131,6 +1226,14 @@ export function makeMistakesRound(p: HangulProgress, rng: Rng = Math.random): Qu
     .filter((q): q is Question => !!q)
 }
 
+/** „Hangul festigen“: zehn Fragen zu den gelernten Zeichen, die schwächsten am häufigsten, höchstens vier Antworten */
+export function makeHangulRound(p: HangulProgress, rng: Rng = Math.random): Question[] {
+  const learned = lessonsOf('letters').filter((l) => isUnlocked(l, p))
+  const pool = [...new Set(learned.flatMap((l) => [...l.letters]))].map((c) => letter(c)!)
+  if (!pool.length) return []
+  return withDifficulty('easy', () => pickWeighted(pool, (l) => l.ch, p, ROUND_SIZE, rng).map((l) => letterQuestion(l, pool, rng)), 4)
+}
+
 /** Fragen je Boss-Runde */
 export const BOSS_SIZE = 15
 /** So viele Fehler darf man sich in der Boss-Runde leisten (Leben) */
@@ -1174,15 +1277,28 @@ const allWords = (): Word[] => {
  */
 export function whyWrong(q: Question, given: string | undefined): string | undefined {
   if (!given || given === answerText(q)) return undefined
-  const [prefix] = splitItem(q.itemId)
+  const [prefix, key] = splitItem(q.itemId)
   if (q.type === 'choice') {
+    // Silbe lesen: Welche Silbe hat man gelesen, und welcher Teil ist anders?
+    if (prefix === '' && !letter(key)) {
+      const lesson = lessonsOf('syllables').find((x) => inBlocks(x, key))
+      const read = lesson && blockVariants(key, lesson).find((v) => romanizeSyllable(v) === given)
+      return read && `${given} wäre ${read}. ${key}: ${partDiff(read, key)}.`
+    }
+    // Baukasten: gewählter Block oder gewählte Teile
+    if (prefix === 'b') {
+      const parts = given.split(' + ')
+      const block = decompose(given) ? given : parts.length >= 2 ? tryBlock(parts) : undefined
+      return block && block !== key ? `${q.answer === key ? `Richtig ist ${key}` : `${given} ergibt ${block}`}: ${partDiff(block, key)}.` : undefined
+    }
     if (prefix === '' && letter(q.itemId)) {
       const l = LETTERS.find((x) => x.ch === given || x.rom === given)
-      return l && `Deine Wahl ${l.ch} (${l.rom}): ${l.hint}`
+      // Die Wahl selbst steht schon daneben – hier nur, was sie bedeutet
+      return l && `${l.ch} = ${l.rom}: ${l.hint}`
     }
     if (prefix === 'h') {
       const l = LETTERS.find((x) => x.say === given)
-      if (q.optionLang === 'ko' && decompose(given)) return `Deine Wahl ${given} (${romanizeSyllable(given)})${l ? ` – ${l.hint}` : ''}`
+      if (q.optionLang === 'ko' && decompose(given)) return `${given} klingt „${romanizeSyllable(given)}“${l ? ` – ${l.hint}` : ''}`
     }
     if (prefix === 'g') {
       const d = DIALOGS.find((x) => x.b.ko === given)
@@ -1201,9 +1317,37 @@ export function whyWrong(q: Question, given: string | undefined): string | undef
     if (byRom) return `${given} wäre ${byRom.ko}.`
     return undefined
   }
-  if (q.type === 'tiles' || q.type === 'order') return `Deine Antwort: ${given}`
   return undefined
 }
+
+const tryBlock = (parts: string[]) => {
+  try {
+    return compose(parts[0], parts[1], parts[2] ?? '')
+  } catch {
+    return undefined
+  }
+}
+
+const jamoName = (c: string) => `${c} (${letter(c)?.rom.split(' / ')[0] ?? c})`
+
+/**
+ * Was unterscheidet zwei Silbenblöcke? Aus Sicht der richtigen Silbe:
+ * „Vokal ㅓ (eo), nicht ㅗ (o)“ – mehrere Unterschiede mit „ · “ getrennt.
+ */
+export function partDiff(given: string, right: string): string {
+  const a = decompose(given)
+  const b = decompose(right)
+  if (!a || !b) return ''
+  const out: string[] = []
+  if (a.initial !== b.initial) out.push(`Anlaut ${jamoName(b.initial)}, nicht ${jamoName(a.initial)}`)
+  if (a.vowel !== b.vowel) out.push(`Vokal ${jamoName(b.vowel)}, nicht ${jamoName(a.vowel)}`)
+  if (a.final !== b.final)
+    out.push(!b.final ? `kein Schlusskonsonant (nicht ${jamoName(a.final)})` : !a.final ? `Schlusskonsonant ${jamoName(b.final)} fehlt` : `Schlusskonsonant ${jamoName(b.final)}, nicht ${jamoName(a.final)}`)
+  return out.join(' · ')
+}
+
+/** Kacheln Platz für Platz vergleichen – über den Text, gleiche Kacheln sind austauschbar */
+export const compareTiles = (given: (string | undefined)[], answer: string[]): boolean[] => answer.map((t, i) => given[i] === t)
 
 /** Kurze Beschriftung eines Eintrags (für das Fehlerheft) */
 export function itemLabel(itemId: string): string {

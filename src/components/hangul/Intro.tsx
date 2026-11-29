@@ -167,7 +167,7 @@ export default function Intro({
       {lesson.kind === 'spell' && (
         <div className="card space-y-4 p-5 text-sm leading-relaxed">
           <p>
-            Jetzt schreibst du selbst: Du siehst, was ein Wort bedeutet, und tippst seine Silben in der richtigen Reihenfolge an. Selbst zusammensetzen prägt sich viel
+            Jetzt schreibst du selbst: Du siehst, was ein Wort bedeutet, und ziehst seine Silben auf die richtigen Plätze oder tippst sie an. Selbst zusammensetzen prägt sich viel
             besser ein als nur auswählen.
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -187,7 +187,7 @@ export default function Intro({
               {t}
             </p>
           ))}
-          <p className="text-stone-600 dark:text-rose-100/70">Tasten 1–9 setzen eine Kachel, die Rücktaste nimmt sie zurück, Enter prüft.</p>
+          <p className="text-stone-600 dark:text-rose-100/70">Kacheln ziehst du auf einen beliebigen Platz. Tasten 1–9 setzen eine Kachel, die Rücktaste nimmt sie zurück, Enter prüft. Kommst du nicht weiter, hilft „💡 Tipp“ (T).</p>
         </div>
       )}
 

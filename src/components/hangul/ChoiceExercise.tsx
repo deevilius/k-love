@@ -7,14 +7,20 @@ import { ListenButtons, PromptCard, useAutoListen, useExerciseKeys, type Exercis
  * Auswählen aus 3–6 Antworten (Tasten 1–6).
  * Hörfragen zeigen statt der Frage nur Anhören-Tasten und spielen sie beim Erscheinen ab.
  */
-export default function ChoiceExercise({ q, header, answered, onAnswer }: ExerciseProps<ChoiceQuestion>) {
+export default function ChoiceExercise({ q, header, answered, onAnswer, hints = 0 }: ExerciseProps<ChoiceQuestion>) {
   const [chosen, setChosen] = useState<string | null>(null)
+  // Tipp: die Hälfte der falschen Antworten verschwindet (einmal ausgelost)
+  const [hidden] = useState(() => {
+    const wrong = q.options.filter((o) => o !== q.answer).sort(() => Math.random() - 0.5)
+    return wrong.slice(0, Math.max(1, Math.floor(wrong.length / 2)))
+  })
+  const isHidden = (opt: string) => hints > 0 && !answered && hidden.includes(opt)
   const bigKo = q.prompt.length === 1
   // Hörfragen und Dialoge: beim Erscheinen vorspielen
   useAutoListen(q.audio || q.voice ? q.say : undefined, true, q.voice)
 
   const choose = (opt: string) => {
-    if (answered || chosen !== null) return
+    if (answered || chosen !== null || isHidden(opt)) return
     setChosen(opt)
     onAnswer(opt === q.answer, undefined, { given: opt })
   }
@@ -62,11 +68,13 @@ export default function ChoiceExercise({ q, header, answered, onAnswer }: Exerci
               key={opt}
               type="button"
               onClick={() => choose(opt)}
-              disabled={answered && !isAnswer && !isChosen}
+              disabled={(answered && !isAnswer && !isChosen) || isHidden(opt)}
+              aria-hidden={isHidden(opt) || undefined}
               className={cx(
+                isHidden(opt) && 'cursor-not-allowed line-through opacity-20',
                 'card relative flex min-h-16 items-center justify-center px-4 py-3 text-center font-bold transition',
                 q.optionLang === 'ko' ? (opt.length > 8 ? 'ko text-2xl' : 'ko text-4xl') : 'text-lg',
-                !answered && 'hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md',
+                !answered && !isHidden(opt) && 'hover:-translate-y-0.5 hover:border-pink-300 hover:shadow-md',
                 answered && isAnswer && 'border-2 border-emerald-400 bg-emerald-100 text-emerald-800 dark:bg-emerald-500/35 dark:text-white',
                 answered && isChosen && !isAnswer && 'animate-shake border-2 border-rose-400 bg-rose-100 text-rose-700 dark:bg-rose-500/35 dark:text-white',
                 answered && !isAnswer && !isChosen && 'opacity-40',

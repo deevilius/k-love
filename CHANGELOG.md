@@ -15,6 +15,20 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Der Koreanisch-Trainer hilft dir jetzt mehr beim Lernen: mit Tipps, genauen Hinweisen zu Fehlern und einem sanfteren Weg von der Schrift zu Wörtern und Sätzen.
+
+### ✨ Neu
+- **Tipps** – Hängst du bei einer Frage, tippe auf „💡 Tipp“ (oder drück T). Bei Auswahlfragen verschwindet die Hälfte der falschen Antworten, beim Wörter- und Sätzebauen wird ein Platz richtig belegt. Mit Tipp gelöste Fragen kommen etwas früher wieder dran. Im Boss-Kampf gibt es keine Tipps.
+- **Kacheln ziehen** – Beim Wörterschreiben und Sätzebauen ziehst du Silben und Wörter einfach auf den Platz, an den sie gehören, in beliebiger Reihenfolge. Du kannst Kacheln zwischen Plätzen tauschen oder zurückziehen. Antippen geht weiterhin: Tippe erst einen Platz an, um genau ihn zu füllen.
+- **Hangul festigen** – Bevor es mit Wörtern und Sätzen losgeht, sollen die Grundzeichen sicher sitzen. Unter „Lernen“ siehst du, wie viele schon sitzen und welche noch fehlen, und übst sie gezielt mit „Hangul festigen“. Stufen, die du schon geöffnet hast, bleiben offen.
+
+### 👍 Verbessert
+- **Genau sehen, was falsch war** – Nach einer falschen Antwort siehst du deine Wahl neben der richtigen. Bei Silben erfährst du, welcher Teil anders ist, zum Beispiel der Vokal. Beim Bauen ist jeder Platz grün oder rot markiert, darunter steht die richtige Lösung.
+- **Sanfterer Anstieg** – Neue Wörter erkennst du zuerst wieder, bevor du sie selbst baust oder hörst und schreibst. Neue Sätze kommen kurz zuerst, und schwerer wird es erst, wenn mehrere Runden richtig gut liefen. Jede Runde wiederholt dazu ein paar Fragen aus der Stufe davor.
+- **Größere Schrift in der Rückmeldung** – Die Box mit „Richtig“ und „Nicht ganz“ ist jetzt größer und leichter zu lesen.
+
+Dein Lernstand, deine Herzen und alle Bestwerte bleiben vollständig erhalten.
+
 ## 0.13.0 – 2026-11-29
 
 Der Koreanisch-Trainer ist aufgeräumt: Das Lernen steht wieder im Mittelpunkt, Punkte und Belohnungen haben ihren eigenen Platz.

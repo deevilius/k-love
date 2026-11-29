@@ -103,6 +103,7 @@ export default function Hangul() {
             onOpen={(lesson) => setView({ name: 'intro', lesson })}
             onMix={() => start({ kind: 'mix' })}
             onMistakes={() => start({ kind: 'mistakes' })}
+            onHangul={() => start({ kind: 'hangul' })}
             onBoss={(group) => start({ kind: 'boss', group })}
             onBlitz={() => setView({ name: 'blitz' })}
             onMemory={() => setView({ name: 'memory' })}
