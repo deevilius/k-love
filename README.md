@@ -1,6 +1,8 @@
 # K-Love 💗 – Meine K-Dramen
 
-Windows-App zum Sammeln, Bewerten und Verfolgen von K-Dramen – mit Empfehlungen passend zu den eigenen Bewertungen (Entdecken), OST-Player (YouTube/Spotify), eigenen Musik-Playlists, automatischen Postern und Statistiken.
+Windows-App zum Sammeln, Bewerten und Verfolgen von K-Dramen – mit Empfehlungen passend zu den eigenen Bewertungen (Entdecken), OST-Player (YouTube/Spotify), eigenen Musik-Playlists, koreanischem Radio, Statistiken und einem Koreanisch-Trainer mit eingesprochener Aussprache.
+
+Beim Eintragen schlägt K-Love passende Serien vor und füllt Poster, Originaltitel, Staffeln, Folgen, Genres und Hauptdarsteller aus, auch bei Suche nach dem deutschen Titel. Ist ein Drama schon in der Liste, weist K-Love schon beim Tippen darauf hin. Die Infos stammen aus den freien Datenbanken [TVmaze](https://www.tvmaze.com/api) und Wikidata, ganz ohne Konto oder API-Schlüssel.
 
 ## Installieren
 
@@ -107,4 +109,6 @@ Das Skript lädt beim ersten Lauf das freie Sprachmodell [Supertonic 3](https://
 
 ## Technik
 
-Vite · React · TypeScript · Tailwind CSS 4 · Dexie (IndexedDB) · Recharts · Vitest · Electron + electron-builder + electron-updater · GitHub Actions
+Vite · React · TypeScript · Tailwind CSS 4 · SQLite (`node:sqlite` im Electron-Hauptprozess) · Recharts · Vitest · Electron + electron-builder + electron-updater · GitHub Actions
+
+Datenquellen: TVmaze (Serien, Poster, Besetzung), Wikidata (deutsche Titel, Klassiker), Wikipedia (Poster als Reserve), YouTube (OSTs). Dexie (IndexedDB) dient nur noch dazu, Daten älterer Versionen einmalig zu übernehmen, und als Rückfall, falls dieser Umzug nicht bestätigt werden kann.
