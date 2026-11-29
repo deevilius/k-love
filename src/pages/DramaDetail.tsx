@@ -63,7 +63,7 @@ export default function DramaDetail() {
               <h1 className="h-display text-3xl font-bold">{d.title}</h1>
               {d.originalTitle && <div className="text-lg text-stone-500 dark:text-rose-100/70">{d.originalTitle}</div>}
               <div className="mt-1 text-sm text-stone-600 dark:text-rose-100/80">
-                {[d.year, d.platform, d.episodes && `${d.episodes} Episoden`, d.episodeRuntime && `ca. ${d.episodeRuntime} Min.`].filter(Boolean).join(' · ')}
+                {[d.year, d.platform, d.seasons && d.seasons > 1 && `${d.seasons} Staffeln`, d.episodes && `${d.episodes} Episoden`, d.episodeRuntime && `ca. ${d.episodeRuntime} Min.`].filter(Boolean).join(' · ')}
               </div>
             </div>
             {d.genres.length > 0 && (

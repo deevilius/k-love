@@ -15,6 +15,20 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Ein neues Drama einzutragen geht jetzt fast von allein – mit Vorschlägen beim Tippen und allen wichtigen Infos auf einen Klick.
+
+### ✨ Neu
+- **Vorschläge beim Tippen** – Sobald du unter „Neues Drama“ oder „Bearbeiten“ einen Titel eintippst, zeigt K-Love passende Serien mit Poster und Jahr. Ein Klick, und Originaltitel, Staffeln, Episoden, Genres und die Hauptdarsteller sind eingetragen. Auch der deutsche Titel wird gefunden und übernommen, wenn es einen gibt. Was du selbst eingetragen hast, bleibt unverändert.
+- **Schon in deiner Liste?** – Schon beim Tippen siehst du, wenn ein Drama bereits in deiner Liste steht, auch bei anderer Schreibweise oder unter dem Originaltitel. Mit „Öffnen“ kommst du direkt zum vorhandenen Eintrag.
+- **Staffeln** – Bei jedem Drama gibt es jetzt ein Feld für die Anzahl der Staffeln, die Detailseite zeigt sie bei mehreren Staffeln an.
+
+### 👍 Verbessert
+- **Fehlendes ergänzen** – Öffnest du ein vorhandenes Drama zum Bearbeiten, ergänzt K-Love fehlende Angaben wie Staffeln, Hauptdarsteller oder Originaltitel, wenn die Serie eindeutig gefunden wird. Auch „Fehlende Poster suchen“ unter Einstellungen trägt diese Angaben jetzt mit ein.
+- **Plattform passend für Deutschland** – Als Plattform trägt K-Love nur noch Streamingdienste wie Netflix, Disney+ oder Viki ein, keine koreanischen Fernsehsender mehr.
+
+### 👋 Entfernt
+- **„Begonnen am“ und „Beendet am“** – Die beiden Datumsfelder sind aus dem Formular verschwunden. K-Love merkt sich die Daten weiterhin von selbst, wenn du mit einem Drama anfängst oder es fertig schaust, deine Statistik bleibt also vollständig.
+
 ## 0.11.0 – 2026-11-28
 
 Die Startseite begrüßt dich jetzt persönlicher – passend zur Tageszeit und mit einem koreanischen Wort für jeden Tag.
