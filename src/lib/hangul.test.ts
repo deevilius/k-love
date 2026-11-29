@@ -48,6 +48,16 @@ import {
   DIALOGS,
   CAFE_WORDS,
   FAMILY_WORDS,
+  HANGUL_BASE,
+  HANGUL_READY_COUNT,
+  SURE_LEVEL,
+  isSure,
+  compareTiles,
+  hangulGap,
+  hangulReady,
+  makeHangulRound,
+  partDiff,
+  waitsForHangul,
 } from './hangul'
 import { STORIES } from './koreanStories'
 
@@ -226,10 +236,18 @@ describe('makeRound', () => {
   })
 
   it('Bedeutungs-Runden mischen Auswählen, Antippen und Paare', () => {
-    const types = makeRound(lesson('essen'), emptyProgress(), seeded(4)).map((q) => q.type)
+    const essen = lesson('essen')
+    const fresh = makeRound(essen, emptyProgress(), seeded(4)).map((q) => q.type)
+    expect(fresh.filter((t) => t === 'pairs')).toHaveLength(1)
+    // Neue Wörter erst wiedererkennen, noch nicht selbst bauen
+    expect(fresh.filter((t) => t === 'tiles')).toHaveLength(0)
+    expect(fresh[0]).not.toBe('pairs')
+    // Sicher erkannte Wörter (Lernstand 2) dürfen gebaut werden
+    const words = essen.kind === 'meaning' ? essen.words : []
+    const known = { ...emptyProgress(), items: Object.fromEntries(words.map((w) => [`m:${w.ko}`, 2])) }
+    const types = makeRound(essen, known, seeded(4)).map((q) => q.type)
+    expect(types.filter((t) => t === 'tiles')).toHaveLength(2)
     expect(types.filter((t) => t === 'pairs')).toHaveLength(1)
-    expect(types.filter((t) => t === 'tiles')).toHaveLength(3)
-    expect(types[0]).not.toBe('pairs')
   })
 
   it('einsilbige Wörter werden aus Zeichen gebaut', () => {
@@ -362,10 +380,17 @@ describe('Lernkern: Fehlerheft, Schwierigkeit, Mischen', () => {
     expect(difficultyFor(emptyProgress())).toBe('normal')
     expect(difficultyFor({ ...emptyProgress(), recent: [1, 1, 0.95] })).toBe('hard')
     expect(difficultyFor({ ...emptyProgress(), recent: [0.5, 0.6] })).toBe('easy')
+    // Schwerer erst nach drei sehr guten Runden, leichter schon unter 80 %
+    expect(difficultyFor({ ...emptyProgress(), recent: [1, 1] })).toBe('normal')
+    expect(difficultyFor({ ...emptyProgress(), recent: [0.9, 0.9, 0.9] })).toBe('normal')
+    expect(difficultyFor({ ...emptyProgress(), recent: [0.7, 0.8, 0.8] })).toBe('easy')
+    // Schrift-Stufen: auch schwer höchstens vier Antworten
     const hard = makeRound(lesson('vokale1'), { ...emptyProgress(), recent: [1, 1, 1] }, seeded(2))
-    for (const q of hard) if (q.type === 'choice') expect(q.options).toHaveLength(6)
+    for (const q of hard) if (q.type === 'choice') expect(q.options).toHaveLength(4)
+    const hardWords = makeRound(lesson('bedeutung'), { ...emptyProgress(), recent: [1, 1, 1] }, seeded(2))
+    for (const q of hardWords) if (q.type === 'choice') expect(q.options).toHaveLength(5)
     const easy = makeRound(lesson('bedeutung'), { ...emptyProgress(), recent: [0.4, 0.5] }, seeded(2))
-    expect(easy.filter((q) => q.type === 'tiles')).toHaveLength(1)
+    expect(easy.filter((q) => q.type === 'tiles')).toHaveLength(0)
   })
 
   it('verwechselbare Zeichen kommen als Ablenker dran', () => {
@@ -412,5 +437,111 @@ describe('Lernkern: Fehlerheft, Schwierigkeit, Mischen', () => {
     expect(new Set(DIALOGS.map((d) => d.b.ko)).size).toBe(DIALOGS.length)
     expect(new Set(DIALOGS.map((d) => d.a.ko)).size).toBe(DIALOGS.length)
     for (const w of [...CAFE_WORDS, ...FAMILY_WORDS]) expect(w.ko).not.toMatch(/[?!.,]/)
+  })
+})
+
+describe('Community-Wünsche: Fehler zeigen, sanfter Anstieg, Hangul-Tor', () => {
+  const readPassed = { vokale1: 9, konsonanten1: 9, silben1: 9, konsonanten2: 9, vokale2: 9, batchim: 9 }
+
+  it('benennt bei Silben genau, welcher Teil anders ist', () => {
+    const q = questionForItem('고', seeded(1))!
+    expect(q.type).toBe('choice')
+    const why = whyWrong(q, 'geo')!
+    expect(why).toContain('거')
+    expect(why).toContain('Vokal ㅗ')
+    expect(partDiff('가', '간')).toContain('Schlusskonsonant ㄴ')
+    expect(partDiff('간', '가')).toContain('kein Schlusskonsonant')
+    expect(partDiff('가', '나')).toContain('Anlaut ㄴ')
+    expect(partDiff('가', '가')).toBe('')
+  })
+
+  it('Baukasten: Unterschied zum richtigen Block', () => {
+    const q = questionForItem('b:간', () => 0.1)!
+    expect(q.type === 'choice' && q.answer).toBe('간')
+    expect(whyWrong(q, '갈')).toContain('Schlusskonsonant ㄴ')
+  })
+
+  it('vergleicht Kacheln Platz für Platz', () => {
+    expect(compareTiles(['사', '랑', '해'], ['사', '랑', '해'])).toEqual([true, true, true])
+    expect(compareTiles(['랑', '사', undefined], ['사', '랑', '해'])).toEqual([false, false, false])
+    // gleiche Kacheln sind austauschbar
+    expect(compareTiles(['심', '심', '해'], ['심', '심', '해'])).toEqual([true, true, true])
+  })
+
+  it('Wörter und Sätze erst, wenn die Grundzeichen sitzen', () => {
+    const p = { ...emptyProgress(), best: readPassed }
+    expect(isUnlocked(lesson('woerter'), p)).toBe(false)
+    expect(waitsForHangul(lesson('woerter'), p)).toBe(true)
+    expect(isUnlocked(lesson('doppelt'), p)).toBe(true)
+    expect(hangulGap(p)).toHaveLength(HANGUL_BASE.length)
+    const sure = Object.fromEntries(HANGUL_BASE.slice(0, HANGUL_READY_COUNT).map((c) => [c, SURE_LEVEL + 1]))
+    const ready = { ...p, items: sure }
+    expect(hangulReady(ready)).toBe(true)
+    expect(isUnlocked(lesson('woerter'), ready)).toBe(true)
+    expect(waitsForHangul(lesson('woerter'), ready)).toBe(false)
+    // knapp darunter: noch zu
+    const almost = { ...p, items: Object.fromEntries(HANGUL_BASE.slice(0, HANGUL_READY_COUNT - 1).map((c) => [c, SURE_LEVEL + 1])) }
+    expect(isUnlocked(lesson('woerter'), almost)).toBe(false)
+  })
+
+  it('ein schneller Zufallstreffer macht ein Zeichen noch nicht sicher', () => {
+    const day = '2026-11-29'
+    let p = recordAnswer(emptyProgress(), 'ㄱ', true, day, 1, 3)
+    expect(p.items['ㄱ']).toBe(SURE_LEVEL)
+    expect(isSure(p, 'ㄱ')).toBe(false)
+    p = recordAnswer(p, 'ㄱ', true, day, 1, 3)
+    expect(isSure(p, 'ㄱ')).toBe(false)
+    p = recordAnswer(p, 'ㄱ', true, day, 1, 3)
+    expect(isSure(p, 'ㄱ')).toBe(true)
+    // Ein Fehler wirft es zurück
+    expect(isSure(recordAnswer(p, 'ㄱ', false, day), 'ㄱ')).toBe(false)
+    // Alter Lernstand ab Stufe 3 zählt sofort
+    expect(isSure({ ...emptyProgress(), items: { ㄱ: 3 } }, 'ㄱ')).toBe(true)
+  })
+
+  it('Bestandsschutz: wer schon weiter war, verliert keine Stufe', () => {
+    const p = { ...emptyProgress(), best: { ...readPassed, woerter: 9, bedeutung: 3 } }
+    expect(isUnlocked(lesson('woerter'), p)).toBe(true)
+    expect(isUnlocked(lesson('bedeutung'), p)).toBe(true)
+    expect(isUnlocked(lesson('antippen'), p)).toBe(true)
+    expect(isUnlocked(lesson('woerter'), { ...emptyProgress(), best: readPassed, unlockAll: true })).toBe(true)
+    // Ein alter Lernstand mit einer Stufe hinter dem Tor
+    const old = normalizeProgress({ items: {}, best: { ...readPassed, woerter: 2 }, days: [] })
+    expect(isUnlocked(lesson('woerter'), old)).toBe(true)
+  })
+
+  it('Runden wiederholen die vorige Stufe desselben Bereichs', () => {
+    const p = { ...emptyProgress(), best: readPassed }
+    const qs = makeRound(lesson('woerter'), p, seeded(3))
+    expect(qs).toHaveLength(ROUND_SIZE)
+    expect(qs.filter((q) => !q.itemId.startsWith('w:'))).toHaveLength(2)
+    expect(qs[0].itemId.startsWith('w:')).toBe(true)
+    // Ohne bestandene Vorstufe: keine Wiederholung
+    expect(makeRound(lesson('woerter'), emptyProgress(), seeded(3)).every((q) => q.itemId.startsWith('w:'))).toBe(true)
+  })
+
+  it('Sätze: leicht ohne Ablenker, neue Sätze kurz zuerst', () => {
+    const s2 = lesson('saetze2')
+    const easy = makeRound(s2, { ...emptyProgress(), recent: [0.4, 0.5] }, seeded(5))
+    for (const q of easy) if (q.type === 'order') expect(q.tiles).toHaveLength(q.answer.length)
+    const lengths = (s2.kind === 'sentences' ? s2.sentences : []).map((s) => s.tokens.length).sort((a, b) => a - b)
+    const limit = lengths[Math.max(3, ROUND_SIZE - 1)]
+    for (const q of makeRound(s2, emptyProgress(), seeded(5))) if (q.type === 'order') expect(q.answer.length).toBeLessThanOrEqual(limit)
+  })
+
+  it('Hören: Diktat erst für Wörter, die man am Klang erkannt hat', () => {
+    const fresh = makeRound(lesson('hoeren2'), emptyProgress(), seeded(2))
+    expect(fresh.filter((q) => q.type === 'tiles')).toHaveLength(0)
+  })
+
+  it('„Hangul festigen“: zehn Zeichenfragen aus den gelernten Stufen', () => {
+    const qs = makeHangulRound(emptyProgress(), seeded(1))
+    expect(qs).toHaveLength(ROUND_SIZE)
+    for (const q of qs) {
+      expect('ㅏㅓㅗㅜㅡㅣ').toContain(q.itemId)
+      if (q.type === 'choice') expect(q.options.length).toBeLessThanOrEqual(4)
+    }
+    const more = makeHangulRound({ ...emptyProgress(), best: readPassed }, seeded(1))
+    expect(more.every((q) => HANGUL_BASE.includes(q.itemId) || LETTERS.some((l) => l.ch === q.itemId))).toBe(true)
   })
 })

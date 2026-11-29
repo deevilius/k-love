@@ -3,6 +3,10 @@ import { saveSettings, updateHangul, useSettings } from '../../db/repo'
 import {
   BOSS_SIZE,
   DAILY_GOAL,
+  HANGUL_BASE,
+  HANGUL_READY_COUNT,
+  hangulGap,
+  waitsForHangul,
   KNOWN_LEVEL,
   LESSONS,
   LETTERS,
@@ -70,6 +74,8 @@ export interface OverviewActions {
   onOpen: (l: Lesson) => void
   onMix: () => void
   onMistakes: () => void
+  /** Runde „Hangul festigen“ (Grundzeichen sicher machen) */
+  onHangul: () => void
   onBoss: (g: LessonGroup) => void
   onBlitz: () => void
   onMemory: () => void
@@ -285,8 +291,34 @@ function NextUp({ progress, on }: { progress: HangulProgress; on: OverviewAction
   const canMix = Object.keys(progress.items).length > 0
   const due = useMemo(() => dueCount(progress, day), [progress, day])
   const mistakes = useMemo(() => openMistakes(progress), [progress])
+  const gate = LESSONS.some((l) => waitsForHangul(l, progress))
+  const gap = hangulGap(progress)
+  const sure = HANGUL_BASE.length - gap.length
   return (
     <div className="grid gap-3 sm:grid-cols-2">
+      {gate && (
+        <button
+          type="button"
+          onClick={on.onHangul}
+          className="card flex w-full items-center gap-4 border-amber-300 bg-gradient-to-r from-amber-50 to-rose-50 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md sm:col-span-2 dark:border-amber-500/40 dark:from-amber-500/10 dark:to-rose-500/10"
+        >
+          <span className="text-3xl" aria-hidden>
+            🏯
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-bold tracking-widest text-amber-700 uppercase dark:text-amber-300">Erst die Schrift festigen</span>
+            <span className="block text-lg font-bold">
+              {sure} von {HANGUL_READY_COUNT} Grundzeichen sitzen sicher
+            </span>
+            <span className="block text-sm text-stone-600 dark:text-rose-100/70">Dann geht es mit Wörtern und Sätzen weiter. Noch üben:</span>
+            <span className="ko block truncate text-lg text-stone-500 dark:text-rose-100/70">{gap.join(' ')}</span>
+            <span className="mt-1 block">
+              <Bar value={sure / HANGUL_READY_COUNT} className="from-amber-400 to-rose-400" />
+            </span>
+          </span>
+          <span className="btn-primary pointer-events-none">Hangul festigen</span>
+        </button>
+      )}
       {next && (
         <button
           type="button"
@@ -737,7 +769,7 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
         open ? 'hover:-translate-y-0.5 hover:shadow-md' : 'opacity-55',
         passed && 'border-emerald-200 dark:border-emerald-500/30',
       )}
-      title={open ? undefined : 'Erst die vorige Stufe mit mindestens 8 von 10 schaffen'}
+      title={open ? undefined : waitsForHangul(l, progress) ? 'Erst die Hangul-Grundzeichen festigen (oben: „Hangul festigen“)' : 'Erst die vorige Stufe mit mindestens 8 von 10 schaffen'}
     >
       {focus && open && (
         <span className="absolute -top-2 right-3 rounded-full bg-purple-600 px-2 py-0.5 text-[10px] font-bold text-white shadow" title="Zählt für die Season-Aufgabe dieser Woche">
@@ -750,7 +782,7 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
           passed ? 'bg-emerald-500 text-white' : open ? 'bg-pink-600 text-white' : 'bg-stone-200 text-stone-500 dark:bg-white/10 dark:text-stone-400',
         )}
       >
-        {passed ? '✓' : open ? n : '🔒'}
+        {passed ? '✓' : open ? n : waitsForHangul(l, progress) ? '🏯' : '🔒'}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-bold">{l.title}</span>

@@ -13,6 +13,7 @@ import {
   isOldMistake,
   isProduction,
   makeBossRound,
+  makeHangulRound,
   makeMistakesRound,
   makeMix,
   makeRound,
@@ -33,13 +34,13 @@ import { playSfx } from '../../lib/sfx'
 import { speakAuto, speakKorean, useSpeech } from '../../lib/speech'
 import { cx, today } from '../../lib/util'
 import ChoiceExercise from './ChoiceExercise'
-import { OrderExercise, TilesExercise } from './ArrangeExercise'
+import { OrderExercise, TilesExercise, arrangeHints } from './ArrangeExercise'
 import PairsExercise from './PairsExercise'
 import SpeakExercise from './SpeakExercise'
 import type { AnswerExtra } from './shared'
 
 /** Was gerade geübt wird */
-export type Session = { kind: 'lesson'; lesson: Lesson } | { kind: 'mix' } | { kind: 'mistakes' } | { kind: 'boss'; group: LessonGroup }
+export type Session = { kind: 'lesson'; lesson: Lesson } | { kind: 'mix' } | { kind: 'mistakes' } | { kind: 'hangul' } | { kind: 'boss'; group: LessonGroup }
 
 export const sessionLesson = (s: Session) => (s.kind === 'lesson' ? s.lesson : null)
 
@@ -74,6 +75,8 @@ function buildQueue(session: Session, p: HangulProgress): Question[] {
       return makeMix(p, Math.random, today())
     case 'mistakes':
       return makeMistakesRound(p)
+    case 'hangul':
+      return makeHangulRound(p)
     case 'boss':
       return makeBossRound(session.group, p)
   }
@@ -109,13 +112,17 @@ export default function Quiz({
   const shownAt = useRef(Date.now())
   const finishing = useRef(false)
   const [index, setIndex] = useState(0)
-  const [outcome, setOutcome] = useState<{ ok: boolean; points: number; missed: number; why?: string } | null>(null)
+  const [outcome, setOutcome] = useState<{ ok: boolean; points: number; missed: number; why?: string; given?: string; hinted: boolean } | null>(null)
   const [guessed, setGuessed] = useState(false)
+  const [hints, setHints] = useState(0)
   const [results, setResults] = useState<boolean[]>([])
   const [lives, setLives] = useState(BOSS_LIVES)
   const q = queue[index]
   const answered = outcome !== null
   const isRetry = index >= originalLength.current
+  // Tipps: nicht im Boss-Kampf, nicht bei Paaren und Nachsprechen
+  const maxHints = !q || boss ? 0 : q.type === 'choice' ? 1 : q.type === 'tiles' || q.type === 'order' ? arrangeHints(q.answer) : 0
+  const canHint = !answered && hints < maxHints
   const focus = new Set(seasonAt(start.current.day).theme.focus)
 
   useEffect(() => {
@@ -187,6 +194,7 @@ export default function Quiz({
       setIndex(index + 1)
       setOutcome(null)
       setGuessed(false)
+      setHints(0)
       return
     }
     return finish(lives)
@@ -198,7 +206,9 @@ export default function Quiz({
     const first = !isRetry
     const ms = Date.now() - shownAt.current
     const grade = extra?.grade ?? (itemResults ? undefined : gradeFor(ok, ms, fastMs(q)))
-    pending.current = { q, ok, itemResults, grade, given: extra?.given, guessed: false }
+    // Mit Tipp gelöst zählt wie geraten: richtig, aber es kommt früher wieder
+    const hinted = hints > 0
+    pending.current = { q, ok, itemResults, grade, given: extra?.given, guessed: hinted }
 
     // Zähler für XP und Quests – nur der erste Versuch zählt
     const a = activity.current
@@ -212,7 +222,7 @@ export default function Quiz({
         for (const r of itemResults) if (r.ok && isOldMistake(start.current.progress, r.itemId, day)) add('fixed')
       }
     } else {
-      points = ok ? pointsFor(q) : 0
+      points = ok ? (hinted ? Math.max(1, pointsFor(q) - 1) : pointsFor(q)) : 0
       if (first) {
         add('answers')
         if (q.type === 'speak') add('speak')
@@ -235,7 +245,14 @@ export default function Quiz({
     maxCombo.current = Math.max(maxCombo.current, combo)
     playSfx(ok ? (combo === 5 || combo === 10 ? 'combo' : 'correct') : 'wrong')
 
-    setOutcome({ ok, points, missed: itemResults ? itemResults.filter((r) => !r.ok).length : 0, why: ok ? undefined : whyWrong(q, extra?.given) })
+    setOutcome({
+      ok,
+      points,
+      missed: itemResults ? itemResults.filter((r) => !r.ok).length : 0,
+      why: ok ? undefined : whyWrong(q, extra?.given),
+      given: extra?.given,
+      hinted,
+    })
     setResults(newResults)
     if (!ok) {
       if (boss) setLives((l) => l - 1)
@@ -247,8 +264,13 @@ export default function Quiz({
     else if (q.say && q.type !== 'pairs' && q.type !== 'speak') speakAuto(q.say, { voice: q.type === 'choice' ? q.voice : undefined })
   }
 
+  const takeHint = () => {
+    if (!canHint) return
+    setHints((h) => h + 1)
+  }
+
   const toggleGuessed = () => {
-    if (!pending.current) return
+    if (!pending.current || outcome?.hinted) return
     pending.current.guessed = !pending.current.guessed
     setGuessed(pending.current.guessed)
   }
@@ -266,6 +288,7 @@ export default function Quiz({
         void nextRef.current()
       } else if (e.key === 'Escape') onCancel()
       else if (e.key.toLowerCase() === 'g' && answered && outcome?.ok) toggleGuessed()
+      else if (e.key.toLowerCase() === 't' && canHint) takeHint()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -275,11 +298,11 @@ export default function Quiz({
   // Richtige Antworten in Folge (für die Combo-Anzeige)
   let combo = 0
   for (let i = results.length - 1; i >= 0 && results[i]; i--) combo++
-  const canGuess = outcome?.ok && q.type !== 'pairs' && q.type !== 'speak'
+  const canGuess = outcome?.ok && !outcome.hinted && q.type !== 'pairs' && q.type !== 'speak'
   const bossOver = boss && lives <= 0
 
   const chip =
-    session.kind === 'boss' ? null : isRetry ? '🔁 Nochmal' : session.kind === 'mix' ? '🔁 Wiederholung' : session.kind === 'mistakes' ? '📕 Fehlerheft' : null
+    session.kind === 'boss' ? null : isRetry ? '🔁 Nochmal' : session.kind === 'mix' ? '🔁 Wiederholung' : session.kind === 'mistakes' ? '📕 Fehlerheft' : session.kind === 'hangul' ? '🏯 Hangul festigen' : null
   const header = (
     <>
       {chip && <span className="chip absolute top-3 left-3 text-xs">{chip}</span>}
@@ -296,7 +319,7 @@ export default function Quiz({
       )}
     </>
   )
-  const props = { header, answered, onAnswer: answer }
+  const props = { header, answered, onAnswer: answer, hints }
   const solution = answerText(q)
 
   return (
@@ -328,35 +351,58 @@ export default function Quiz({
       {q.type === 'pairs' && <PairsExercise key={index} q={q} {...props} />}
       {q.type === 'speak' && <SpeakExercise key={index} q={q} {...props} />}
 
+      {canHint && (
+        <div className="flex justify-center">
+          <button type="button" className="btn-ghost text-sm" onClick={takeHint} title="Tipp (T) – die Frage kommt dann früher wieder">
+            💡 {hints === 0 ? 'Tipp' : 'Noch ein Tipp'}
+            {maxHints > 1 && <span className="ml-1 text-xs text-stone-400 tabular-nums">{maxHints - hints}</span>}
+          </button>
+        </div>
+      )}
+
       {outcome && (
         <div
-          className={cx('card flex flex-wrap items-center gap-3 p-4', outcome.ok ? 'border-emerald-200 dark:border-emerald-500/30' : 'border-rose-200 dark:border-rose-500/30')}
+          className={cx('card flex flex-wrap items-center gap-4 p-5', outcome.ok ? 'border-emerald-200 dark:border-emerald-500/30' : 'border-rose-200 dark:border-rose-500/30')}
           aria-live="polite"
         >
-          <span className={cx('text-2xl', outcome.ok && 'animate-pop')} aria-hidden>
+          <span className={cx('text-3xl', outcome.ok && 'animate-pop')} aria-hidden>
             {outcome.ok ? '💗' : '💡'}
           </span>
-          <div className="min-w-48 flex-1 text-sm">
-            <div className="font-bold">
+          <div className="min-w-48 flex-1 space-y-1 text-base">
+            <div className="text-lg font-bold">
               {outcome.ok
                 ? `${PRAISE[index % PRAISE.length]} +${outcome.points} 💗`
                 : q.type === 'pairs'
                   ? `Alle gefunden! ${outcome.missed === 1 ? 'Ein Wort üben' : `${outcome.missed} Wörter üben`} wir bald nochmal.${outcome.points ? ` +${outcome.points} 💗` : ''}`
                   : q.type === 'speak'
                     ? 'Kein Problem – das üben wir bald nochmal.'
-                    : `Richtig wäre: ${solution}`}
+                    : q.type === 'choice' && outcome.given
+                      ? 'Nicht ganz:'
+                      : `Richtig wäre: ${solution}`}
             </div>
-            {outcome.why && <div className="ko text-stone-700 dark:text-rose-100/80">↳ {outcome.why}</div>}
-            {q.explain && <div className="ko text-stone-600 dark:text-rose-100/70">{q.explain}</div>}
-            {!outcome.ok && !isRetry && !boss && q.type !== 'pairs' && (
-              <div className="text-xs text-stone-500 dark:text-rose-100/60">Die Frage kommt am Ende der Runde nochmal – und steht im Fehlerheft.</div>
+            {!outcome.ok && q.type === 'choice' && outcome.given && (
+              <div className="flex flex-wrap items-center gap-2 text-lg">
+                <span className={cx('rounded-lg bg-rose-100 px-2 py-0.5 font-bold text-rose-700 line-through dark:bg-rose-500/25 dark:text-rose-100', q.optionLang === 'ko' && 'ko')}>
+                  ✗ {outcome.given}
+                </span>
+                <span aria-hidden>→</span>
+                <span className={cx('rounded-lg bg-emerald-100 px-2 py-0.5 font-bold text-emerald-800 dark:bg-emerald-500/30 dark:text-white', q.optionLang === 'ko' && 'ko')}>
+                  ✓ {solution}
+                </span>
+              </div>
             )}
-            {bossOver && <div className="text-xs font-semibold text-rose-600 dark:text-rose-300">Keine Leben mehr – beim nächsten Mal klappt’s!</div>}
+            {outcome.why && <div className="ko text-lg text-stone-700 dark:text-rose-100/80">↳ {outcome.why}</div>}
+            {q.explain && <div className="ko text-lg text-stone-600 dark:text-rose-100/70">{q.explain}</div>}
+            {outcome.ok && outcome.hinted && <div className="text-sm text-amber-700 dark:text-amber-200">💡 Mit Tipp gelöst – das kommt bald wieder.</div>}
+            {!outcome.ok && !isRetry && !boss && q.type !== 'pairs' && (
+              <div className="text-sm text-stone-500 dark:text-rose-100/60">Die Frage kommt am Ende der Runde nochmal – und steht im Fehlerheft.</div>
+            )}
+            {bossOver && <div className="text-sm font-semibold text-rose-600 dark:text-rose-300">Keine Leben mehr – beim nächsten Mal klappt’s!</div>}
             {canGuess && (
               <button
                 type="button"
                 onClick={toggleGuessed}
-                className={cx('mt-1 rounded-full px-2 py-0.5 text-xs font-semibold transition', guessed ? 'bg-amber-200 text-amber-900 dark:bg-amber-500/30 dark:text-amber-100' : 'text-stone-500 hover:bg-stone-100 dark:text-rose-100/60 dark:hover:bg-white/10')}
+                className={cx('mt-1 rounded-full px-2 py-0.5 text-sm font-semibold transition', guessed ? 'bg-amber-200 text-amber-900 dark:bg-amber-500/30 dark:text-amber-100' : 'text-stone-500 hover:bg-stone-100 dark:text-rose-100/60 dark:hover:bg-white/10')}
                 title="Nur geraten? Dann kommt es früher wieder (G)"
                 aria-pressed={guessed}
               >
