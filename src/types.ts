@@ -38,6 +38,7 @@ export interface Drama {
   originalTitle?: string
   year?: number
   episodes?: number
+  seasons?: number
   episodeRuntime?: number
   genres: string[]
   actors: string[]
@@ -46,6 +47,8 @@ export interface Drama {
   backdropUrl?: string
   overview?: string
   tmdbId?: number
+  /** Serie bei TVmaze – erkennt Doppelte auch bei anderem Titel */
+  tvmazeId?: number
   status: WatchStatus
   currentEpisode?: number
   startedAt?: string
