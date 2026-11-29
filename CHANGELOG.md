@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.13.0 – 2026-11-29
+
 Der Koreanisch-Trainer ist aufgeräumt: Das Lernen steht wieder im Mittelpunkt, Punkte und Belohnungen haben ihren eigenen Platz.
 
 ### 👍 Verbessert
