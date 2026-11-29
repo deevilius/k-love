@@ -54,8 +54,6 @@ export interface RoundResult {
   boss?: { won: boolean; livesLeft: number }
 }
 
-type LibraryTitle = { title: string; originalTitle?: string }
-
 const PRAISE = ['Richtig!', '잘 했어! Gut gemacht!', 'Genau!', '좋아! Super!', 'Stimmt!', '대박!']
 
 /** Eine beantwortete Frage, die beim Weitergehen gespeichert wird (bis dahin lässt sich „geraten“ noch setzen) */
@@ -68,29 +66,27 @@ interface Pending {
   guessed: boolean
 }
 
-function buildQueue(session: Session, p: HangulProgress, library: LibraryTitle[]): Question[] {
+function buildQueue(session: Session, p: HangulProgress): Question[] {
   switch (session.kind) {
     case 'lesson':
-      return makeRound(session.lesson, p, Math.random, library)
+      return makeRound(session.lesson, p)
     case 'mix':
-      return makeMix(p, Math.random, library, today())
+      return makeMix(p, Math.random, today())
     case 'mistakes':
-      return makeMistakesRound(p, Math.random, library)
+      return makeMistakesRound(p)
     case 'boss':
-      return makeBossRound(session.group, p, Math.random, library)
+      return makeBossRound(session.group, p)
   }
 }
 
 export default function Quiz({
   session,
   progress,
-  library,
   onCancel,
   onDone,
 }: {
   session: Session
   progress: HangulProgress
-  library: LibraryTitle[]
   onCancel: () => void
   onDone: (result: RoundResult) => void
 }) {
@@ -98,7 +94,7 @@ export default function Quiz({
   const lesson = sessionLesson(session)
   const boss = session.kind === 'boss'
   // Die Runde wird einmal erzeugt; der Lernstand ändert sich währenddessen
-  const [queue, setQueue] = useState<Question[]>(() => buildQueue(session, progress, library))
+  const [queue, setQueue] = useState<Question[]>(() => buildQueue(session, progress))
   const originalLength = useRef(queue.length)
   const start = useRef({
     best: lesson ? (progress.best[lesson.id] ?? 0) : 0,

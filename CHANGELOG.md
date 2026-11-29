@@ -15,6 +15,14 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Der Koreanisch-Trainer ist aufgeräumt: Das Lernen steht wieder im Mittelpunkt, Punkte und Belohnungen haben ihren eigenen Platz.
+
+### 👍 Verbessert
+- **Aufgeräumter Koreanisch-Trainer** – Der Trainer ist jetzt in die Reiter „Lernen“, „Üben & Spiele“ und „Fortschritt“ aufgeteilt. Unter „Lernen“ siehst du sofort, welche Stufe als Nächstes dran ist, Rang, Quests, Seasonpass und Abzeichen findest du gesammelt unter „Fortschritt“. Stimme und Töne stellst du über das ⚙️ oben rechts ein. Dein Lernstand bleibt vollständig erhalten.
+
+### 👋 Entfernt
+- **Stufe „Drama-Titel“** – Die Stufe mit den Drama-Titeln gibt es im Koreanisch-Trainer nicht mehr, damit du dich auf Zeichen, Wörter und Sätze konzentrieren kannst. Alle anderen Stufen bleiben freigeschaltet, dein übriger Lernstand bleibt erhalten.
+
 ## 0.12.0 – 2026-11-29
 
 Ein neues Drama einzutragen geht jetzt fast von allein – mit Vorschlägen beim Tippen und allen wichtigen Infos auf einen Klick.

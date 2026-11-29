@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { saveSettings, updateHangul, useSettings } from '../../db/repo'
 import {
   BOSS_SIZE,
@@ -11,6 +11,7 @@ import {
   dueCount,
   groupPassed,
   isUnlocked,
+  nextOpenLesson,
   itemLabel,
   knownLetters,
   lessonGroup,
@@ -20,7 +21,6 @@ import {
   rankFor,
   skillLevels,
   SKILLS,
-  titleCards,
   todayPoints,
   wordOfDay,
   type HangulProgress,
@@ -52,8 +52,6 @@ import { preview } from './Intro'
 import { ListenButtons, useCardTheme } from './shared'
 import { Bar, Toggle } from './ui'
 
-type LibraryTitle = { title: string; originalTitle?: string }
-
 const GROUPS: [LessonGroup, string, string][] = [
   ['read', 'Hangul lesen', ''],
   ['understand', 'Wörter verstehen', 'Wird frei, sobald du die Stufe „Drama-Wörter“ geschafft hast.'],
@@ -79,24 +77,25 @@ export interface OverviewActions {
   onSeason: () => void
 }
 
-export default function Overview({ progress, library, ...on }: { progress: HangulProgress; library: LibraryTitle[] } & OverviewActions) {
-  const speech = useSpeech()
-  const settings = useSettings()
+export type OverviewTab = 'learn' | 'practice' | 'progress'
+
+const TABS: { id: OverviewTab; label: string; icon: string }[] = [
+  { id: 'learn', label: 'Lernen', icon: '📚' },
+  { id: 'practice', label: 'Üben & Spiele', icon: '🎮' },
+  { id: 'progress', label: 'Fortschritt', icon: '🏆' },
+]
+
+export default function Overview({
+  progress,
+  tab,
+  onTab,
+  ...on
+}: { progress: HangulProgress; tab: OverviewTab; onTab: (t: OverviewTab) => void } & OverviewActions) {
   const day = today()
   const g = gameOf(progress)
-  const ownTitles = useMemo(() => titleCards(library).own.length, [library])
-  const streak = currentStreak(progress, day)
-  const known = knownLetters(progress)
-  const points = progress.points ?? 0
-  const { rank, next: nextRank, progress: rankProgress } = rankFor(points)
-  const dayPoints = todayPoints(progress, day)
-  const canMix = Object.keys(progress.items).length > 0
-  const due = useMemo(() => dueCount(progress, day, library), [progress, library, day])
-  const mistakes = useMemo(() => openMistakes(progress, library), [progress, library])
-  const cards = useMemo(() => practicedCards(progress), [progress])
-  const [selected, setSelected] = useState<string | null>(null)
-  const sel = selected ? letter(selected) : undefined
   const allPassed = LESSONS.every((l) => (progress.best[l.id] ?? 0) >= PASS_SCORE)
+  const season = seasonAt(day)
+  const rewards = claimable({ ...g, season: seasonState(progress, day) }, season.id).length
 
   // Quests für heute einmal festlegen (damit sie den Tag über gleich bleiben)
   const stale = questsStale(progress, day)
@@ -111,237 +110,327 @@ export default function Overview({ progress, library, ...on }: { progress: Hangu
 
   return (
     <div className="space-y-6">
-      <Hero progress={progress} streak={streak.count} paused={streak.paused.length > 0} known={known} freezes={g.freezes} title={g.cosmetics.title}>
-        <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-          {speech.audio && <VoicePicker />}
-          <div className="flex flex-wrap gap-1.5 sm:justify-end">
-            <Toggle on={settings.koSfx !== false} onChange={(on) => void saveSettings({ koSfx: on })} label="Töne" icon="🔔" />
-            <Toggle on={settings.koAutoplay !== false} onChange={(on) => void saveSettings({ koAutoplay: on })} label="Automatisch vorlesen" icon="🔊" />
-          </div>
-        </div>
-      </Hero>
+      <Hero title={g.cosmetics.title} />
+      <Tabs tab={tab} onTab={onTab} badge={{ progress: rewards }} />
 
-      <SeasonBar progress={progress} onOpen={on.onSeason} />
-
-      <section className="grid gap-3 sm:grid-cols-3">
-        <div className="card flex items-center gap-4 p-4">
-          <span className="text-4xl" aria-hidden>
-            {rank.emoji}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="font-bold">
-                {rank.name} <span className="ko font-normal text-stone-500 dark:text-rose-100/60">{rank.ko}</span>
-              </span>
-              <span className="text-sm font-bold text-pink-700 tabular-nums dark:text-pink-300">{points} 💗</span>
-            </div>
-            <Bar value={rankProgress} className="from-pink-500 to-purple-500" />
-            <div className="mt-1 text-xs text-stone-500 dark:text-rose-100/60">
-              {nextRank ? `Noch ${nextRank.min - points} 💗 bis ${nextRank.emoji} ${nextRank.name}` : 'Höchster Rang erreicht – 대박!'}
-            </div>
-          </div>
-        </div>
-        <div className="card flex items-center gap-4 p-4">
-          <span className="text-4xl" aria-hidden>
-            {dayPoints >= DAILY_GOAL ? '🏆' : '🎯'}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="font-bold">Tagesziel</span>
-              <span className="text-sm font-bold tabular-nums">
-                {Math.min(dayPoints, DAILY_GOAL)}/{DAILY_GOAL} 💗
-              </span>
-            </div>
-            <Bar value={dayPoints / DAILY_GOAL} className="from-amber-400 to-emerald-500" />
-            <div className="mt-1 text-xs text-stone-500 dark:text-rose-100/60">
-              {dayPoints >= DAILY_GOAL ? 'Geschafft! Bis morgen – 잘 했어!' : dayPoints > 0 ? 'Gut angefangen – noch eine Runde?' : 'Schon eine Runde zählt. Etwa zwei, dann ist es geschafft.'}
-            </div>
-          </div>
-        </div>
-        <Ghost progress={progress} />
-      </section>
-
-      <Quests progress={progress} />
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        {canMix && (
-          <button
-            type="button"
-            onClick={on.onMix}
-            className="card flex w-full items-center gap-4 border-pink-200 bg-gradient-to-r from-pink-50 to-purple-50 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md dark:border-pink-500/30 dark:from-pink-500/10 dark:to-purple-500/10"
-          >
-            <span className="text-3xl" aria-hidden>
-              {due > 0 ? '🔁' : '🎉'}
-            </span>
-            <span className="flex-1">
-              <span className="block font-bold">{due > 0 ? `Heute dran: ${due} ${due === 1 ? 'Wiederholung' : 'Wiederholungen'}` : 'Alles wiederholt!'}</span>
-              <span className="block text-sm text-stone-600 dark:text-rose-100/70">
-                {due > 0
-                  ? 'Gemischt über alle Stufen – was du gerade zu vergessen beginnst, kommt jetzt dran.'
-                  : 'Für heute ist nichts fällig. Lust auf eine freie Runde mit deinen Wackelkandidaten?'}
-              </span>
-            </span>
-            <span className="btn-primary pointer-events-none">{due > 0 ? 'Wiederholen' : 'Üben'}</span>
-          </button>
-        )}
-        {mistakes.length > 0 && (
-          <button
-            type="button"
-            onClick={on.onMistakes}
-            className="card flex w-full items-center gap-4 border-amber-200 bg-gradient-to-r from-amber-50 to-rose-50 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md dark:border-amber-500/30 dark:from-amber-500/10 dark:to-rose-500/10"
-          >
-            <span className="text-3xl" aria-hidden>
-              📕
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-bold">
-                Fehlerheft: {mistakes.length} {mistakes.length === 1 ? 'Eintrag' : 'Einträge'}
-              </span>
-              <span className="ko block truncate text-sm text-stone-600 dark:text-rose-100/70">
-                {mistakes
-                  .slice(0, 6)
-                  .map((m) => itemLabel(m.id))
-                  .join(' · ')}
-              </span>
-              <span className="block text-xs text-stone-500 dark:text-rose-100/60">Fehler sind Lerngelegenheiten: An einem späteren Tag richtig, und der Eintrag verschwindet (+3 XP).</span>
-            </span>
-            <span className="btn-outline pointer-events-none">Üben</span>
-          </button>
-        )}
-      </div>
-
-      <section className="grid gap-3 lg:grid-cols-3">
-        <WordOfDay day={day} />
-        <Games cards={cards.length} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} />
-        <Stories progress={progress} onStory={on.onStory} />
-      </section>
-
-      <Skills progress={progress} />
-
-      {GROUPS.map(([group, heading, note]) => {
-        const lessons = LESSONS.filter((l) => lessonGroup(l) === group)
-        return (
-          <section key={group}>
-            <h2 className="h-display mb-3 text-lg font-bold">{heading}</h2>
-            {note && !lessons.some((l) => isUnlocked(l, progress)) && <p className="-mt-2 mb-3 text-sm text-stone-500 dark:text-rose-100/60">{note}</p>}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {lessons.map((l, i) => (
-                <LessonCard key={l.id} lesson={l} n={i + 1} progress={progress} onOpen={on.onOpen} />
-              ))}
-              <BossCard group={group} progress={progress} onStart={() => on.onBoss(group)} />
-            </div>
-          </section>
-        )
-      })}
-
-      <section className="card space-y-4 p-5">
-        <div>
-          <h2 className="h-display text-lg font-bold">Hangul-Tafel</h2>
-          <p className="text-sm text-stone-500 dark:text-rose-100/70">Grün = sicher (über mehrere Tage gewusst). Tippe ein Zeichen an für Aussprache und Merkhilfe.</p>
-        </div>
-        <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-10">
-          {LETTERS.map((l) => {
-            const level = progress.items[l.ch] ?? 0
+      {tab === 'learn' && (
+        <div className="space-y-6" role="tabpanel" aria-label="Lernen">
+          <StatusStrip progress={progress} onOpen={() => onTab('progress')} />
+          <NextUp progress={progress} on={on} />
+          {GROUPS.map(([group, heading, note]) => {
+            const lessons = LESSONS.filter((l) => lessonGroup(l) === group)
             return (
-              <button
-                key={l.ch}
-                type="button"
-                onClick={() => {
-                  setSelected(l.ch)
-                  speakKorean(l.say)
-                }}
-                aria-label={`${l.ch}: ${l.rom}`}
-                className={cx(
-                  'ko aspect-square rounded-xl text-2xl font-bold transition hover:scale-105',
-                  level >= KNOWN_LEVEL
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
-                    : level > 0
-                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'
-                      : 'bg-rose-50 text-stone-500 dark:bg-white/5 dark:text-rose-100/60',
-                  selected === l.ch && 'ring-2 ring-pink-500',
-                )}
-              >
-                {l.ch}
-              </button>
+              <section key={group}>
+                <h2 className="h-display mb-3 text-lg font-bold">{heading}</h2>
+                {note && !lessons.some((l) => isUnlocked(l, progress)) && <p className="-mt-2 mb-3 text-sm text-stone-500 dark:text-rose-100/60">{note}</p>}
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {lessons.map((l, i) => (
+                    <LessonCard key={l.id} lesson={l} n={i + 1} progress={progress} onOpen={on.onOpen} />
+                  ))}
+                  <BossCard group={group} progress={progress} onStart={() => on.onBoss(group)} />
+                </div>
+              </section>
             )
           })}
-        </div>
-        {sel && (
-          <div className="flex items-center gap-4 rounded-xl bg-rose-50 p-3 dark:bg-white/5" aria-live="polite">
-            <span className="ko text-4xl font-bold">{sel.ch}</span>
-            <div className="flex-1 text-sm">
-              <div className="font-extrabold">{sel.rom}</div>
-              <div className="text-stone-600 dark:text-rose-100/70">{sel.hint}</div>
+          {!progress.unlockAll && !allPassed && (
+            <div className="text-center">
+              <button type="button" className="btn-ghost text-xs" onClick={unlockAll}>
+                Ich kann schon etwas Hangul – alle Stufen freischalten
+              </button>
             </div>
-            <ListenButtons text={sel.say} />
-          </div>
-        )}
-        {!speech.voice && ownTitles > 0 && (
-          <p className="text-xs text-stone-500 dark:text-rose-100/60">
-            🔈 Alle Zeichen, Wörter und Sätze sind eingesprochen. Optional: Damit K-Love auch die koreanischen Titel deiner eigenen Dramen vorliest, kannst du in Windows die
-            koreanische Stimme hinzufügen (Einstellungen → Zeit und Sprache → Sprache und Region → Koreanisch mit „Text-in-Sprache“).
-          </p>
-        )}
-      </section>
+          )}
+        </div>
+      )}
 
-      <Badges progress={progress} />
+      {tab === 'practice' && (
+        <div className="space-y-6" role="tabpanel" aria-label="Üben & Spiele">
+          <section className="grid gap-3 lg:grid-cols-3">
+            <WordOfDay day={day} />
+            <Games cards={practicedCards(progress).length} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} />
+            <Stories progress={progress} onStory={on.onStory} />
+          </section>
+        </div>
+      )}
 
-      {!progress.unlockAll && !allPassed && (
-        <div className="text-center">
-          <button type="button" className="btn-ghost text-xs" onClick={unlockAll}>
-            Ich kann schon etwas Hangul – alle Stufen freischalten
-          </button>
+      {tab === 'progress' && (
+        <div className="space-y-6" role="tabpanel" aria-label="Fortschritt">
+          <SeasonBar progress={progress} onOpen={on.onSeason} />
+          <section className="grid gap-3 sm:grid-cols-2">
+            <RankCard progress={progress} />
+            <Ghost progress={progress} />
+          </section>
+          <Quests progress={progress} />
+          <Skills progress={progress} />
+          <HangulTable progress={progress} />
+          <Badges progress={progress} />
         </div>
       )}
     </div>
   )
 }
 
-// ---------- Kopf ----------
+// ---------- Kopf und Reiter ----------
 
-function Hero({
-  progress,
-  streak,
-  paused,
-  known,
-  freezes,
-  title,
-  children,
-}: {
-  progress: HangulProgress
-  streak: number
-  paused: boolean
-  known: number
-  freezes: number
-  title?: string
-  children: React.ReactNode
-}) {
+function Hero({ title }: { title?: string }) {
   const theme = useCardTheme()
-  const practicedToday = progress.days.includes(today())
   return (
-    <section className="card flex flex-col gap-4 p-6 sm:flex-row sm:items-center">
-      <div className={cx('ko grid h-20 w-20 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-4xl font-bold text-white shadow', theme)}>한글</div>
-      <div className="flex-1 space-y-1">
+    <section className="card relative z-20 flex items-center gap-4 p-5">
+      <div className={cx('ko grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-gradient-to-br text-3xl font-bold text-white shadow', theme)}>한글</div>
+      <div className="min-w-0 flex-1 space-y-0.5">
         <h1 className="h-display text-2xl font-bold">Koreanisch lernen</h1>
         {title && <div className="text-sm font-semibold text-purple-700 dark:text-purple-300">🏷️ {title}</div>}
-        <p className="text-sm text-stone-600 dark:text-rose-100/70">
-          Erst lernen, dann üben, dann im richtigen Abstand wiederholen. Zehn Fragen pro Runde – schon eine Runde am Tag hält dich in Übung.
-        </p>
-        <div className="flex flex-wrap gap-2 pt-1">
-          <span className="chip" title={paused ? 'Ein Pause-Tag hat deine Serie gerettet – pro Woche darf ein Tag ausfallen.' : undefined}>
-            {streak > 0 ? `🔥 ${streak} ${streak === 1 ? 'Tag' : 'Tage'} in Folge${paused ? ' (mit Pause-Tag)' : ''}` : '🔥 Heute schon geübt?'}
-            {streak > 0 && !practicedToday && ' – heute noch offen'}
-          </span>
-          <span className="chip" title="Verdiente Pause-Tage retten deine Serie, wenn du mal länger aussetzt. Einen gibt es alle 7 Tage am Stück. Dazu darf pro Woche ein einzelner Tag ausfallen.">
-            🧊 {freezes}/{MAX_FREEZES} Pause-Tage
-          </span>
-          <span className="chip">
-            ✅ {known} von {LETTERS.length} Zeichen sicher
-          </span>
+        <p className="text-sm text-stone-600 dark:text-rose-100/70">Erst lernen, dann üben, dann im richtigen Abstand wiederholen.</p>
+      </div>
+      <SoundMenu />
+    </section>
+  )
+}
+
+/** Stimme und Töne – selten gebraucht, darum eingeklappt */
+function SoundMenu() {
+  const speech = useSpeech()
+  const settings = useSettings()
+  const ref = useRef<HTMLDetailsElement>(null)
+  // Beim Klick daneben wieder schließen
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false
+    }
+    document.addEventListener('click', close)
+    return () => document.removeEventListener('click', close)
+  }, [])
+  return (
+    <details ref={ref} className="relative shrink-0 self-start">
+      <summary className="btn-ghost cursor-pointer list-none px-3 text-xl [&::-webkit-details-marker]:hidden" title="Stimme und Töne" aria-label="Stimme und Töne">
+        ⚙️
+      </summary>
+      <div className="card absolute right-0 z-20 mt-2 w-64 space-y-3 bg-white/95 p-4 shadow-lg backdrop-blur dark:bg-stone-900/95">
+        {speech.audio && <VoicePicker />}
+        <div className="flex flex-wrap gap-1.5">
+          <Toggle on={settings.koSfx !== false} onChange={(on) => void saveSettings({ koSfx: on })} label="Töne" icon="🔔" />
+          <Toggle on={settings.koAutoplay !== false} onChange={(on) => void saveSettings({ koAutoplay: on })} label="Automatisch vorlesen" icon="🔊" />
         </div>
       </div>
-      {children}
+    </details>
+  )
+}
+
+function Tabs({ tab, onTab, badge }: { tab: OverviewTab; onTab: (t: OverviewTab) => void; badge: Partial<Record<OverviewTab, number>> }) {
+  return (
+    <div className="flex flex-wrap gap-1 rounded-full bg-rose-100 p-1 sm:inline-flex dark:bg-white/10" role="tablist" aria-label="Bereiche des Trainers">
+      {TABS.map((t) => {
+        const active = tab === t.id
+        const count = badge[t.id] ?? 0
+        return (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onTab(t.id)}
+            className={cx(
+              'relative flex-1 rounded-full px-4 py-1.5 text-sm font-semibold whitespace-nowrap transition sm:flex-none',
+              active ? 'bg-white text-pink-700 shadow-sm dark:bg-pink-600 dark:text-white' : 'text-stone-600 hover:text-pink-700 dark:text-rose-100/70',
+            )}
+          >
+            <span aria-hidden>{t.icon}</span> {t.label}
+            {count > 0 && (
+              <span className="ml-1.5 rounded-full bg-pink-600 px-1.5 py-0.5 text-[10px] font-bold text-white" title={count === 1 ? 'Eine Belohnung abholbereit' : `${count} Belohnungen abholbereit`}>
+                🎁 {count}
+              </span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Eine Zeile statt vier Karten: Serie, Tagesziel und Season – mehr unter „Fortschritt“ */
+function StatusStrip({ progress, onOpen }: { progress: HangulProgress; onOpen: () => void }) {
+  const day = today()
+  const streak = currentStreak(progress, day)
+  const practicedToday = progress.days.includes(day)
+  const dayPoints = todayPoints(progress, day)
+  const tier = tierOf(seasonState(progress, day).xp)
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="card flex w-full flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-left text-sm transition hover:shadow-md"
+      title="Alles zu deinem Fortschritt"
+    >
+      <span className="font-semibold">
+        🔥 {streak.count > 0 ? `${streak.count} ${streak.count === 1 ? 'Tag' : 'Tage'} in Folge${practicedToday ? '' : ' – heute noch offen'}` : 'Heute schon geübt?'}
+      </span>
+      <span className="flex min-w-40 flex-1 items-center gap-2">
+        <span className="font-semibold whitespace-nowrap">
+          {dayPoints >= DAILY_GOAL ? '🏆' : '🎯'} Tagesziel {Math.min(dayPoints, DAILY_GOAL)}/{DAILY_GOAL}
+        </span>
+        <span className="-mt-1.5 flex-1">
+          <Bar value={dayPoints / DAILY_GOAL} className="from-amber-400 to-emerald-500" thin />
+        </span>
+      </span>
+      <span className="font-semibold text-purple-700 dark:text-purple-300">
+        {seasonAt(day).theme.emoji} Season-Stufe {tier}/{TIERS}
+      </span>
+    </button>
+  )
+}
+
+/** Was jetzt dran ist: die nächste Stufe, fällige Wiederholungen, das Fehlerheft */
+function NextUp({ progress, on }: { progress: HangulProgress; on: OverviewActions }) {
+  const day = today()
+  const next = nextOpenLesson(progress)
+  const canMix = Object.keys(progress.items).length > 0
+  const due = useMemo(() => dueCount(progress, day), [progress, day])
+  const mistakes = useMemo(() => openMistakes(progress), [progress])
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {next && (
+        <button
+          type="button"
+          onClick={() => on.onOpen(next)}
+          className="card flex w-full items-center gap-4 border-pink-300 bg-gradient-to-r from-pink-50 to-purple-50 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md sm:col-span-2 dark:border-pink-500/40 dark:from-pink-500/10 dark:to-purple-500/10"
+        >
+          <span className="text-3xl" aria-hidden>
+            📖
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-bold tracking-widest text-pink-700 uppercase dark:text-pink-300">Als Nächstes</span>
+            <span className="block text-lg font-bold">{next.title}</span>
+            <span className="ko block truncate text-stone-500 dark:text-rose-100/70">{preview(next)}</span>
+          </span>
+          <span className="btn-primary pointer-events-none">{progress.best[next.id] !== undefined ? 'Weiter üben' : 'Starten'}</span>
+        </button>
+      )}
+      {canMix && (
+        <button type="button" onClick={on.onMix} className="card flex w-full items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md">
+          <span className="text-3xl" aria-hidden>
+            {due > 0 ? '🔁' : '🎉'}
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold">{due > 0 ? `Heute dran: ${due} ${due === 1 ? 'Wiederholung' : 'Wiederholungen'}` : 'Alles wiederholt!'}</span>
+            <span className="block text-sm text-stone-600 dark:text-rose-100/70">
+              {due > 0 ? 'Gemischt über alle Stufen – was du gerade zu vergessen beginnst.' : 'Für heute ist nichts fällig. Lust auf eine freie Runde?'}
+            </span>
+          </span>
+          <span className={due > 0 ? 'btn-primary pointer-events-none' : 'btn-outline pointer-events-none'}>{due > 0 ? 'Wiederholen' : 'Üben'}</span>
+        </button>
+      )}
+      {mistakes.length > 0 && (
+        <button type="button" onClick={on.onMistakes} className="card flex w-full items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md">
+          <span className="text-3xl" aria-hidden>
+            📕
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">
+              Fehlerheft: {mistakes.length} {mistakes.length === 1 ? 'Eintrag' : 'Einträge'}
+            </span>
+            <span className="ko block truncate text-sm text-stone-600 dark:text-rose-100/70">
+              {mistakes
+                .slice(0, 6)
+                .map((m) => itemLabel(m.id))
+                .join(' · ')}
+            </span>
+          </span>
+          <span className="btn-outline pointer-events-none">Üben</span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+// ---------- Hangul-Tafel ----------
+
+function HangulTable({ progress }: { progress: HangulProgress }) {
+  const [selected, setSelected] = useState<string | null>(null)
+  const sel = selected ? letter(selected) : undefined
+  const known = knownLetters(progress)
+  return (
+    <section className="card space-y-4 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className="h-display text-lg font-bold">Hangul-Tafel</h2>
+          <p className="text-sm text-stone-500 dark:text-rose-100/70">Grün = sicher (über mehrere Tage gewusst). Tippe ein Zeichen an für Aussprache und Merkhilfe.</p>
+        </div>
+        <span className="chip">
+          ✅ {known} von {LETTERS.length} sicher
+        </span>
+      </div>
+      <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-10">
+        {LETTERS.map((l) => {
+          const level = progress.items[l.ch] ?? 0
+          return (
+            <button
+              key={l.ch}
+              type="button"
+              onClick={() => {
+                setSelected(l.ch)
+                speakKorean(l.say)
+              }}
+              aria-label={`${l.ch}: ${l.rom}`}
+              className={cx(
+                'ko aspect-square rounded-xl text-2xl font-bold transition hover:scale-105',
+                level >= KNOWN_LEVEL
+                  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
+                  : level > 0
+                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'
+                    : 'bg-rose-50 text-stone-500 dark:bg-white/5 dark:text-rose-100/60',
+                selected === l.ch && 'ring-2 ring-pink-500',
+              )}
+            >
+              {l.ch}
+            </button>
+          )
+        })}
+      </div>
+      {sel && (
+        <div className="flex items-center gap-4 rounded-xl bg-rose-50 p-3 dark:bg-white/5" aria-live="polite">
+          <span className="ko text-4xl font-bold">{sel.ch}</span>
+          <div className="flex-1 text-sm">
+            <div className="font-extrabold">{sel.rom}</div>
+            <div className="text-stone-600 dark:text-rose-100/70">{sel.hint}</div>
+          </div>
+          <ListenButtons text={sel.say} />
+        </div>
+      )}
     </section>
+  )
+}
+
+// ---------- Rang ----------
+
+function RankCard({ progress }: { progress: HangulProgress }) {
+  const g = gameOf(progress)
+  const points = progress.points ?? 0
+  const { rank, next: nextRank, progress: rankProgress } = rankFor(points)
+  return (
+    <div className="card space-y-3 p-4">
+      <div className="flex items-center gap-4">
+        <span className="text-4xl" aria-hidden>
+          {rank.emoji}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-bold">
+              {rank.name} <span className="ko font-normal text-stone-500 dark:text-rose-100/60">{rank.ko}</span>
+            </span>
+            <span className="text-sm font-bold text-pink-700 tabular-nums dark:text-pink-300">{points} 💗</span>
+          </div>
+          <Bar value={rankProgress} className="from-pink-500 to-purple-500" />
+          <div className="mt-1 text-xs text-stone-500 dark:text-rose-100/60">
+            {nextRank ? `Noch ${nextRank.min - points} 💗 bis ${nextRank.emoji} ${nextRank.name}` : 'Höchster Rang erreicht – 대박!'}
+          </div>
+        </div>
+      </div>
+      <span
+        className="chip"
+        title="Verdiente Pause-Tage retten deine Serie, wenn du mal länger aussetzt. Einen gibt es alle 7 Tage am Stück. Dazu darf pro Woche ein einzelner Tag ausfallen."
+      >
+        🧊 {g.freezes}/{MAX_FREEZES} Pause-Tage
+      </span>
+    </div>
   )
 }
 

@@ -1,15 +1,12 @@
 import { useMemo } from 'react'
-import { ROUND_SIZE, compose, lessonCards, letter, titleCards, type Lesson } from '../../lib/hangul'
+import { ROUND_SIZE, compose, lessonCards, letter, type Lesson } from '../../lib/hangul'
 import { speakKorean, useSpeech } from '../../lib/speech'
 import { CONTRASTS } from '../../lib/koreanContent'
-
-type LibraryTitle = { title: string; originalTitle?: string }
 
 const PREVIEW: Record<string, string> = {
   silben1: '가 너 도 루',
   batchim: '간 공 밥 일',
   woerter: '사랑해',
-  titel: '도깨비',
   bauen: 'ㄱ+ㅏ+ㄴ = 간',
   bedeutung: '사랑해 = ?',
   hoeflich: '안녕하세요',
@@ -34,7 +31,6 @@ export const preview = (l: Lesson) => (l.kind === 'letters' ? [...l.letters].joi
 const CARD_NOUN: Partial<Record<Lesson['kind'], string>> = {
   sentences: 'Sätze',
   cloze: 'Sätze',
-  titles: 'Titel',
   dialog: 'Dialoge',
   listen: 'Lautgruppen',
   speak: 'Wörter und Sätze',
@@ -76,14 +72,12 @@ const LESSON_TIPS: Record<string, string[]> = {
 
 export default function Intro({
   lesson,
-  library,
   practiced,
   onLearn,
   onStart,
   onBack,
 }: {
   lesson: Lesson
-  library: LibraryTitle[]
   /** Stufe wurde schon geübt – dann darf man direkt starten */
   practiced: boolean
   onLearn: () => void
@@ -91,8 +85,7 @@ export default function Intro({
   onBack: () => void
 }) {
   const voice = useSpeech().any
-  const ownTitles = useMemo(() => titleCards(library).own.length, [library])
-  const cards = useMemo(() => lessonCards(lesson, library), [lesson, library])
+  const cards = useMemo(() => lessonCards(lesson), [lesson])
   // Erst lernen, dann üben: Beim ersten Mal führt der Weg über die Lernkarten
   const mustLearn = cards.length > 0 && !practiced
 
@@ -218,17 +211,6 @@ export default function Intro({
         <p className="text-sm text-stone-600 dark:text-rose-100/70">
           In jeder Runde wechseln sich die Aufgaben ab: auswählen, Silben antippen und eine Runde Paare finden.
         </p>
-      )}
-
-      {lesson.kind === 'titles' && (
-        <div className="card space-y-2 p-5 text-sm leading-relaxed">
-          <p>Erkennst du das Drama am koreanischen Titel?</p>
-          <p className="text-stone-600 dark:text-rose-100/70">
-            {ownTitles > 0
-              ? `${ownTitles} ${ownTitles === 1 ? 'Drama' : 'Dramen'} aus deiner Bibliothek ${ownTitles === 1 ? 'hat' : 'haben'} einen koreanischen Originaltitel – die kommen bevorzugt dran, dazu bekannte Klassiker.`
-              : 'In deiner Bibliothek hat noch kein Drama einen koreanischen Originaltitel – darum kommen bekannte Klassiker dran. Trag beim Bearbeiten den Originaltitel ein, dann übst du mit deinen eigenen Dramen.'}
-          </p>
-        </div>
       )}
 
       {lesson.kind === 'listen' && (
