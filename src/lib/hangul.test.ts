@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   DRAMA_WORDS,
+  CONSONANT_FAMILIES,
+  FAMILY_ITEMS,
+  LETTER_STEPS,
+  TABLE_INITIALS,
+  TABLE_VOWELS,
+  spokenTexts,
+  syllableLevel,
   LESSONS,
   LETTERS,
   PASS_SCORE,
@@ -321,9 +328,27 @@ describe('Fortschritt', () => {
     expect(p.best).toEqual(old.best)
     expect(p.days).toEqual(old.days)
     expect(p.points).toBe(9 + 8 + 3 + 5)
-    // Alte Stufen bleiben frei, neue hängen hinten an
+    // Alte Stufen bleiben frei: Ihre Voraussetzungen ändern sich nie, auch wenn neue Stufen dazwischen stehen
     expect(isUnlocked(lesson('silben1'), p)).toBe(true)
-    expect(LESSONS.slice(0, 10).map((l) => l.id)).toEqual(['vokale1', 'konsonanten1', 'silben1', 'konsonanten2', 'vokale2', 'batchim', 'woerter', 'doppelt', 'vokale3', 'bauen'])
+    const requires = Object.fromEntries(LESSONS.map((l) => [l.id, l.requires]))
+    expect(requires).toMatchObject({
+      vokale1: undefined,
+      konsonanten1: 'vokale1',
+      silben1: 'konsonanten1',
+      konsonanten2: 'silben1',
+      vokale2: 'konsonanten2',
+      batchim: 'vokale2',
+      woerter: 'batchim',
+      doppelt: 'batchim',
+      vokale3: 'doppelt',
+      bauen: 'batchim',
+    })
+    // Jede Stufe außer der ersten nennt ihre Voraussetzung ausdrücklich, und die steht davor
+    for (const [i, l] of LESSONS.entries()) {
+      if (i === 0) continue
+      expect(l.requires, l.id).toBeDefined()
+      expect(LESSONS.findIndex((x) => x.id === l.requires), l.id).toBeLessThan(i)
+    }
     // Einmal gespeicherte Herzen werden nicht neu berechnet
     expect(normalizeProgress({ ...old, points: 2 }).points).toBe(2)
   })
@@ -543,5 +568,65 @@ describe('Community-Wünsche: Fehler zeigen, sanfter Anstieg, Hangul-Tor', () =>
     }
     const more = makeHangulRound({ ...emptyProgress(), best: readPassed }, seeded(1))
     expect(more.every((q) => HANGUL_BASE.includes(q.itemId) || LETTERS.some((l) => l.ch === q.itemId))).toBe(true)
+  })
+})
+
+describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
+  it('Familien-Fragen sind richtig gestellt: die Lösung steht dabei und passt zur Ableitung', () => {
+    for (const ch of FAMILY_ITEMS)
+      for (let s = 1; s <= 12; s++) {
+        const q = questionForItem(`f:${ch}`, seeded(s))
+        expect(q?.type).toBe('choice')
+        if (q?.type !== 'choice') continue
+        expect(q.options).toContain(q.answer)
+        expect(new Set(q.options).size).toBe(q.options.length)
+        const step = LETTER_STEPS.find((x) => x.to === ch)
+        if (q.caption === 'Welches Zeichen entsteht daraus?') expect(q.answer).toBe(ch)
+        else if (q.caption === 'Aus welchem Zeichen ist es entstanden?') expect(q.answer).toBe(step?.from)
+        else expect(q.answer).toBe(CONSONANT_FAMILIES.find((f) => f.members.includes(ch))?.place)
+      }
+  })
+
+  it('jede Familie hat ihre Grundform und keine Lücken', () => {
+    for (const f of CONSONANT_FAMILIES) expect(f.members.startsWith(f.base)).toBe(true)
+    for (const s of LETTER_STEPS) expect(LETTERS.some((l) => l.ch === s.from) && LETTERS.some((l) => l.ch === s.to)).toBe(true)
+  })
+
+  it('Hören & bauen: Kacheln enthalten die Zeichen der Silbe, die Silbe wird nur vorgespielt', () => {
+    for (const id of ['hoerbau1', 'hoerbau2'])
+      for (let s = 1; s <= 5; s++)
+        for (const q of makeRound(lesson(id), emptyProgress(), seeded(s))) {
+          if (!q.itemId.startsWith('hb:')) continue
+          expect(q.type).toBe('tiles')
+          if (q.type !== 'tiles') continue
+          expect(q.audio).toBe(true)
+          expect(compose(q.answer[0], q.answer[1], q.answer[2] ?? '')).toBe(q.word)
+          for (const t of q.answer) expect(q.tiles).toContain(t)
+          expect(q.tiles.length).toBeLessThanOrEqual(MAX_TILES)
+        }
+  })
+
+  it('kein Lernverlust: wer vorher alles bestanden hatte, behält jede Stufe', () => {
+    const fresh = ['hoerbau1', 'familien', 'hoerbau2']
+    const oldIds = LESSONS.map((l) => l.id).filter((id) => !fresh.includes(id))
+    const p = { ...emptyProgress(), best: Object.fromEntries(oldIds.map((id) => [id, 9])) }
+    for (const l of LESSONS) expect(isUnlocked(l, p), l.id).toBe(true)
+    // Mitten im Lernen: Wer bis „Vokale mit j“ gekommen war, hat die Schlusskonsonanten weiterhin frei
+    const mid = { ...emptyProgress(), best: { vokale1: 9, konsonanten1: 9, silben1: 9, konsonanten2: 8, vokale2: 8 } }
+    expect(isUnlocked(lesson('batchim'), mid)).toBe(true)
+    expect(isUnlocked(lesson('familien'), mid)).toBe(true)
+    expect(isUnlocked(lesson('hoerbau1'), mid)).toBe(true)
+    // Neue Stufen schließen sich an die schon geschafften an
+    expect(isUnlocked(lesson('hoerbau1'), { ...emptyProgress(), best: { vokale1: 9 } })).toBe(false)
+  })
+
+  it('Silbentabelle: jede Silbe ist eingesprochen und ihr Lernstand kommt aus allen Übungen', () => {
+    const spoken = new Set(spokenTexts())
+    for (const c of TABLE_INITIALS) for (const g of TABLE_VOWELS) for (const v of g.vowels) expect(spoken.has(compose(c, v))).toBe(true)
+    const p = { ...emptyProgress(), items: { 가: 1, 'b:나': 4, 'hb:다': 2 } }
+    expect(syllableLevel(p, '가')).toBe(1)
+    expect(syllableLevel(p, '나')).toBe(4)
+    expect(syllableLevel(p, '다')).toBe(2)
+    expect(syllableLevel(p, '라')).toBe(0)
   })
 })

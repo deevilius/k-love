@@ -172,20 +172,39 @@ export type Lesson =
   | { id: string; title: string; kind: 'dialog'; dialogs: Dialog[]; requires?: string }
   /** Nachsprechen (Shadowing): hören, aufnehmen, vergleichen */
   | { id: string; title: string; kind: 'speak'; words: Word[]; sentences: Sentence[]; requires?: string }
+  /** Buchstaben-Familien: wie die Zeichen auseinander hervorgehen (Mundstellung, Extrastrich, zweiter Strich) */
+  | { id: string; title: string; kind: 'families'; requires?: string }
+  /** Silbe hören und aus einzelnen Zeichen bauen */
+  | { id: string; title: string; kind: 'listenBuild'; initials: string; vowels: string; finals: string[]; requires?: string }
 
 const BASIC_CONSONANTS = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'
 
+/**
+ * Alle Stufen in der Reihenfolge, in der sie in der Übersicht stehen.
+ * Freischaltung und Bestwerte hängen an den IDs. Jede Stufe nennt ihre Voraussetzung ausdrücklich (requires),
+ * damit eine neu eingeschobene Stufe nie eine schon freie sperrt. IDs und Voraussetzungen bestehender Stufen nie ändern.
+ */
 export const LESSONS: Lesson[] = [
   { id: 'vokale1', title: 'Grundvokale', kind: 'letters', letters: 'ㅏㅓㅗㅜㅡㅣ' },
-  { id: 'konsonanten1', title: 'Erste Konsonanten', kind: 'letters', letters: 'ㄱㄴㄷㄹㅁㅂㅅㅇ' },
-  { id: 'silben1', title: 'Erste Silben', kind: 'syllables', initials: 'ㄱㄴㄷㄹㅁㅂㅅㅇ', vowels: 'ㅏㅓㅗㅜㅡㅣ', finals: [''] },
-  { id: 'konsonanten2', title: 'Behauchte Konsonanten', kind: 'letters', letters: 'ㅈㅊㅋㅌㅍㅎ' },
-  { id: 'vokale2', title: 'Vokale mit j', kind: 'letters', letters: 'ㅑㅕㅛㅠㅐㅔ' },
-  { id: 'batchim', title: 'Schlusskonsonanten', kind: 'syllables', initials: BASIC_CONSONANTS, vowels: 'ㅏㅓㅗㅜㅡㅣㅑㅕㅛㅠㅐㅔ', finals: [...'ㄱㄴㄹㅁㅂㅇ'] },
+  { id: 'konsonanten1', title: 'Erste Konsonanten', kind: 'letters', letters: 'ㄱㄴㄷㄹㅁㅂㅅㅇ', requires: 'vokale1' },
+  { id: 'silben1', title: 'Erste Silben', kind: 'syllables', initials: 'ㄱㄴㄷㄹㅁㅂㅅㅇ', vowels: 'ㅏㅓㅗㅜㅡㅣ', finals: [''], requires: 'konsonanten1' },
+  { id: 'hoerbau1', title: 'Silben hören & bauen', kind: 'listenBuild', initials: 'ㄱㄴㄷㄹㅁㅂㅅㅇ', vowels: 'ㅏㅓㅗㅜㅡㅣ', finals: [''], requires: 'silben1' },
+  { id: 'konsonanten2', title: 'Behauchte Konsonanten', kind: 'letters', letters: 'ㅈㅊㅋㅌㅍㅎ', requires: 'silben1' },
+  { id: 'vokale2', title: 'Vokale mit j', kind: 'letters', letters: 'ㅑㅕㅛㅠㅐㅔ', requires: 'konsonanten2' },
+  { id: 'familien', title: 'Buchstaben-Familien', kind: 'families', requires: 'vokale2' },
+  { id: 'batchim', title: 'Schlusskonsonanten', kind: 'syllables', initials: BASIC_CONSONANTS, vowels: 'ㅏㅓㅗㅜㅡㅣㅑㅕㅛㅠㅐㅔ', finals: [...'ㄱㄴㄹㅁㅂㅇ'], requires: 'vokale2' },
+  {
+    id: 'hoerbau2',
+    title: 'Hören & bauen mit Schlusskonsonant',
+    kind: 'listenBuild',
+    initials: BASIC_CONSONANTS,
+    vowels: 'ㅏㅓㅗㅜㅡㅣㅑㅕㅛㅠㅐㅔ',
+    finals: ['', ...'ㄱㄴㄹㅁㅂㅇ'],
+    requires: 'batchim',
+  },
   { id: 'woerter', title: 'Drama-Wörter', kind: 'words', requires: 'batchim' },
   { id: 'doppelt', title: 'Doppelkonsonanten', kind: 'letters', letters: 'ㄲㄸㅃㅆㅉ', requires: 'batchim' },
   { id: 'vokale3', title: 'Zusammengesetzte Vokale', kind: 'letters', letters: 'ㅒㅖㅘㅙㅚㅝㅞㅟㅢ', requires: 'doppelt' },
-  // Neue Stufen nur hinten anhängen: Freischaltung und Bestwerte hängen an den IDs, so bleibt jeder Lernstand gültig
   { id: 'bauen', title: 'Silben-Baukasten', kind: 'build', initials: 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅎ', vowels: 'ㅏㅓㅗㅜㅡㅣㅑㅕㅛㅠ', finals: ['', ...'ㄱㄴㄹㅁㅂㅇ'], requires: 'batchim' },
   { id: 'bedeutung', title: 'Was heißt das?', kind: 'meaning', words: DRAMA_WORDS, requires: 'woerter' },
   { id: 'hoeflich', title: 'Höflich & Alltag', kind: 'meaning', words: POLITE_WORDS, requires: 'bedeutung' },
@@ -692,7 +711,168 @@ function letterQuestion(l: Letter, pool: Letter[], rng: Rng): ChoiceQuestion {
   }
 }
 
-type BlockLesson = Extract<Lesson, { kind: 'syllables' | 'build' }>
+// ---------- Buchstaben-Familien ----------
+
+/** Eine Konsonanten-Familie: Zeichen, die an derselben Stelle im Mund entstehen */
+export interface ConsonantFamily {
+  /** Grundform – sie zeigt die Mundstellung */
+  base: string
+  /** Alle Zeichen der Familie (Grundstufe, ohne Doppelkonsonanten) */
+  members: string
+  /** Wo im Mund, kurz (auch Antwort im Quiz) */
+  place: string
+  /** Was die Grundform abbildet */
+  picture: string
+}
+
+export const CONSONANT_FAMILIES: ConsonantFamily[] = [
+  { base: 'ㄱ', members: 'ㄱㅋ', place: 'Zunge hinten', picture: 'ㄱ zeigt die Zunge von der Seite: Hinten hebt sie sich an den Gaumen.' },
+  { base: 'ㄴ', members: 'ㄴㄷㅌㄹ', place: 'Zungenspitze', picture: 'ㄴ zeigt die Zungenspitze, die oben hinter die Zähne tippt. ㄹ gehört dazu, sieht aber eigen aus.' },
+  { base: 'ㅁ', members: 'ㅁㅂㅍ', place: 'Lippen', picture: 'ㅁ ist der geschlossene Mund.' },
+  { base: 'ㅅ', members: 'ㅅㅈㅊ', place: 'Zähne', picture: 'ㅅ ist ein Zahn – die Luft zischt daran vorbei.' },
+  { base: 'ㅇ', members: 'ㅇㅎ', place: 'Rachen', picture: 'ㅇ ist der offene Rachen.' },
+]
+
+/** Wie ein Zeichen aus einem anderen entsteht */
+export interface LetterStep {
+  from: string
+  to: string
+  /** Was dazukommt, z. B. „ein Strich“ */
+  add: string
+  /** Was das am Klang ändert */
+  effect: string
+}
+
+export const LETTER_STEPS: LetterStep[] = [
+  { from: 'ㄱ', to: 'ㅋ', add: 'ein Strich', effect: 'mit Hauch' },
+  { from: 'ㄴ', to: 'ㄷ', add: 'ein Strich obendrauf', effect: 'die Zunge schließt kurz ab' },
+  { from: 'ㄷ', to: 'ㅌ', add: 'ein Strich', effect: 'mit Hauch' },
+  { from: 'ㅁ', to: 'ㅂ', add: 'zwei Striche nach oben', effect: 'die Lippen springen auf' },
+  { from: 'ㅂ', to: 'ㅍ', add: 'ein Strich', effect: 'mit Hauch' },
+  { from: 'ㅅ', to: 'ㅈ', add: 'ein Strich obendrauf', effect: 'aus „s“ wird „dsch“' },
+  { from: 'ㅈ', to: 'ㅊ', add: 'ein Strich', effect: 'mit Hauch' },
+  { from: 'ㅇ', to: 'ㅎ', add: 'ein Hut', effect: 'aus dem Rachen kommt ein Hauch: h' },
+  { from: 'ㅏ', to: 'ㅑ', add: 'ein zweiter Strich', effect: 'ein j davor: ja' },
+  { from: 'ㅓ', to: 'ㅕ', add: 'ein zweiter Strich', effect: 'ein j davor: jo (offen)' },
+  { from: 'ㅗ', to: 'ㅛ', add: 'ein zweiter Strich', effect: 'ein j davor: jo' },
+  { from: 'ㅜ', to: 'ㅠ', add: 'ein zweiter Strich', effect: 'ein j davor: ju' },
+  { from: 'ㅏ', to: 'ㅐ', add: 'ein ㅣ dahinter', effect: 'aus a wird ä' },
+  { from: 'ㅓ', to: 'ㅔ', add: 'ein ㅣ dahinter', effect: 'aus offenem o wird e' },
+]
+
+/** Doppelkonsonanten: doppelt geschrieben = hart und angespannt (für Einführung und Tafel, nicht im Familien-Quiz) */
+export const DOUBLE_STEPS: [string, string][] = [
+  ['ㄱ', 'ㄲ'],
+  ['ㄷ', 'ㄸ'],
+  ['ㅂ', 'ㅃ'],
+  ['ㅅ', 'ㅆ'],
+  ['ㅈ', 'ㅉ'],
+]
+
+export const familyOf = (ch: string) => CONSONANT_FAMILIES.find((f) => f.members.includes(ch))
+const stepTo = (ch: string) => LETTER_STEPS.find((s) => s.to === ch)
+
+/** Alles, was die Familien-Stufe abfragt: jeder Konsonant (Mundstellung) und jedes abgeleitete Zeichen */
+export const FAMILY_ITEMS: string[] = [...new Set([...CONSONANT_FAMILIES.flatMap((f) => [...f.members]), ...LETTER_STEPS.map((s) => s.to)])]
+
+const BASIC_LETTERS = [...BASIC_CONSONANTS, ...'ㅏㅓㅗㅜㅡㅣㅑㅕㅛㅠㅐㅔ']
+
+const stepText = (s: LetterStep) => `${s.from} + ${s.add} = ${s.to}: ${s.effect}.`
+
+/**
+ * Frage zu einem Zeichen der Familien-Stufe (Eintrag „f:ㅋ“). Je nach Zeichen und Zufall:
+ * Was entsteht aus ㄱ + Strich? · Aus welchem Zeichen ist ㅋ entstanden? · Wo im Mund entsteht ㅋ?
+ */
+function familyQuestion(ch: string, rng: Rng): ChoiceQuestion {
+  const step = stepTo(ch)
+  const family = familyOf(ch)
+  const l = letter(ch)!
+  const sameKind = BASIC_LETTERS.filter((c) => letter(c)!.kind === l.kind)
+  const base = { type: 'choice' as const, itemId: `f:${ch}`, say: l.say }
+  const r = rng()
+  // Grundformen (ㄱ, ㄴ, ㅁ, ㅅ, ㅇ) und ㄹ haben keinen Vorgänger: nur die Mundstellung
+  if (step && (family ? r < 0.4 : r < 0.5))
+    return {
+      ...base,
+      prompt: `${step.from} + ${step.add}`,
+      promptLang: 'ko',
+      options: options(ch, sameKind, rng, [...confusables(ch), ...(family ? [...family.members] : [])]),
+      optionLang: 'ko',
+      answer: ch,
+      explain: stepText(step),
+      caption: 'Welches Zeichen entsteht daraus?',
+    }
+  if (step && (!family || r < 0.7))
+    return {
+      ...base,
+      prompt: ch,
+      promptLang: 'ko',
+      options: options(step.from, sameKind.filter((c) => c !== ch), rng, [...confusables(step.from), ...(family ? [...family.members] : [])]),
+      optionLang: 'ko',
+      answer: step.from,
+      explain: stepText(step),
+      caption: 'Aus welchem Zeichen ist es entstanden?',
+    }
+  const f = family!
+  return {
+    ...base,
+    prompt: ch,
+    promptLang: 'ko',
+    options: options(f.place, CONSONANT_FAMILIES.map((x) => x.place), rng),
+    optionLang: 'latin',
+    answer: f.place,
+    explain: `${ch} gehört zur Familie ${[...f.members].join(' ')} (${f.place}). ${f.picture}`,
+    caption: 'Wo im Mund entsteht dieser Laut?',
+  }
+}
+
+/** Lernkarten der Familien-Stufe: je Konsonanten-Familie eine, dazu die Vokal-Regeln */
+function familyCards(): LessonCard[] {
+  const say = (chars: string) => [...chars].map((c) => letter(c)!.say).join(' ')
+  const gloss = (chars: string) => [...chars].map((c) => ({ ko: c, de: letter(c)!.rom, say: letter(c)!.say }))
+  const consonants: LessonCard[] = CONSONANT_FAMILIES.map((f) => {
+    const steps = LETTER_STEPS.filter((s) => f.members.includes(s.to))
+    return {
+      key: `f:${f.base}`,
+      ko: [...f.members].join(' '),
+      de: f.place,
+      hint: [f.picture, ...steps.map(stepText)].join(' '),
+      say: say(f.members),
+      gloss: gloss(f.members),
+    }
+  })
+  const vowelJ = LETTER_STEPS.filter((s) => s.add === 'ein zweiter Strich')
+  const vowelI = LETTER_STEPS.filter((s) => s.add === 'ein ㅣ dahinter')
+  return [
+    ...consonants,
+    {
+      key: 'f:vokale',
+      ko: 'ㅡ ㅣ ㅏ ㅗ',
+      de: 'Erde, Mensch und Himmel',
+      hint: 'Alle Vokale bestehen aus drei Bausteinen: dem flachen Strich ㅡ (die Erde), dem aufrechten ㅣ (der Mensch) und einem kurzen Strich (die Sonne am Himmel). Steht der kurze Strich rechts oder oben (ㅏ ㅗ), klingt der Vokal hell, links oder unten (ㅓ ㅜ) dunkler.',
+      say: say('ㅡㅣㅏㅗ'),
+      gloss: gloss('ㅡㅣㅏㅓㅗㅜ'),
+    },
+    {
+      key: 'f:j',
+      ko: vowelJ.map((s) => `${s.from}→${s.to}`).join(' '),
+      de: 'Zweiter Strich = j davor',
+      hint: vowelJ.map(stepText).join(' '),
+      say: say(vowelJ.map((s) => s.to).join('')),
+      gloss: gloss(vowelJ.map((s) => s.to).join('')),
+    },
+    {
+      key: 'f:i',
+      ko: vowelI.map((s) => `${s.from}+ㅣ=${s.to}`).join(' '),
+      de: 'ㅣ dahinter = ä und e',
+      hint: vowelI.map(stepText).join(' '),
+      say: say(vowelI.map((s) => s.to).join('')),
+      gloss: gloss(vowelI.map((s) => s.to).join('')),
+    },
+  ]
+}
+
+type BlockLesson = Extract<Lesson, { kind: 'syllables' | 'build' | 'listenBuild' }>
 
 const allBlocks = (l: BlockLesson) => {
   const all: string[] = []
@@ -908,6 +1088,29 @@ function dictationQuestion(w: Word, pool: Word[], rng: Rng): TilesQuestion {
 /** Ein Satz ohne Satzzeichen am Wortende – zum Vergleichen von Lückenwörtern */
 const bare = (s: string) => s.replace(/[.,!?]/g, '')
 
+/**
+ * Silbe hören und aus einzelnen Zeichen bauen (Eintrag „hb:간“).
+ * Ablenker sind ähnliche Zeichen (ㄱ/ㅋ, ㅓ/ㅗ …) – so muss man genau hinhören.
+ */
+function listenBuildQuestion(s: string, lesson: Extract<Lesson, { kind: 'listenBuild' }>, rng: Rng): TilesQuestion {
+  const answer = jamoOf(s)
+  const near = [...new Set(answer.flatMap(confusables))].filter((c) => BASIC_LETTERS.includes(c) && !answer.includes(c))
+  const fill = [...new Set([...lesson.initials, ...lesson.vowels, ...lesson.finals.filter(Boolean)])].filter((c) => !answer.includes(c) && !near.includes(c))
+  const extra = [...shuffle(near, rng).slice(0, 2), ...shuffle(fill, rng)].slice(0, 3)
+  return {
+    type: 'tiles',
+    itemId: `hb:${s}`,
+    prompt: `${s} – ${romanizeSyllable(s)}`,
+    word: s,
+    answer,
+    tiles: shuffle([...answer, ...extra], rng),
+    audio: true,
+    say: s,
+    explain: `${blockParts(s)} = ${s}`,
+    caption: 'Hör zu und bau die Silbe aus den Zeichen',
+  }
+}
+
 /** Lückensatz: ein Wort fehlt, das passende wählen */
 function clozeQuestion(s: Sentence, all: Sentence[], rng: Rng): ChoiceQuestion {
   // Lieber Inhaltswörter als die erste Anrede ausblenden
@@ -993,7 +1196,7 @@ function mixInReview(qs: Question[], lesson: Lesson, p: HangulProgress, rng: Rng
   const group = lessonGroup(lesson)
   const prev = LESSONS.slice(0, LESSONS.indexOf(lesson))
     .reverse()
-    .find((l) => lessonGroup(l) === group && (p.best[l.id] ?? 0) >= PASS_SCORE)
+    .find((l) => lessonGroup(l) === group && l.kind !== 'families' && (p.best[l.id] ?? 0) >= PASS_SCORE)
   if (!prev) return qs
   const ids = new Set(qs.map((q) => q.itemId))
   const review = buildRound(prev, p, rng, 'easy')
@@ -1060,6 +1263,10 @@ function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, d: Difficulty):
       return pickWeighted(lesson.dialogs, (x) => `g:${x.a.ko}`, p, ROUND_SIZE, rng, true).map((x) => dialogQuestion(x, lesson.dialogs, rng))
     case 'speak':
       return pickWeighted(speakItems(lesson), (x) => `sp:${x.ko}`, p, ROUND_SIZE, rng, true).map(speakQuestion)
+    case 'families':
+      return pickWeighted(FAMILY_ITEMS, (c) => `f:${c}`, p, ROUND_SIZE, rng, true).map((c) => familyQuestion(c, rng))
+    case 'listenBuild':
+      return pickWeighted(shuffle(allBlocks(lesson), rng), (s) => `hb:${s}`, p, ROUND_SIZE, rng, true).map((s) => listenBuildQuestion(s, lesson, rng))
   }
 }
 
@@ -1142,6 +1349,12 @@ export function questionForItem(itemId: string, rng: Rng = Math.random): Questio
       }
       return undefined
     }
+    case 'f':
+      return FAMILY_ITEMS.includes(key) ? familyQuestion(key, rng) : undefined
+    case 'hb': {
+      const lesson = lessonsOf('listenBuild').find((x) => inBlocks(x, key))
+      return lesson && listenBuildQuestion(key, lesson, rng)
+    }
   }
 }
 
@@ -1160,7 +1373,7 @@ export type Skill = 'read' | 'listen' | 'understand' | 'speak'
 
 export function skillOf(itemId: string): Skill {
   const [prefix] = splitItem(itemId)
-  if (prefix === 'h' || prefix === 'd') return 'listen'
+  if (prefix === 'h' || prefix === 'd' || prefix === 'hb') return 'listen'
   if (prefix === 'sp') return 'speak'
   if (prefix === 'm' || prefix === 's' || prefix === 'o' || prefix === 'c' || prefix === 'g') return 'understand'
   return 'read'
@@ -1244,7 +1457,7 @@ export const groupPassed = (group: LessonGroup, p: HangulProgress) => LESSONS.fi
 
 /** Boss-Runde: gemischte Prüfung über alle geübten Einträge einer Gruppe, die schwächsten bevorzugt */
 export function makeBossRound(group: LessonGroup, p: HangulProgress, rng: Rng = Math.random): Question[] {
-  const prefixes: Record<LessonGroup, string[]> = { read: ['', 'b', 'w'], understand: ['m', 's'], drama: ['o', 'c', 'g'], hear: ['h', 'd', 'sp'] }
+  const prefixes: Record<LessonGroup, string[]> = { read: ['', 'b', 'w', 'f', 'hb'], understand: ['m', 's'], drama: ['o', 'c', 'g'], hear: ['h', 'd', 'sp'] }
   const ids = practicedItems(p).filter((id) => prefixes[group].includes(splitItem(id)[0]))
   const picked = pickWeighted(ids, (id) => id, p, Math.min(BOSS_SIZE, ids.length), rng, true)
   return withDifficulty('normal', () =>
@@ -1299,6 +1512,12 @@ export function whyWrong(q: Question, given: string | undefined): string | undef
     if (prefix === 'h') {
       const l = LETTERS.find((x) => x.say === given)
       if (q.optionLang === 'ko' && decompose(given)) return `${given} klingt „${romanizeSyllable(given)}“${l ? ` – ${l.hint}` : ''}`
+    }
+    if (prefix === 'f') {
+      const l = LETTERS.find((x) => x.ch === given)
+      if (l) return `${l.ch} = ${l.rom}${familyOf(l.ch) ? ` – Familie ${[...familyOf(l.ch)!.members].join(' ')} (${familyOf(l.ch)!.place})` : ''}`
+      const f = CONSONANT_FAMILIES.find((x) => x.place === given)
+      return f && `${f.place}: ${[...f.members].join(' ')}`
     }
     if (prefix === 'g') {
       const d = DIALOGS.find((x) => x.b.ko === given)
@@ -1493,6 +1712,23 @@ export function makeMemory(cards: GameCard[], rng: Rng = Math.random): GameCard[
   return shuffle(words.length >= MEMORY_PAIRS ? words : cards, rng).slice(0, MEMORY_PAIRS)
 }
 
+// ---------- Silbentabelle ----------
+
+/** Zeilen der Silbentabelle: alle Anlaute in Lernreihenfolge */
+export const TABLE_INITIALS = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㄸㅃㅆㅉ'
+/** Spalten der Silbentabelle, in Gruppen zum Umschalten */
+export const TABLE_VOWELS: { id: string; label: string; vowels: string }[] = [
+  { id: 'basic', label: 'Grundvokale', vowels: 'ㅏㅓㅗㅜㅡㅣ' },
+  { id: 'j', label: 'Mit j, ㅐ und ㅔ', vowels: 'ㅑㅕㅛㅠㅐㅔ' },
+  { id: 'mixed', label: 'Zusammengesetzt', vowels: 'ㅒㅖㅘㅙㅚㅝㅞㅟㅢ' },
+]
+
+/** Wie gut sitzt eine Silbe? Das Beste aus Lesen, Baukasten und Hören & bauen (0–5) */
+export const syllableLevel = (p: HangulProgress, s: string) => Math.max(p.items[s] ?? 0, p.items[`b:${s}`] ?? 0, p.items[`hb:${s}`] ?? 0)
+
+/** Hat man diese Silbe schon geübt (irgendwo)? */
+export const syllableSeen = (p: HangulProgress, s: string) => [s, `b:${s}`, `hb:${s}`].some((id) => p.items[id] !== undefined)
+
 // ---------- Aussprache ----------
 
 /**
@@ -1507,7 +1743,8 @@ export function spokenTexts(): string[] {
   const addSentence = (s: Sentence) => (add(s.ko), s.tokens.forEach((t) => add(t.ko)))
   for (const l of LETTERS) add(l.say)
   for (const l of LESSONS) {
-    if (l.kind === 'syllables' || l.kind === 'build') allBlocks(l).forEach(add)
+    if (l.kind === 'syllables' || l.kind === 'build' || l.kind === 'listenBuild') allBlocks(l).forEach(add)
+    if (l.kind === 'families') familyCards().forEach((c) => add(c.say))
     if (l.kind === 'meaning' || l.kind === 'spell' || l.kind === 'listenWords') l.words.forEach((w) => add(w.ko))
     if (l.kind === 'sentences' || l.kind === 'cloze') l.sentences.forEach(addSentence)
     if (l.kind === 'listen') l.contrasts.forEach((c) => c.syllables.forEach(add))
@@ -1516,6 +1753,7 @@ export function spokenTexts(): string[] {
   }
   for (const s of STORIES) s.lines.forEach(addSentence)
   DRAMA_WORDS.forEach((w) => add(w.ko))
+  for (const row of TABLE_INITIALS) for (const v of TABLE_VOWELS.flatMap((g) => [...g.vowels])) add(compose(row, v))
   return [...out].sort()
 }
 
@@ -1531,8 +1769,8 @@ export interface LessonCard {
   emoji?: string
   /** Wird beim Zeigen vorgelesen */
   say: string
-  /** Sätze: jedes Wort mit Bedeutung */
-  gloss?: { ko: string; de: string }[]
+  /** Sätze: jedes Wort mit Bedeutung (say: was beim Antippen vorgelesen wird, sonst ko) */
+  gloss?: { ko: string; de: string; say?: string }[]
 }
 
 const wordCard = (w: Word): LessonCard => ({ key: w.ko, ko: w.ko, rom: w.rom, de: w.de, hint: w.hint, emoji: emojiFor(w.ko), say: w.ko })
@@ -1540,7 +1778,7 @@ const sentenceCard = (s: Sentence): LessonCard => ({ key: s.ko, ko: s.ko, de: s.
 
 /**
  * Alles, was eine Stufe abfragt – zum Lernen vor der ersten Runde.
- * Silben- und Baukasten-Stufen haben keine Karten: Sie setzen nur gelernte Zeichen zusammen und werden mit Beispielen erklärt.
+ * Silben-, Baukasten- und Hören-&-bauen-Stufen haben keine Karten: Sie setzen nur gelernte Zeichen zusammen und werden mit Beispielen erklärt.
  */
 export function lessonCards(lesson: Lesson): LessonCard[] {
   switch (lesson.kind) {
@@ -1570,6 +1808,8 @@ export function lessonCards(lesson: Lesson): LessonCard[] {
       return lesson.dialogs.map((d) => ({ key: d.a.ko, ko: d.a.ko, de: d.a.de, say: d.a.ko, gloss: [d.a, d.b] }))
     case 'speak':
       return [...lesson.words.map(wordCard), ...lesson.sentences.map(sentenceCard)]
+    case 'families':
+      return familyCards()
     default:
       return []
   }

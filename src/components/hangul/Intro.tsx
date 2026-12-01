@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
-import { ROUND_SIZE, compose, lessonCards, letter, type Lesson } from '../../lib/hangul'
+import { CONSONANT_FAMILIES, DOUBLE_STEPS, LETTER_STEPS, ROUND_SIZE, compose, lessonCards, letter, type Lesson } from '../../lib/hangul'
 import { speakKorean, useSpeech } from '../../lib/speech'
 import { CONTRASTS } from '../../lib/koreanContent'
 
 const PREVIEW: Record<string, string> = {
   silben1: '가 너 도 루',
+  hoerbau1: '🔊 ㄱ + ㅏ = ?',
+  familien: 'ㄱ→ㅋ  ㅅ→ㅈ→ㅊ  ㅏ→ㅑ',
+  hoerbau2: '🔊 ㅂ + ㅏ + ㅂ = ?',
   batchim: '간 공 밥 일',
   woerter: '사랑해',
   bauen: 'ㄱ+ㅏ+ㄴ = 간',
@@ -34,6 +37,7 @@ const CARD_NOUN: Partial<Record<Lesson['kind'], string>> = {
   dialog: 'Dialoge',
   listen: 'Lautgruppen',
   speak: 'Wörter und Sätze',
+  families: 'Familien und Regeln',
 }
 
 /** Erklärungen für die Wort-Stufen: worum es geht und was man sich merken kann */
@@ -132,7 +136,57 @@ export default function Intro({
             Unten im Block kann noch ein Konsonant stehen – der <b>Schlusskonsonant</b> (Batchim). Am Silbenende klingen manche Zeichen anders:
           </p>
           <Blocks items={[['ㄱ', 'ㅏ', 'ㄴ'], ['ㅂ', 'ㅏ', 'ㅂ'], ['ㄱ', 'ㅗ', 'ㅇ'], ['ㅇ', 'ㅣ', 'ㄹ']]} note="ㄱ → k, ㄹ → l, ㅂ → p, ㅇ → ng" />
-          <p className="text-stone-600 dark:text-rose-100/70">Neu sind auch die behauchten Konsonanten und die Vokale mit j aus den letzten beiden Stufen.</p>
+          <p className="text-stone-600 dark:text-rose-100/70">Neu sind auch die behauchten Konsonanten und die Vokale mit j aus den Stufen davor.</p>
+        </div>
+      )}
+
+      {lesson.kind === 'families' && (
+        <div className="card space-y-4 p-5 text-sm leading-relaxed">
+          <p>
+            Hangul wurde geplant erfunden: Die Zeichen sind keine Zufallsformen, sondern <b>Familien</b>. Wer das System kennt, muss sich nicht 24 Zeichen einzeln merken, sondern nur
+            ein paar Grundformen und Regeln.
+          </p>
+          <p>
+            <b>1. Die Grundform zeigt den Mund.</b> Jede Konsonanten-Familie entsteht an derselben Stelle:
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {CONSONANT_FAMILIES.map((f) => (
+              <div key={f.base} className="rounded-xl bg-rose-50 px-3 py-2 dark:bg-white/5">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <Chars chars={f.members} />
+                  <span className="font-semibold">{f.place}</span>
+                </div>
+                <div className="text-xs text-stone-600 dark:text-rose-100/70">{f.picture}</div>
+              </div>
+            ))}
+          </div>
+          <p>
+            <b>2. Ein Strich mehr heißt mehr Hauch.</b> Gleiche Stelle im Mund, nur kräftiger:
+          </p>
+          <Steps steps={LETTER_STEPS.filter((s) => letter(s.to)!.kind === 'consonant').map((s) => [s.from, s.to])} />
+          <p>
+            <b>3. Bei Vokalen macht ein zweiter Strich ein j davor</b>, und ein ㅣ dahinter macht aus ㅏ ein ä und aus ㅓ ein e:
+          </p>
+          <Steps steps={LETTER_STEPS.filter((s) => letter(s.to)!.kind === 'vowel').map((s) => [s.from, s.to])} />
+          <p className="text-stone-600 dark:text-rose-100/70">
+            Später kommt noch eine Regel dazu: Doppelt geschrieben klingt hart und angespannt, z. B. {DOUBLE_STEPS.map(([a, b]) => `${a}→${b}`).join(', ')}.
+          </p>
+        </div>
+      )}
+
+      {lesson.kind === 'listenBuild' && (
+        <div className="card space-y-4 p-5 text-sm leading-relaxed">
+          <p>
+            Jetzt geht es <b>vom Ohr zur Schrift</b>: Du hörst eine Silbe und baust sie aus einzelnen Zeichen. So verbindest du Laut und Zeichen direkt – genau das brauchst du,
+            wenn du später Wörter aus Dramen aufschreiben willst.
+          </p>
+          <Blocks
+            items={lesson.finals.some(Boolean) ? [['ㅂ', 'ㅏ', 'ㅂ'], ['ㄱ', 'ㅗ', 'ㅇ'], ['ㅎ', 'ㅏ']] : [['ㄱ', 'ㅏ'], ['ㄴ', 'ㅜ'], ['ㅁ', 'ㅓ']]}
+            note={lesson.finals.some(Boolean) ? 'Anlaut + Vokal + Schlusskonsonant – manche Silben haben keinen' : 'Erst der Anlaut, dann der Vokal'}
+          />
+          <p className="text-stone-600 dark:text-rose-100/70">
+            Unter den Kacheln sind ähnliche Zeichen (ㄱ und ㅋ, ㅓ und ㅗ …) – hör genau hin. Taste R spielt nochmal ab, L langsam. Kommst du nicht weiter, hilft „💡 Tipp“ (T).
+          </p>
         </div>
       )}
 
@@ -317,6 +371,36 @@ export default function Intro({
           </>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Zeichen zum Antippen und Anhören */
+function Chars({ chars }: { chars: string }) {
+  return (
+    <span className="flex gap-1">
+      {[...chars].map((c) => (
+        <button key={c} type="button" onClick={() => speakKorean(letter(c)!.say)} className="ko text-2xl font-bold text-pink-700 dark:text-pink-300" title={letter(c)!.rom}>
+          {c}
+        </button>
+      ))}
+    </span>
+  )
+}
+
+/** Zeigt Ableitungen wie ㄱ → ㅋ, jeweils zum Anhören */
+function Steps({ steps }: { steps: [string, string][] }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {steps.map(([a, b]) => (
+        <span key={a + b} className="flex items-center gap-1 rounded-xl bg-rose-50 px-3 py-1 dark:bg-white/5">
+          <Chars chars={a} />
+          <span className="text-stone-400" aria-hidden>
+            →
+          </span>
+          <Chars chars={b} />
+        </span>
+      ))}
     </div>
   )
 }
