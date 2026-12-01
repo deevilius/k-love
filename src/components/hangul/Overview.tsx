@@ -16,7 +16,6 @@ import {
   groupPassed,
   isUnlocked,
   nextOpenLesson,
-  itemLabel,
   knownLetters,
   lessonGroup,
   letter,
@@ -25,6 +24,13 @@ import {
   rankFor,
   skillLevels,
   SKILLS,
+  TABLE_INITIALS,
+  TABLE_VOWELS,
+  compose,
+  decompose,
+  romanizeSyllable,
+  syllableLevel,
+  syllableSeen,
   todayPoints,
   wordOfDay,
   type HangulProgress,
@@ -123,21 +129,7 @@ export default function Overview({
         <div className="space-y-6" role="tabpanel" aria-label="Lernen">
           <StatusStrip progress={progress} onOpen={() => onTab('progress')} />
           <NextUp progress={progress} on={on} />
-          {GROUPS.map(([group, heading, note]) => {
-            const lessons = LESSONS.filter((l) => lessonGroup(l) === group)
-            return (
-              <section key={group}>
-                <h2 className="h-display mb-3 text-lg font-bold">{heading}</h2>
-                {note && !lessons.some((l) => isUnlocked(l, progress)) && <p className="-mt-2 mb-3 text-sm text-stone-500 dark:text-rose-100/60">{note}</p>}
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {lessons.map((l, i) => (
-                    <LessonCard key={l.id} lesson={l} n={i + 1} progress={progress} onOpen={on.onOpen} />
-                  ))}
-                  <BossCard group={group} progress={progress} onStart={() => on.onBoss(group)} />
-                </div>
-              </section>
-            )
-          })}
+          <LearningPath progress={progress} on={on} />
           {!progress.unlockAll && !allPassed && (
             <div className="text-center">
               <button type="button" className="btn-ghost text-xs" onClick={unlockAll}>
@@ -155,6 +147,7 @@ export default function Overview({
             <Games cards={practicedCards(progress).length} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} />
             <Stories progress={progress} onStory={on.onStory} />
           </section>
+          <SyllableTable progress={progress} />
         </div>
       )}
 
@@ -337,36 +330,27 @@ function NextUp({ progress, on }: { progress: HangulProgress; on: OverviewAction
         </button>
       )}
       {canMix && (
-        <button type="button" onClick={on.onMix} className="card flex w-full items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md">
-          <span className="text-3xl" aria-hidden>
+        <button type="button" onClick={on.onMix} className="card flex w-full items-center gap-3 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:shadow-md">
+          <span className="text-2xl" aria-hidden>
             {due > 0 ? '🔁' : '🎉'}
           </span>
           <span className="flex-1">
             <span className="block font-bold">{due > 0 ? `Heute dran: ${due} ${due === 1 ? 'Wiederholung' : 'Wiederholungen'}` : 'Alles wiederholt!'}</span>
-            <span className="block text-sm text-stone-600 dark:text-rose-100/70">
-              {due > 0 ? 'Gemischt über alle Stufen – was du gerade zu vergessen beginnst.' : 'Für heute ist nichts fällig. Lust auf eine freie Runde?'}
-            </span>
           </span>
-          <span className={due > 0 ? 'btn-primary pointer-events-none' : 'btn-outline pointer-events-none'}>{due > 0 ? 'Wiederholen' : 'Üben'}</span>
+          <span className={cx('pointer-events-none px-3 py-1 text-sm', due > 0 ? 'btn-primary' : 'btn-outline')}>{due > 0 ? 'Wiederholen' : 'Üben'}</span>
         </button>
       )}
       {mistakes.length > 0 && (
-        <button type="button" onClick={on.onMistakes} className="card flex w-full items-center gap-4 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md">
-          <span className="text-3xl" aria-hidden>
+        <button type="button" onClick={on.onMistakes} className="card flex w-full items-center gap-3 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:shadow-md">
+          <span className="text-2xl" aria-hidden>
             📕
           </span>
           <span className="min-w-0 flex-1">
             <span className="block font-bold">
               Fehlerheft: {mistakes.length} {mistakes.length === 1 ? 'Eintrag' : 'Einträge'}
             </span>
-            <span className="ko block truncate text-sm text-stone-600 dark:text-rose-100/70">
-              {mistakes
-                .slice(0, 6)
-                .map((m) => itemLabel(m.id))
-                .join(' · ')}
-            </span>
           </span>
-          <span className="btn-outline pointer-events-none">Üben</span>
+          <span className="btn-outline pointer-events-none px-3 py-1 text-sm">Üben</span>
         </button>
       )}
     </div>
@@ -429,6 +413,122 @@ function HangulTable({ progress }: { progress: HangulProgress }) {
       )}
     </section>
   )
+}
+
+// ---------- Silbentabelle ----------
+
+/** Alle Silben zum Antippen und Anhören: Anlaute in den Zeilen, Vokale in den Spalten */
+function SyllableTable({ progress }: { progress: HangulProgress }) {
+  const [group, setGroup] = useState(TABLE_VOWELS[0].id)
+  const [selected, setSelected] = useState<string | null>(null)
+  const vowels = [...(TABLE_VOWELS.find((g) => g.id === group) ?? TABLE_VOWELS[0]).vowels]
+  const learned = (ch: string) => progress.items[ch] !== undefined
+  const pick = (s: string) => {
+    setSelected(s)
+    speakKorean(s)
+  }
+  const sel = selected ? decomposeParts(selected) : undefined
+  return (
+    <section className="card space-y-4 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="h-display text-lg font-bold">🔤 Silbentabelle</h2>
+          <p className="text-sm text-stone-500 dark:text-rose-100/70">
+            Jede Zeile ein Anlaut, jede Spalte ein Vokal. Tippe eine Silbe an, um sie zu hören. Grün = sitzt, gelb = schon geübt, blass = Zeichen noch nicht gelernt.
+          </p>
+        </div>
+        <div className="inline-flex flex-wrap rounded-full bg-rose-100 p-1 dark:bg-white/10" role="radiogroup" aria-label="Vokale">
+          {TABLE_VOWELS.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              role="radio"
+              aria-checked={group === g.id}
+              onClick={() => setGroup(g.id)}
+              className={cx(
+                'rounded-full px-3 py-1 text-sm font-semibold transition',
+                group === g.id ? 'bg-white text-pink-700 shadow-sm dark:bg-pink-600 dark:text-white' : 'text-stone-600 hover:text-pink-700 dark:text-rose-100/70',
+              )}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="ko w-full border-separate border-spacing-1 text-center">
+          <thead>
+            <tr>
+              <th className="w-12" />
+              {vowels.map((v) => (
+                <th key={v} scope="col" className={cx('text-xl font-bold', !learned(v) && 'opacity-40')}>
+                  <button type="button" onClick={() => speakKorean(letter(v)!.say)} title={letter(v)!.rom}>
+                    {v}
+                    <span className="block font-sans text-[10px] font-semibold text-stone-500 dark:text-rose-100/60">{letter(v)!.rom}</span>
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[...TABLE_INITIALS].map((c) => (
+              <tr key={c}>
+                <th scope="row" className={cx('text-xl font-bold', !learned(c) && 'opacity-40')}>
+                  <button type="button" onClick={() => speakKorean(letter(c)!.say)} title={letter(c)!.rom}>
+                    {c}
+                  </button>
+                </th>
+                {vowels.map((v) => {
+                  const s = compose(c, v)
+                  const level = syllableLevel(progress, s)
+                  const known = learned(c) && learned(v)
+                  return (
+                    <td key={v}>
+                      <button
+                        type="button"
+                        onClick={() => pick(s)}
+                        aria-label={`${s}: ${romanizeSyllable(s)}`}
+                        className={cx(
+                          'w-full min-w-10 rounded-lg py-1.5 text-xl font-bold transition hover:scale-105',
+                          level >= KNOWN_LEVEL
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
+                            : syllableSeen(progress, s)
+                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'
+                              : 'bg-rose-50 text-stone-600 dark:bg-white/5 dark:text-rose-100/70',
+                          !known && 'opacity-40',
+                          selected === s && 'ring-2 ring-pink-500',
+                        )}
+                      >
+                        {s}
+                      </button>
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {selected && sel && (
+        <div className="flex flex-wrap items-center gap-4 rounded-xl bg-rose-50 p-3 dark:bg-white/5" aria-live="polite">
+          <span className="ko text-4xl font-bold">{selected}</span>
+          <div className="flex-1 text-sm">
+            <div className="font-extrabold">{romanizeSyllable(selected)}</div>
+            <div className="ko text-stone-600 dark:text-rose-100/70">
+              {sel.map((c) => `${c} (${letter(c)?.rom ?? c})`).join(' + ')} = {selected}
+            </div>
+          </div>
+          <ListenButtons text={selected} />
+        </div>
+      )}
+    </section>
+  )
+}
+
+/** 가 → [ㄱ, ㅏ] */
+const decomposeParts = (s: string) => {
+  const d = decompose(s)
+  return d ? [d.initial, d.vowel, d.final].filter(Boolean) : undefined
 }
 
 // ---------- Rang ----------
@@ -752,6 +852,114 @@ function Skills({ progress }: { progress: HangulProgress }) {
   )
 }
 
+// ---------- Lernweg: die Bereiche zum Auf- und Zuklappen ----------
+
+const GROUP_ICON: Record<LessonGroup, string> = { read: '👀', understand: '💬', drama: '🎞️', hear: '🎧' }
+
+/** Gesperrte Stufen, die man auf einmal sieht – der Rest bleibt hinter „weitere zeigen“ */
+const LOCKED_PREVIEW = 1
+
+/**
+ * Alle Bereiche als aufklappbare Zeilen. Offen ist zuerst nur der Bereich, in dem es gerade weitergeht –
+ * so sieht man den eigenen Weg statt dreißig Karten auf einmal.
+ */
+function LearningPath({ progress, on }: { progress: HangulProgress; on: OverviewActions }) {
+  const current = useMemo(() => {
+    const next = nextOpenLesson(progress)
+    if (LESSONS.some((l) => waitsForHangul(l, progress))) return 'read'
+    return next ? lessonGroup(next) : undefined
+    // Nur beim ersten Anzeigen – danach entscheidet man selbst, was offen ist
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const [open, setOpen] = useState<Set<LessonGroup>>(() => new Set(current ? [current] : []))
+  const toggle = (g: LessonGroup) =>
+    setOpen((s) => {
+      const n = new Set(s)
+      if (n.has(g)) n.delete(g)
+      else n.add(g)
+      return n
+    })
+  return (
+    <section className="space-y-3">
+      <h2 className="h-display text-lg font-bold">Dein Lernweg</h2>
+      {GROUPS.map(([group, heading, note]) => (
+        <GroupSection key={group} group={group} heading={heading} note={note} progress={progress} open={open.has(group)} onToggle={() => toggle(group)} on={on} />
+      ))}
+    </section>
+  )
+}
+
+function GroupSection({
+  group,
+  heading,
+  note,
+  progress,
+  open,
+  onToggle,
+  on,
+}: {
+  group: LessonGroup
+  heading: string
+  note: string
+  progress: HangulProgress
+  open: boolean
+  onToggle: () => void
+  on: OverviewActions
+}) {
+  const [showAll, setShowAll] = useState(false)
+  const lessons = LESSONS.filter((l) => lessonGroup(l) === group)
+  const passed = lessons.filter((l) => (progress.best[l.id] ?? 0) >= PASS_SCORE).length
+  const anyOpen = lessons.some((l) => isUnlocked(l, progress))
+  const crowned = gameOf(progress).crowns.includes(group)
+  const next = lessons.find((l) => isUnlocked(l, progress) && (progress.best[l.id] ?? 0) < PASS_SCORE)
+  // Gesperrte Stufen: nur die ersten zeigen, der Rest auf Wunsch
+  const lockedIds = lessons.filter((l) => !isUnlocked(l, progress)).map((l) => l.id)
+  const hidden = showAll ? [] : lockedIds.slice(LOCKED_PREVIEW)
+  const visible = lessons.filter((l) => !hidden.includes(l.id))
+  const done = passed === lessons.length
+  return (
+    <div className={cx('card overflow-hidden', !anyOpen && 'opacity-70')}>
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-4 p-4 text-left transition hover:bg-rose-50/60 dark:hover:bg-white/5">
+        <span className="text-2xl" aria-hidden>
+          {crowned ? '👑' : anyOpen ? GROUP_ICON[group] : '🔒'}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="font-bold">{heading}</span>
+            <span className="text-xs font-semibold text-stone-500 tabular-nums dark:text-rose-100/60">
+              {done ? '✓ alle geschafft' : `${passed} von ${lessons.length} geschafft`}
+            </span>
+          </span>
+          <span className="mt-1 block">
+            <Bar value={passed / lessons.length} className={done ? 'from-emerald-400 to-emerald-500' : 'from-pink-500 to-purple-500'} thin />
+          </span>
+          <span className="mt-1 block truncate text-xs text-stone-500 dark:text-rose-100/60">
+            {!anyOpen ? note : next ? `Weiter mit: ${next.title}` : done ? (crowned ? 'Krone gewonnen' : 'Der Boss wartet') : ''}
+          </span>
+        </span>
+        <span className={cx('text-stone-400 transition', open && 'rotate-90')} aria-hidden>
+          ▸
+        </span>
+      </button>
+      {open && (
+        <div className="space-y-3 border-t border-rose-100 p-4 dark:border-white/10">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((l) => (
+              <LessonCard key={l.id} lesson={l} n={lessons.indexOf(l) + 1} progress={progress} onOpen={on.onOpen} />
+            ))}
+            <BossCard group={group} progress={progress} onStart={() => on.onBoss(group)} />
+          </div>
+          {lockedIds.length > LOCKED_PREVIEW && (
+            <button type="button" className="text-xs font-semibold text-pink-700 hover:underline dark:text-pink-300" onClick={() => setShowAll(!showAll)} aria-expanded={showAll}>
+              {showAll ? '▾ Gesperrte Stufen ausblenden' : `▸ ${hidden.length} weitere ${hidden.length === 1 ? 'Stufe' : 'Stufen'} zeigen`}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ---------- Stufen und Boss ----------
 
 function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: number; progress: HangulProgress; onOpen: (l: Lesson) => void }) {
@@ -765,7 +973,7 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
       disabled={!open}
       onClick={() => onOpen(l)}
       className={cx(
-        'card relative flex items-center gap-4 p-4 text-left transition',
+        'card relative flex items-center gap-3 p-3 text-left transition',
         open ? 'hover:-translate-y-0.5 hover:shadow-md' : 'opacity-55',
         passed && 'border-emerald-200 dark:border-emerald-500/30',
       )}
@@ -778,7 +986,7 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
       )}
       <span
         className={cx(
-          'grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-extrabold',
+          'grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-extrabold',
           passed ? 'bg-emerald-500 text-white' : open ? 'bg-pink-600 text-white' : 'bg-stone-200 text-stone-500 dark:bg-white/10 dark:text-stone-400',
         )}
       >
@@ -786,7 +994,7 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-bold">{l.title}</span>
-        <span className="ko block truncate text-lg text-stone-500 dark:text-rose-100/70">{preview(l)}</span>
+        <span className="ko block truncate text-base text-stone-500 dark:text-rose-100/70">{preview(l)}</span>
       </span>
       {best !== undefined && (
         <span className="text-right text-xs font-bold text-stone-500 tabular-nums dark:text-rose-100/60">
@@ -801,20 +1009,21 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
 
 function BossCard({ group, progress, onStart }: { group: LessonGroup; progress: HangulProgress; onStart: () => void }) {
   const boss = BOSS[group]
-  const ready = groupPassed(group, progress)
   const crowned = gameOf(progress).crowns.includes(group)
+  // Wer die Krone schon hat, behält den Boss – auch wenn später neue Stufen dazukommen
+  const ready = crowned || groupPassed(group, progress)
   return (
     <button
       type="button"
       disabled={!ready}
       onClick={onStart}
       className={cx(
-        'card flex items-center gap-4 border-dashed p-4 text-left transition',
+        'card flex items-center gap-3 border-dashed p-3 text-left transition',
         ready ? 'border-amber-300 bg-gradient-to-r from-amber-50 to-rose-50 hover:-translate-y-0.5 hover:shadow-md dark:from-amber-500/10 dark:to-rose-500/10' : 'opacity-55',
       )}
       title={ready ? undefined : 'Erst alle Stufen dieses Bereichs schaffen'}
     >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-amber-400 text-xl" aria-hidden>
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-400 text-lg" aria-hidden>
         {crowned ? '👑' : ready ? boss.emoji : '🔒'}
       </span>
       <span className="min-w-0 flex-1">

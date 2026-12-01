@@ -92,7 +92,7 @@ export default function LearnCards({
         {card.gloss && (
           <div className="flex flex-wrap justify-center gap-2 pt-1">
             {card.gloss.map((g, k) => (
-              <button key={k} type="button" onClick={() => speakKorean(g.ko)} className="rounded-xl bg-rose-50 px-3 py-2 dark:bg-white/5">
+              <button key={k} type="button" onClick={() => speakKorean(g.say ?? g.ko)} className="rounded-xl bg-rose-50 px-3 py-2 dark:bg-white/5">
                 <span className="ko block text-xl font-bold">{g.ko}</span>
                 <span className="block text-xs text-stone-600 dark:text-rose-100/70">{g.de}</span>
               </button>

@@ -50,7 +50,7 @@ describe('Aufnahmen decken alles ab, was vorgelesen wird', () => {
   it('Lernkarten: jede Stufe mit festen Einträgen hat Karten, alles darauf ist eingesprochen', () => {
     for (const l of LESSONS) {
       const cards = lessonCards(l)
-      if (l.kind !== 'syllables' && l.kind !== 'build') expect(cards.length, `${l.id} braucht Lernkarten`).toBeGreaterThan(0)
+      if (l.kind !== 'syllables' && l.kind !== 'build' && l.kind !== 'listenBuild') expect(cards.length, `${l.id} braucht Lernkarten`).toBeGreaterThan(0)
       // Alles, was die Runde abfragt, kam vorher auf einer Karte vor (Zeichen-Stufen wiederholen zusätzlich frühere Zeichen)
       if (l.kind === 'meaning' || l.kind === 'spell' || l.kind === 'words') {
         const shown = new Set(cards.map((c) => c.ko))
@@ -60,7 +60,7 @@ describe('Aufnahmen decken alles ab, was vorgelesen wird', () => {
       }
       for (const c of cards) {
         expect(spoken.has(normalizeSpoken(c.say)), `${c.say} (${l.id}) hat keine Aufnahme`).toBe(true)
-        c.gloss?.forEach((g) => expect(spoken.has(normalizeSpoken(g.ko))).toBe(true))
+        c.gloss?.forEach((g) => expect(spoken.has(normalizeSpoken(g.say ?? g.ko)), `${g.say ?? g.ko} (${l.id}) hat keine Aufnahme`).toBe(true))
       }
     }
   })

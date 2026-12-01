@@ -15,6 +15,18 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Hangul lernst du jetzt nicht mehr Zeichen für Zeichen auswendig, sondern verstehst das System dahinter – und übst Silben mit dem Ohr.
+
+### ✨ Neu
+- **Buchstaben-Familien** – Die neue Stufe nach „Vokale mit j“ zeigt, wie die Zeichen zusammenhängen: Die Grundform zeigt die Stellung im Mund, ein Strich mehr bringt Hauch (ㄱ → ㅋ), ein zweiter Strich macht aus ㅏ ein ㅑ. Mit Lernkarten und Fragen wie „Was entsteht aus ㄱ und einem Strich?“.
+- **Silben hören & bauen** – Du hörst eine Silbe und setzt sie aus einzelnen Zeichen zusammen, erst ohne, später mit Schlusskonsonant. Unter den Kacheln liegen ähnliche Zeichen wie ㄱ und ㅋ, damit du genau hinhörst. Die beiden Stufen findest du unter „Hangul lesen“.
+- **Silbentabelle** – Unter „Üben & Spiele“ siehst du alle Silben in einer Tabelle, Anlaute in den Zeilen, Vokale in den Spalten. Tippe eine an, um sie zu hören. Farben zeigen, welche Silben schon sitzen.
+
+### 👍 Verbessert
+- **Übersichtlicher Koreanisch-Trainer** – Unter „Lernen“ siehst du jetzt deinen Lernweg statt aller Stufen auf einmal. Jeder Bereich ist eine Zeile mit Fortschritt und der nächsten Stufe. Aufgeklappt ist nur der Bereich, in dem es gerade weitergeht, die anderen öffnest du mit einem Klick. Gesperrte Stufen zeigt K-Love erst auf Wunsch. Wiederholungen und Fehlerheft sind kompakter.
+
+Dein Lernstand bleibt vollständig erhalten. Alle Stufen, die du schon geöffnet hast, bleiben offen, und Kronen behältst du.
+
 ## 0.14.0 – 2026-11-29
 
 Der Koreanisch-Trainer hilft dir jetzt mehr beim Lernen: mit Tipps, genauen Hinweisen zu Fehlern und einem sanfteren Weg von der Schrift zu Wörtern und Sätzen.
