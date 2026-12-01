@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.15.0 – 2026-12-01
+
 Hangul lernst du jetzt nicht mehr Zeichen für Zeichen auswendig, sondern verstehst das System dahinter – und übst Silben mit dem Ohr.
 
 ### ✨ Neu
