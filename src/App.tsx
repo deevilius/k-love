@@ -194,7 +194,7 @@ export default function App() {
           className="grid h-9 w-9 place-items-center rounded-full bg-pink-100 text-lg hover:bg-pink-200 dark:bg-white/10 dark:hover:bg-white/20"
           onClick={toggleLofi}
           title={
-            !lofi.enabled ? 'Lofi-Hintergrundmusik einschalten' : lofi.held ? 'Lofi pausiert, solange Radio oder OST läuft – ausschalten' : 'Lofi-Hintergrundmusik ausschalten'
+            !lofi.enabled ? 'Lofi-Hintergrundmusik einschalten' : lofi.held ? 'Lofi pausiert, solange Radio oder OST läuft – ausschalten' : lofi.xmas ? 'Weihnachtsmusik (Jingle Bells) ausschalten' : 'Lofi-Hintergrundmusik ausschalten'
           }
           aria-label={lofi.enabled ? 'Lofi-Hintergrundmusik ausschalten' : 'Lofi-Hintergrundmusik einschalten'}
           aria-pressed={lofi.enabled}

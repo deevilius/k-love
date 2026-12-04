@@ -261,7 +261,7 @@ function MusicSection() {
         <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setLofiVolume(Number(e.target.value))} className="flex-1 accent-pink-600" aria-label="Lofi-Lautstärke" />
       </label>
       <p className="text-xs text-stone-500 dark:text-rose-100/60" aria-live="polite">
-        {!lofi.enabled ? 'Aus' : lofi.held ? 'Pausiert, solange Radio oder OST läuft' : lofi.playing ? '♪ Läuft' : 'Startet gleich'}
+        {!lofi.enabled ? 'Aus' : lofi.held ? 'Pausiert, solange Radio oder OST läuft' : lofi.playing ? (lofi.xmas ? '♪ Läuft: Jingle Bells 🎄' : '♪ Läuft: Lofi-Song') : 'Startet gleich'}
         {' · '}Koreanisches Radio findest du unter{' '}
         <Link to="/music/radio" className="font-semibold text-pink-600 hover:underline dark:text-pink-300">
           Musik → 📻 Radio

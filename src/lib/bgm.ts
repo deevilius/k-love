@@ -117,7 +117,7 @@ let xmasMusic = false
 export function setXmasMusic(on: boolean) {
   if (xmasMusic === on) return
   xmasMusic = on
-  if (!lofiVoice) return
+  if (!lofiVoice) return emit()
   lofiRun++
   lofiVoice.stop()
   lofiVoice = null
@@ -163,11 +163,13 @@ export interface LofiState {
   playing: boolean
   /** eingeschaltet, macht aber gerade Platz für Radio/OST */
   held: boolean
+  /** Weihnachtszauber: es läuft (bzw. liefe) die Weihnachtsmelodie */
+  xmas: boolean
 }
-let lofiSnap: LofiState = { enabled: true, playing: false, held: false }
+let lofiSnap: LofiState = { enabled: true, playing: false, held: false, xmas: false }
 const getLofi = () => {
-  const next = { enabled: lofiEnabled(), playing: !!lofiVoice, held: lofiEnabled() && holds.size > 0 }
-  if (next.enabled !== lofiSnap.enabled || next.playing !== lofiSnap.playing || next.held !== lofiSnap.held) lofiSnap = next
+  const next = { enabled: lofiEnabled(), playing: !!lofiVoice, held: lofiEnabled() && holds.size > 0, xmas: xmasMusic }
+  if (next.enabled !== lofiSnap.enabled || next.playing !== lofiSnap.playing || next.held !== lofiSnap.held || next.xmas !== lofiSnap.xmas) lofiSnap = next
   return lofiSnap
 }
 export const useLofi = () => useSyncExternalStore(subscribe, getLofi)
