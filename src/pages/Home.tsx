@@ -10,6 +10,7 @@ import { useRadio } from '../lib/bgm'
 import type { WatchStatus } from '../types'
 import { setLibraryFilters } from '../lib/session'
 import { greetingFor, wordOfDay } from '../lib/greeting'
+import { useChristmas } from '../lib/christmas'
 import { speakKorean, useSpeech } from '../lib/speech'
 import type { Word } from '../lib/koreanContent'
 
@@ -30,7 +31,8 @@ export default function Home() {
   }, [progress])
 
   const day = todayStr()
-  const greeting = greetingFor(new Date().getHours(), day)
+  const xmas = useChristmas()
+  const greeting = greetingFor(new Date().getHours(), day, xmas)
   const word = wordOfDay(day)
 
   if (dramas === undefined) return null

@@ -18,7 +18,9 @@ import { DbNotice } from './components/DbNotice'
 import { UpdateDialog } from './components/UpdateDialog'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useDismiss } from './components/ui'
-import { getRadio, pauseRadio, playRadio, radioBarVisible, startBgmOnStartup, toggleLofi, useLofi, useRadio } from './lib/bgm'
+import { getRadio, pauseRadio, playRadio, radioBarVisible, setXmasMusic, startBgmOnStartup, toggleLofi, useLofi, useRadio } from './lib/bgm'
+import { useChristmas } from './lib/christmas'
+import { Snowfall } from './components/Snowfall'
 
 interface NavItem {
   to: string
@@ -166,6 +168,12 @@ export default function App() {
     // Browser bitten, die Daten dauerhaft zu speichern (nicht automatisch löschen)
     navigator.storage?.persist?.().catch(() => {})
   }, [])
+  // Weihnachtszauber: Festtagsfarben (CSS-Klasse), Schnee und Weihnachtsmelodie
+  const xmas = useChristmas()
+  useEffect(() => {
+    document.documentElement.classList.toggle('xmas', xmas)
+    setXmasMusic(xmas)
+  }, [xmas])
 
   return (
     <div className={cx('mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6', playerActive ? 'pb-48 sm:pb-28' : 'pb-24 sm:pb-10')}>
@@ -173,6 +181,11 @@ export default function App() {
         <NavLink to="/" className="flex shrink-0 items-center gap-2">
           <img src="/icon.svg" alt="" className="h-9 w-9" />
           <span className="h-display text-2xl font-bold text-pink-700 dark:text-pink-300">K-Love</span>
+          {xmas && (
+            <span className="text-xl" title="Frohe Weihnachten!" aria-hidden>
+              🎄
+            </span>
+          )}
           <span className="rounded-full bg-pink-600 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">Beta</span>
         </NavLink>
         <div className="flex items-center gap-2">
@@ -212,6 +225,7 @@ export default function App() {
         </div>
       </header>
 
+      {xmas && <Snowfall />}
       <DbNotice />
       <BackupReminder />
       <UpdateDialog />

@@ -116,6 +116,8 @@ export interface Settings {
   koSfx?: boolean
   /** Koreanisch-Trainer: Lernkarten und Auflösungen automatisch vorlesen (leer = an) */
   koAutoplay?: boolean
+  /** Weihnachtszauber vom 1.12. bis 6.1.: Schnee, Festtagsoptik, Weihnachtsmusik (leer = an) */
+  christmas?: boolean
   /** Lernstand im Hangul-Trainer */
   hangul?: HangulProgress
 }

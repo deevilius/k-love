@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { startLofi } from './lofi'
+import { LOFI, startLofi, XMAS } from './lofi'
 import { getPref, setPref } from './prefs'
 
 /**
@@ -112,6 +112,18 @@ export function startBgmOnStartup() {
   syncLofi()
 }
 
+/** Weihnachtszauber: Weihnachtsmelodie statt Lofi-Song (wechselt sofort, falls gerade Musik läuft) */
+let xmasMusic = false
+export function setXmasMusic(on: boolean) {
+  if (xmasMusic === on) return
+  xmasMusic = on
+  if (!lofiVoice) return
+  lofiRun++
+  lofiVoice.stop()
+  lofiVoice = null
+  syncLofi()
+}
+
 /** Header-Knopf */
 export const toggleLofi = () => setLofiEnabled(!lofiEnabled())
 
@@ -124,7 +136,7 @@ function syncLofi() {
     const id = ++lofiRun
     const loop = () => {
       if (id !== lofiRun) return
-      lofiVoice = startLofi(loop, lofiLevel())
+      lofiVoice = startLofi(loop, lofiLevel(), xmasMusic ? XMAS : LOFI)
     }
     loop()
   } else if (!want && lofiVoice) {

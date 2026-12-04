@@ -9,7 +9,8 @@ import { BackupSection } from '../components/BackupSection'
 import { openFeedback } from '../lib/diagnostics'
 import { showUpdateDialog, useUpdateState } from '../components/UpdateDialog'
 import { setLofiEnabled, setLofiVolume, useLofi, useLofiVolume } from '../lib/bgm'
-import { cx } from '../lib/util'
+import { cx, localDay } from '../lib/util'
+import { isChristmasSeason } from '../lib/christmas'
 import { STREAMING_PROVIDERS } from '../types'
 
 const muted = 'text-sm text-stone-600 dark:text-rose-100/70'
@@ -30,6 +31,7 @@ export default function SettingsPage() {
       <PosterSection />
       <OstSection />
       <MusicSection />
+      <ChristmasSection />
       <ShortcutSection />
       <AppSection />
     </div>
@@ -266,6 +268,29 @@ function MusicSection() {
         </Link>
         .
       </p>
+    </section>
+  )
+}
+
+function ChristmasSection() {
+  const settings = useSettings()
+  const inSeason = isChristmasSeason(localDay())
+  return (
+    <section className="card space-y-3 p-5">
+      <h2 className="h-display text-lg font-bold">🎄 Weihnachtszauber</h2>
+      <p className={muted}>
+        Vom 1. Dezember bis 6. Januar rieselt Schnee, K-Love trägt Festtagsfarben und die Hintergrundmusik spielt eine gemütliche Weihnachtsmelodie.
+      </p>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="h-4 w-4 accent-pink-600"
+          checked={settings.christmas !== false}
+          onChange={(e) => saveSettings({ christmas: e.target.checked })}
+        />
+        Weihnachtszauber in der Weihnachtszeit zeigen
+      </label>
+      {!inSeason && <p className="text-xs text-stone-500 dark:text-rose-100/60">Gerade ist keine Weihnachtszeit – ab dem 1. Dezember geht es los.</p>}
     </section>
   )
 }
