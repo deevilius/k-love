@@ -124,6 +124,16 @@ export function setXmasMusic(on: boolean) {
   syncLofi()
 }
 
+// Entwicklung: Beim Neuladen dieses Moduls (Hot-Reload) den alten Song beenden,
+// sonst spielt er weiter, während das neue Modul einen zweiten startet.
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    lofiRun++
+    lofiVoice?.stop(true)
+    lofiVoice = null
+  })
+}
+
 /** Header-Knopf */
 export const toggleLofi = () => setLofiEnabled(!lofiEnabled())
 

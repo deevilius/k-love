@@ -163,17 +163,18 @@ export default function App() {
   const ostActive = usePlayer().queue.length > 0
   const radio = useRadio()
   const playerActive = ostActive || radioBarVisible(radio)
-  useEffect(() => {
-    startBgmOnStartup()
-    // Browser bitten, die Daten dauerhaft zu speichern (nicht automatisch löschen)
-    navigator.storage?.persist?.().catch(() => {})
-  }, [])
-  // Weihnachtszauber: Festtagsfarben (CSS-Klasse), Schnee und Weihnachtsmelodie
+  // Weihnachtszauber: Festtagsfarben (CSS-Klasse), Schnee und Weihnachtsmelodie.
+  // Vor dem Musikstart, damit gleich das richtige Lied beginnt.
   const xmas = useChristmas()
   useEffect(() => {
     document.documentElement.classList.toggle('xmas', xmas)
     setXmasMusic(xmas)
   }, [xmas])
+  useEffect(() => {
+    startBgmOnStartup()
+    // Browser bitten, die Daten dauerhaft zu speichern (nicht automatisch löschen)
+    navigator.storage?.persist?.().catch(() => {})
+  }, [])
 
   return (
     <div className={cx('mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6', playerActive ? 'pb-48 sm:pb-28' : 'pb-24 sm:pb-10')}>
