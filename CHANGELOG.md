@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.16.0 – 2026-12-04
+
 K-Love feiert mit dir Weihnachten: mit Schnee, Festtagsfarben und Weihnachtsmusik.
 
 ### ✨ Neu
