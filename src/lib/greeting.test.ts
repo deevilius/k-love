@@ -17,6 +17,14 @@ describe('Begrüßung', () => {
     expect(wordOfDay('2026-11-28')).toEqual(wordOfDay('2026-11-28'))
   })
 
+  it('grüßt im Weihnachtszauber festlich', () => {
+    expect(greetingFor(8, '2026-12-04', true).title).toBe('Schöne Adventszeit')
+    expect(greetingFor(20, '2026-12-24', true).title).toBe('Frohe Weihnachten')
+    expect(greetingFor(20, '2026-12-31', true).title).toBe('Guten Rutsch')
+    expect(greetingFor(10, '2027-01-02', true).title).toBe('Frohes neues Jahr')
+    expect(greetingFor(8, '2026-12-04').title).toBe('Guten Morgen')
+  })
+
   it('jedes Wort des Tages hat Aufnahmen in beiden Stimmen', () => {
     for (const v of SPEECH_VOICES) {
       const ids = new Set(JSON.parse(readFileSync(`public/audio/ko/${v}/index.json`, 'utf8')) as string[])

@@ -161,6 +161,15 @@ export function startLofi(onEnded: () => void, level = 1): LofiVoice | null {
     }
   }
 
+  return controlVoice(ctx, duck, wobble, onEnded)
+}
+
+/**
+ * Steuerung eines Songs, der in einem eigenen AudioContext läuft (auch für den Weihnachtssong):
+ * Autoplay-Freigabe, Ende erkennen, sanft stoppen, Ducking. `duck` ist die letzte Gain-Stufe vor
+ * dem Lautsprecher, `ender` die Quelle, deren Ende das Songende markiert.
+ */
+export function controlVoice(ctx: AudioContext, duck: GainNode, ender: AudioScheduledSourceNode, onEnded: () => void): LofiVoice {
   // Falls Autoplay blockiert ist: beim ersten Klick/Tastendruck starten
   const resume = () => void ctx.resume()
   const unlock = () => {
@@ -174,7 +183,7 @@ export function startLofi(onEnded: () => void, level = 1): LofiVoice | null {
 
   let stopped = false
   // Ende erkennen (funktioniert auch, wenn der Kontext erst später freigegeben wird)
-  wobble.onended = () => {
+  ender.onended = () => {
     if (stopped) return
     stopped = true
     unlock()
@@ -207,7 +216,7 @@ export function startLofi(onEnded: () => void, level = 1): LofiVoice | null {
   }
 }
 
-function noiseBuffer(ctx: AudioContext) {
+export function noiseBuffer(ctx: AudioContext) {
   const len = ctx.sampleRate * 2
   const buf = ctx.createBuffer(1, len, ctx.sampleRate)
   const d = buf.getChannelData(0)

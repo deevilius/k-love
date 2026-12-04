@@ -18,7 +18,9 @@ import { DbNotice } from './components/DbNotice'
 import { UpdateDialog } from './components/UpdateDialog'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useDismiss } from './components/ui'
-import { getRadio, pauseRadio, playRadio, radioBarVisible, startBgmOnStartup, toggleLofi, useLofi, useRadio } from './lib/bgm'
+import { getRadio, pauseRadio, playRadio, radioBarVisible, setXmasMusic, startBgmOnStartup, toggleLofi, useLofi, useRadio } from './lib/bgm'
+import { useChristmas } from './lib/christmas'
+import { Snowfall } from './components/Snowfall'
 
 interface NavItem {
   to: string
@@ -161,6 +163,13 @@ export default function App() {
   const ostActive = usePlayer().queue.length > 0
   const radio = useRadio()
   const playerActive = ostActive || radioBarVisible(radio)
+  // Weihnachtszauber: Festtagsfarben (CSS-Klasse), Schnee und Weihnachtsmelodie.
+  // Vor dem Musikstart, damit gleich das richtige Lied beginnt.
+  const xmas = useChristmas()
+  useEffect(() => {
+    document.documentElement.classList.toggle('xmas', xmas)
+    setXmasMusic(xmas)
+  }, [xmas])
   useEffect(() => {
     startBgmOnStartup()
     // Browser bitten, die Daten dauerhaft zu speichern (nicht automatisch löschen)
@@ -173,6 +182,11 @@ export default function App() {
         <NavLink to="/" className="flex shrink-0 items-center gap-2">
           <img src="/icon.svg" alt="" className="h-9 w-9" />
           <span className="h-display text-2xl font-bold text-pink-700 dark:text-pink-300">K-Love</span>
+          {xmas && (
+            <span className="text-xl" title="Frohe Weihnachten!" aria-hidden>
+              🎄
+            </span>
+          )}
           <span className="rounded-full bg-pink-600 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">Beta</span>
         </NavLink>
         <div className="flex items-center gap-2">
@@ -180,7 +194,7 @@ export default function App() {
           className="grid h-9 w-9 place-items-center rounded-full bg-pink-100 text-lg hover:bg-pink-200 dark:bg-white/10 dark:hover:bg-white/20"
           onClick={toggleLofi}
           title={
-            !lofi.enabled ? 'Lofi-Hintergrundmusik einschalten' : lofi.held ? 'Lofi pausiert, solange Radio oder OST läuft – ausschalten' : 'Lofi-Hintergrundmusik ausschalten'
+            !lofi.enabled ? 'Lofi-Hintergrundmusik einschalten' : lofi.held ? 'Lofi pausiert, solange Radio oder OST läuft – ausschalten' : lofi.xmas ? 'Weihnachtsmusik (Jingle Bells) ausschalten' : 'Lofi-Hintergrundmusik ausschalten'
           }
           aria-label={lofi.enabled ? 'Lofi-Hintergrundmusik ausschalten' : 'Lofi-Hintergrundmusik einschalten'}
           aria-pressed={lofi.enabled}
@@ -212,6 +226,7 @@ export default function App() {
         </div>
       </header>
 
+      {xmas && <Snowfall />}
       <DbNotice />
       <BackupReminder />
       <UpdateDialog />

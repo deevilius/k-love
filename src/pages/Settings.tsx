@@ -9,7 +9,8 @@ import { BackupSection } from '../components/BackupSection'
 import { openFeedback } from '../lib/diagnostics'
 import { showUpdateDialog, useUpdateState } from '../components/UpdateDialog'
 import { setLofiEnabled, setLofiVolume, useLofi, useLofiVolume } from '../lib/bgm'
-import { cx } from '../lib/util'
+import { cx, localDay } from '../lib/util'
+import { isChristmasSeason } from '../lib/christmas'
 import { STREAMING_PROVIDERS } from '../types'
 
 const muted = 'text-sm text-stone-600 dark:text-rose-100/70'
@@ -30,6 +31,7 @@ export default function SettingsPage() {
       <PosterSection />
       <OstSection />
       <MusicSection />
+      <ChristmasSection />
       <ShortcutSection />
       <AppSection />
     </div>
@@ -259,13 +261,36 @@ function MusicSection() {
         <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(e) => setLofiVolume(Number(e.target.value))} className="flex-1 accent-pink-600" aria-label="Lofi-Lautstärke" />
       </label>
       <p className="text-xs text-stone-500 dark:text-rose-100/60" aria-live="polite">
-        {!lofi.enabled ? 'Aus' : lofi.held ? 'Pausiert, solange Radio oder OST läuft' : lofi.playing ? '♪ Läuft' : 'Startet gleich'}
+        {!lofi.enabled ? 'Aus' : lofi.held ? 'Pausiert, solange Radio oder OST läuft' : lofi.playing ? (lofi.xmas ? '♪ Läuft: Jingle Bells 🎄' : '♪ Läuft: Lofi-Song') : 'Startet gleich'}
         {' · '}Koreanisches Radio findest du unter{' '}
         <Link to="/music/radio" className="font-semibold text-pink-600 hover:underline dark:text-pink-300">
           Musik → 📻 Radio
         </Link>
         .
       </p>
+    </section>
+  )
+}
+
+function ChristmasSection() {
+  const settings = useSettings()
+  const inSeason = isChristmasSeason(localDay())
+  return (
+    <section className="card space-y-3 p-5">
+      <h2 className="h-display text-lg font-bold">🎄 Weihnachtszauber</h2>
+      <p className={muted}>
+        Vom 1. Dezember bis 6. Januar rieselt Schnee, K-Love trägt Festtagsfarben und statt des Lofi-Songs läuft ein Weihnachtssong mit Spieluhr und Schlittenglöckchen.
+      </p>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="h-4 w-4 accent-pink-600"
+          checked={settings.christmas !== false}
+          onChange={(e) => saveSettings({ christmas: e.target.checked })}
+        />
+        Weihnachtszauber in der Weihnachtszeit zeigen
+      </label>
+      {!inSeason && <p className="text-xs text-stone-500 dark:text-rose-100/60">Gerade ist keine Weihnachtszeit – ab dem 1. Dezember geht es los.</p>}
     </section>
   )
 }

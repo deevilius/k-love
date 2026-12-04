@@ -132,3 +132,35 @@ select.input option {
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
   100% { transform: translateY(110vh) rotate(540deg); opacity: 0.6; }
 }
+
+/* Weihnachtszauber (1.12.–6.1., abschaltbar): Schnee und Festtagsfarben */
+@keyframes klove-snow {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(var(--drift, 20px), 55vh) rotate(180deg); }
+  100% { transform: translate(0, 110vh) rotate(360deg); }
+}
+.klove-flake {
+  color: rgb(125 175 220);
+  text-shadow: 0 0 4px rgb(255 255 255 / 0.9);
+}
+html.xmas body {
+  background-image:
+    radial-gradient(circle at 10% 0%, rgb(254 202 202 / 0.65), transparent 40%),
+    radial-gradient(circle at 90% 10%, rgb(187 247 208 / 0.55), transparent 35%),
+    radial-gradient(circle at 50% 100%, rgb(254 243 199 / 0.5), transparent 45%);
+}
+@media (prefers-color-scheme: dark) {
+  .klove-flake {
+    color: rgb(255 255 255);
+    text-shadow: 0 0 6px rgb(255 255 255 / 0.5);
+  }
+  html.xmas body {
+    background-image:
+      radial-gradient(circle at 10% 0%, rgb(153 27 27 / 0.35), transparent 40%),
+      radial-gradient(circle at 90% 10%, rgb(21 128 61 / 0.28), transparent 35%),
+      radial-gradient(circle at 50% 100%, rgb(180 83 9 / 0.15), transparent 45%);
+  }
+}
+html.xmas header {
+  box-shadow: inset 0 -2px 0 rgb(220 38 38 / 0.35), inset 0 -4px 0 rgb(22 163 74 / 0.25);
+}

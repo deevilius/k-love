@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { startLofi } from './lofi'
+import { startXmasSong } from './xmasSong'
 import { getPref, setPref } from './prefs'
 
 /**
@@ -112,6 +113,28 @@ export function startBgmOnStartup() {
   syncLofi()
 }
 
+/** Weihnachtszauber: Weihnachtssong statt Lofi-Song (wechselt sofort, falls gerade Musik läuft) */
+let xmasMusic = false
+export function setXmasMusic(on: boolean) {
+  if (xmasMusic === on) return
+  xmasMusic = on
+  if (!lofiVoice) return emit()
+  lofiRun++
+  lofiVoice.stop()
+  lofiVoice = null
+  syncLofi()
+}
+
+// Entwicklung: Beim Neuladen dieses Moduls (Hot-Reload) den alten Song beenden,
+// sonst spielt er weiter, während das neue Modul einen zweiten startet.
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    lofiRun++
+    lofiVoice?.stop(true)
+    lofiVoice = null
+  })
+}
+
 /** Header-Knopf */
 export const toggleLofi = () => setLofiEnabled(!lofiEnabled())
 
@@ -124,7 +147,7 @@ function syncLofi() {
     const id = ++lofiRun
     const loop = () => {
       if (id !== lofiRun) return
-      lofiVoice = startLofi(loop, lofiLevel())
+      lofiVoice = (xmasMusic ? startXmasSong : startLofi)(loop, lofiLevel())
     }
     loop()
   } else if (!want && lofiVoice) {
@@ -141,11 +164,13 @@ export interface LofiState {
   playing: boolean
   /** eingeschaltet, macht aber gerade Platz für Radio/OST */
   held: boolean
+  /** Weihnachtszauber: es läuft (bzw. liefe) die Weihnachtsmelodie */
+  xmas: boolean
 }
-let lofiSnap: LofiState = { enabled: true, playing: false, held: false }
+let lofiSnap: LofiState = { enabled: true, playing: false, held: false, xmas: false }
 const getLofi = () => {
-  const next = { enabled: lofiEnabled(), playing: !!lofiVoice, held: lofiEnabled() && holds.size > 0 }
-  if (next.enabled !== lofiSnap.enabled || next.playing !== lofiSnap.playing || next.held !== lofiSnap.held) lofiSnap = next
+  const next = { enabled: lofiEnabled(), playing: !!lofiVoice, held: lofiEnabled() && holds.size > 0, xmas: xmasMusic }
+  if (next.enabled !== lofiSnap.enabled || next.playing !== lofiSnap.playing || next.held !== lofiSnap.held || next.xmas !== lofiSnap.xmas) lofiSnap = next
   return lofiSnap
 }
 export const useLofi = () => useSyncExternalStore(subscribe, getLofi)

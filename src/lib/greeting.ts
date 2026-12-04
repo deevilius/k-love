@@ -52,8 +52,33 @@ export function partOfDay(hour: number): keyof typeof LINES {
   return 'night'
 }
 
-/** Gruß für eine Uhrzeit; `day` (JJJJ-MM-TT) wählt den Satz, damit er nicht bei jedem Öffnen springt */
-export function greetingFor(hour: number, day: string): Greeting {
+const XMAS_LINES = [
+  'Kekse, Kerzenschein und eine Folge zum Aufwärmen – gemütlicher wird der Winter nicht.',
+  'Draußen ist es kalt, hier wartet dein Lieblingsdrama mit einer heißen Schokolade.',
+  'Wie wäre es mit einem Winterdrama voller Schnee und Herzklopfen?',
+  'Kuscheldecke an, Lichterkette an, nächste Folge an.',
+]
+const NEW_YEAR_LINES = [
+  '새해 복 많이 받으세요 – „Viel Glück im neuen Jahr!“ Auf ein Jahr voller schöner Geschichten.',
+  'Neues Jahr, neue Dramen – was schaust du als Erstes?',
+]
+
+/** Festtagsgruß im Weihnachtszauber (1.12.–6.1.) */
+function christmasGreeting(day: string): Greeting {
+  const month = Number(day.slice(5, 7))
+  const date = Number(day.slice(8, 10))
+  if (month === 1) return { title: 'Frohes neues Jahr', text: pick(NEW_YEAR_LINES, `neujahr:${day}`) }
+  if (date === 31) return { title: 'Guten Rutsch', text: 'Der letzte Abend des Jahres – Zeit für ein Finale mit Gänsehaut.' }
+  if (date >= 24 && date <= 26) return { title: 'Frohe Weihnachten', text: '메리 크리스마스! – So sagt man in Korea „Frohe Weihnachten“. Schöne Feiertage!' }
+  return { title: date < 24 ? 'Schöne Adventszeit' : 'Schöne Feiertage', text: pick(XMAS_LINES, `xmas:${day}`) }
+}
+
+/**
+ * Gruß für eine Uhrzeit; `day` (JJJJ-MM-TT) wählt den Satz, damit er nicht bei jedem Öffnen springt.
+ * Mit `xmas` (Weihnachtszauber an und Weihnachtszeit) gibt es einen Festtagsgruß.
+ */
+export function greetingFor(hour: number, day: string, xmas = false): Greeting {
+  if (xmas) return christmasGreeting(day)
   const part = partOfDay(hour)
   return { title: TITLES[part], text: pick(LINES[part], `${day}:${part}`) }
 }
