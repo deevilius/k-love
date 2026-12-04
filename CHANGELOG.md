@@ -18,7 +18,7 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 K-Love feiert mit dir Weihnachten: mit Schnee, Festtagsfarben und Weihnachtsmusik.
 
 ### ✨ Neu
-- **Weihnachtszauber** – Vom 1. Dezember bis 6. Januar rieselt leise Schnee, K-Love trägt Festtagsfarben und ein kleiner Weihnachtsbaum sitzt neben dem Logo. Die Hintergrundmusik spielt „Jingle Bells“ im gemütlichen Lofi-Klang mit Glöckchen, und auf der Startseite begrüßt dich ein Festtagsgruß. Gefällt es dir nicht, schaltest du es unter Einstellungen → 🎄 Weihnachtszauber ab.
+- **Weihnachtszauber** – Vom 1. Dezember bis 6. Januar rieselt leise Schnee, K-Love trägt Festtagsfarben und ein kleiner Weihnachtsbaum sitzt neben dem Logo. Statt des Lofi-Songs läuft ein eigener Weihnachtssong: „Jingle Bells“ mit Spieluhr, Glockenspiel und Schlittenglöckchen, und auf der Startseite begrüßt dich ein Festtagsgruß. Gefällt es dir nicht, schaltest du es unter Einstellungen → 🎄 Weihnachtszauber ab.
 
 ## 0.15.0 – 2026-12-01
 

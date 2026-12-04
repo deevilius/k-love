@@ -2,21 +2,15 @@ import { describe, expect, it, vi } from 'vitest'
 
 const started: string[] = []
 const stopped: string[] = []
-vi.mock('./lofi', () => {
-  const LOFI = { name: 'lofi' }
-  const XMAS = { name: 'xmas' }
-  return {
-    LOFI,
-    XMAS,
-    startLofi: (_end: () => void, _level: number, song: { name: string }) => {
-      started.push(song.name)
-      return { stop: () => stopped.push(song.name), setLevel: () => {} }
-    },
-  }
-})
+const fake = (name: string) => () => {
+  started.push(name)
+  return { stop: () => void stopped.push(name), setLevel: () => {} }
+}
+vi.mock('./lofi', () => ({ startLofi: fake('lofi') }))
+vi.mock('./xmasSong', () => ({ startXmasSong: fake('xmas') }))
 
 describe('Hintergrundmusik im Weihnachtszauber', () => {
-  it('startet gleich mit dem Weihnachtslied und wechselt ohne Doppelung', async () => {
+  it('startet gleich mit dem Weihnachtssong und wechselt ohne Doppelung', async () => {
     const bgm = await import('./bgm')
     bgm.setXmasMusic(true)
     bgm.startBgmOnStartup()

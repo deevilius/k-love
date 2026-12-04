@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { LOFI, startLofi, XMAS } from './lofi'
+import { startLofi } from './lofi'
+import { startXmasSong } from './xmasSong'
 import { getPref, setPref } from './prefs'
 
 /**
@@ -112,7 +113,7 @@ export function startBgmOnStartup() {
   syncLofi()
 }
 
-/** Weihnachtszauber: Weihnachtsmelodie statt Lofi-Song (wechselt sofort, falls gerade Musik läuft) */
+/** Weihnachtszauber: Weihnachtssong statt Lofi-Song (wechselt sofort, falls gerade Musik läuft) */
 let xmasMusic = false
 export function setXmasMusic(on: boolean) {
   if (xmasMusic === on) return
@@ -146,7 +147,7 @@ function syncLofi() {
     const id = ++lofiRun
     const loop = () => {
       if (id !== lofiRun) return
-      lofiVoice = startLofi(loop, lofiLevel(), xmasMusic ? XMAS : LOFI)
+      lofiVoice = (xmasMusic ? startXmasSong : startLofi)(loop, lofiLevel())
     }
     loop()
   } else if (!want && lofiVoice) {

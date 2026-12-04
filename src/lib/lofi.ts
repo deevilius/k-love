@@ -2,7 +2,6 @@
  * Lofi-Song – komplett per Web Audio erzeugt (keine Datei, keine Lizenz).
  * Weiche Rhodes-Akkorde, Melodie in koreanischer Pentatonik und ein geswingter Beat.
  * Ein Durchlauf dauert ≈ 40 s und blendet ein und aus, lässt sich also nahtlos wiederholen.
- * Im Weihnachtszauber spielt derselbe Klang stattdessen „Jingle Bells“ (XMAS).
  * Wann und wie oft er spielt, steuert lib/bgm.ts.
  */
 
@@ -12,89 +11,38 @@ export interface LofiVoice {
   setLevel(level: number): void
 }
 
+const BPM = 72
+const BEAT = 60 / BPM
+const BAR = BEAT * 4
+const CYCLES = 3 // 3 × 4 Takte ≈ 40 s
+const DUR = CYCLES * 4 * BAR
 const VOLUME = 0.12
 
-/** [Beat im Zyklus, MIDI-Note, Länge in Beats] */
-type Note = [number, number, number]
+// Fmaj7 – Em7 – Dm7 – Cmaj7 (MIDI-Noten)
+const CHORDS = [
+  [53, 57, 60, 64],
+  [52, 55, 59, 62],
+  [50, 53, 57, 60],
+  [48, 52, 55, 59],
+]
 
-/** Ein Song im Lofi-Klang: Akkorde je Takt, eine Melodie pro Zyklus, Zyklen hintereinander */
-export interface LofiSong {
-  bpm: number
-  /** ein Akkord (MIDI-Noten, tiefste = Bass) pro Takt im 4/4-Takt; ein Zyklus = so viele Takte */
-  chords: number[][]
-  /** Melodie innerhalb eines Zyklus */
-  motif: Note[]
-  /** Wie oft der Zyklus läuft */
-  cycles: number
-  /** Ab welchem Zyklus die Melodie einsetzt (davor nur Akkorde und Beat) */
-  melodyFrom: number
-  /** Ersetzt im letzten Zyklus das Ende der Melodie ab seinem ersten Beat (Auflösung) */
-  ending?: Note[]
-  /** Leise Glöckchen eine Oktave über der Melodie */
-  bells?: boolean
-}
-
-/** Der eingebaute Lofi-Song: Fmaj7 – Em7 – Dm7 – Cmaj7, Melodie in Pentatonik C–D–F–G–A, ≈ 40 s */
-export const LOFI: LofiSong = {
-  bpm: 72,
-  chords: [
-    [53, 57, 60, 64],
-    [52, 55, 59, 62],
-    [50, 53, 57, 60],
-    [48, 52, 55, 59],
-  ],
-  motif: [
-    [0, 69, 1], [1, 67, 0.5], [1.5, 65, 1.5], [3, 62, 1],
-    [4.5, 65, 0.5], [5, 67, 1], [6, 69, 2],
-    [8, 72, 1], [9, 69, 0.5], [9.5, 67, 1.5], [11, 65, 1],
-    [12, 62, 1], [13, 65, 0.5], [13.5, 62, 0.5], [14, 60, 2],
-  ],
-  cycles: 3,
-  melodyFrom: 1,
-  ending: [[12, 67, 1], [13, 65, 0.5], [13.5, 62, 0.5], [14, 60, 2]],
-}
-
-// Weihnachts-Akkorde (C-Dur)
-const C = [48, 52, 55, 59]
-const F = [53, 57, 60, 64]
-const D7 = [50, 54, 57, 60]
-const G7 = [55, 59, 62, 65]
-// Melodietöne eine Oktave höher, damit sie über den Akkorden klingen
-const [mC, mD, mE, mF, mG] = [72, 74, 76, 77, 79]
-/** Takt-Bausteine des Refrains von „Jingle Bells“ (J. Pierpont, 1857 – gemeinfrei) */
-const bar = (n: number, notes: Note[]): Note[] => notes.map(([b, m, l]) => [n * 4 + b, m, l])
-const JINGLE: Note[] = [0, 8].flatMap((o) => [
-  ...bar(o + 0, [[0, mE, 1], [1, mE, 1], [2, mE, 2]]),
-  ...bar(o + 1, [[0, mE, 1], [1, mE, 1], [2, mE, 2]]),
-  ...bar(o + 2, [[0, mE, 1], [1, mG, 1], [2, mC, 1.5], [3.5, mD, 0.5]]),
-  ...bar(o + 3, [[0, mE, 4]]),
-  ...bar(o + 4, [[0, mF, 1], [1, mF, 1], [2, mF, 1.5], [3.5, mF, 0.5]]),
-  ...bar(o + 5, [[0, mF, 1], [1, mE, 1], [2, mE, 1], [3, mE, 0.5], [3.5, mE, 0.5]]),
-  ...(o === 0
-    ? [...bar(6, [[0, mE, 1], [1, mD, 1], [2, mD, 1], [3, mE, 1]]), ...bar(7, [[0, mD, 2], [2, mG, 2]])]
-    : [...bar(14, [[0, mG, 1], [1, mG, 1], [2, mF, 1], [3, mD, 1]]), ...bar(15, [[0, mC, 4]])]),
-])
-
-/** Weihnachtszauber: „Jingle Bells“ gemütlich im Lofi-Klang mit Glöckchen, ≈ 90 s */
-export const XMAS: LofiSong = {
-  bpm: 84,
-  chords: [C, C, C, C, F, C, D7, G7, C, C, C, C, F, C, G7, C],
-  motif: JINGLE,
-  cycles: 2,
-  melodyFrom: 0,
-  bells: true,
-}
+// Pentatonik C–D–F–G–A: [Beat im 4-Takt-Zyklus, MIDI-Note, Länge in Beats]
+const MOTIF: [number, number, number][] = [
+  [0, 69, 1], [1, 67, 0.5], [1.5, 65, 1.5], [3, 62, 1],
+  [4.5, 65, 0.5], [5, 67, 1], [6, 69, 2],
+  [8, 72, 1], [9, 69, 0.5], [9.5, 67, 1.5], [11, 65, 1],
+  [12, 62, 1], [13, 65, 0.5], [13.5, 62, 0.5], [14, 60, 2],
+]
+const ENDING: [number, number, number][] = [
+  [12, 67, 1], [13, 65, 0.5], [13.5, 62, 0.5], [14, 60, 2],
+]
 
 const hz = (m: number) => 440 * 2 ** ((m - 69) / 12)
 /** Achtel-Offbeats leicht verzögern (Swing) */
 const swing = (beat: number) => (beat % 1 === 0.5 ? beat + 0.08 : beat)
 
 /** Spielt den Song einmal; onEnded kommt nach dem letzten Ton (nicht nach stop()) */
-export function startLofi(onEnded: () => void, level = 1, song: LofiSong = LOFI): LofiVoice | null {
-  const BEAT = 60 / song.bpm
-  const BAR = BEAT * 4
-  const BARS = song.chords.length
-  const DUR = song.cycles * BARS * BAR
+export function startLofi(onEnded: () => void, level = 1): LofiVoice | null {
   let ctx: AudioContext
   try {
     ctx = new AudioContext()
@@ -183,9 +131,9 @@ export function startLofi(onEnded: () => void, level = 1, song: LofiSong = LOFI)
     o.stop(at + 0.4)
   }
 
-  for (let bar = 0; bar < song.cycles * BARS; bar++) {
+  for (let bar = 0; bar < CYCLES * 4; bar++) {
     const tb = t0 + bar * BAR
-    const chord = song.chords[bar % BARS]
+    const chord = CHORDS[bar % 4]
     // Rhodes-artige Akkorde + Bass
     for (const n of chord) {
       tone(hz(n), 'sine', tb, BAR - 0.1, 0.07, muffle, 0.03)
@@ -202,19 +150,26 @@ export function startLofi(onEnded: () => void, level = 1, song: LofiSong = LOFI)
     }
   }
 
-  // Melodie ab song.melodyFrom, im letzten Zyklus ggf. aufgelöst
-  for (let c = song.melodyFrom; c < song.cycles; c++) {
-    const tc = t0 + c * BARS * BAR
-    const { ending } = song
-    const notes = c === song.cycles - 1 && ending?.length ? [...song.motif.filter(([b]) => b < ending[0][0]), ...ending] : song.motif
+  // Melodie in den Zyklen 2 und 3, am Schluss aufgelöst
+  for (let c = 1; c < CYCLES; c++) {
+    const tc = t0 + c * 4 * BAR
+    const notes = c === CYCLES - 1 ? [...MOTIF.filter(([b]) => b < 12), ...ENDING] : MOTIF
     for (const [b, m, len] of notes) {
       const at = tc + swing(b) * BEAT
       tone(hz(m), 'triangle', at, len * BEAT, 0.09, muffle, 0.01)
       tone(hz(m), 'sine', at, len * BEAT, 0.04, delay, 0.01)
-      if (song.bells) tone(hz(m + 12), 'sine', at, Math.min(len, 1) * BEAT, 0.025, delay, 0.004)
     }
   }
 
+  return controlVoice(ctx, duck, wobble, onEnded)
+}
+
+/**
+ * Steuerung eines Songs, der in einem eigenen AudioContext läuft (auch für den Weihnachtssong):
+ * Autoplay-Freigabe, Ende erkennen, sanft stoppen, Ducking. `duck` ist die letzte Gain-Stufe vor
+ * dem Lautsprecher, `ender` die Quelle, deren Ende das Songende markiert.
+ */
+export function controlVoice(ctx: AudioContext, duck: GainNode, ender: AudioScheduledSourceNode, onEnded: () => void): LofiVoice {
   // Falls Autoplay blockiert ist: beim ersten Klick/Tastendruck starten
   const resume = () => void ctx.resume()
   const unlock = () => {
@@ -228,7 +183,7 @@ export function startLofi(onEnded: () => void, level = 1, song: LofiSong = LOFI)
 
   let stopped = false
   // Ende erkennen (funktioniert auch, wenn der Kontext erst später freigegeben wird)
-  wobble.onended = () => {
+  ender.onended = () => {
     if (stopped) return
     stopped = true
     unlock()
@@ -261,7 +216,7 @@ export function startLofi(onEnded: () => void, level = 1, song: LofiSong = LOFI)
   }
 }
 
-function noiseBuffer(ctx: AudioContext) {
+export function noiseBuffer(ctx: AudioContext) {
   const len = ctx.sampleRate * 2
   const buf = ctx.createBuffer(1, len, ctx.sampleRate)
   const d = buf.getChannelData(0)

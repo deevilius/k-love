@@ -279,7 +279,7 @@ function ChristmasSection() {
     <section className="card space-y-3 p-5">
       <h2 className="h-display text-lg font-bold">🎄 Weihnachtszauber</h2>
       <p className={muted}>
-        Vom 1. Dezember bis 6. Januar rieselt Schnee, K-Love trägt Festtagsfarben und die Hintergrundmusik spielt eine gemütliche Weihnachtsmelodie.
+        Vom 1. Dezember bis 6. Januar rieselt Schnee, K-Love trägt Festtagsfarben und statt des Lofi-Songs läuft ein Weihnachtssong mit Spieluhr und Schlittenglöckchen.
       </p>
       <label className="flex items-center gap-2 text-sm">
         <input
