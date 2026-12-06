@@ -15,11 +15,12 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
-Der Koreanisch-Trainer feiert mit: Mit dem Weihnachtsspecial lernst du, wie man in Korea Weihnachten feiert und sich frohe Festtage wünscht.
+Der Koreanisch-Trainer feiert mit: Mit dem Weihnachtsspecial, einem neuen Spiel und einer Mini-Geschichte lernst du, wie man in Korea Weihnachten feiert und sich frohe Festtage wünscht.
 
 ### ✨ Neu
 - **Weihnachtsspecial** – Sechs neue Stufen rund um die Festtage: „Weihnachten“ mit Wörtern von 메리 크리스마스 bis 눈사람, dazu Weihnachtswörter schreiben und hören, „Weihnachtsgrüße“ zum Sätzebauen, Weihnachts-Lückensätze und „Weihnachtsdialoge“ mit kleinen Gesprächen von Heiligabend bis Neujahr. Jede Stufe erklärt dir vorher, wie Weihnachten in Korea gefeiert wird, und hat Lernkarten mit Aussprache. Du findest sie unter „Lernen“, sobald du „Was heißt das?“ geschafft hast. In der Weihnachtszeit stehen sie ganz oben, die Stufen bleiben aber das ganze Jahr über da.
 - **Geschenke-Fließband** – Ein neues Spiel unter „Üben & Spiele“: Auf dem Wunschzettel steht, was sich jemand wünscht, und auf dem Band fahren Geschenke mit koreanischen Wörtern vorbei. Klick das richtige an, bevor es vom Band fällt. Das Band wird immer schneller, manche Wünsche hörst du nur, und nach drei Fehlern ist Feierabend in der Werkstatt. Es kommen nur Wörter, die du schon geübt hast, Weihnachtswörter besonders oft.
+- **Date an Heiligabend** – In Korea ist Heiligabend der Tag für Pärchen. In der neuen Mini-Geschichte erlebst du so ein Date mit Weihnachtskuchen und Geschenk, hörst jeden Satz und lernst Wörter wie 크리스마스 und 선물. Du findest sie unter „Üben & Spiele“ → Mini-Geschichten, sobald du die Stufe „Dialoge“ geschafft hast.
 
 ## 0.16.0 – 2026-12-04
 
