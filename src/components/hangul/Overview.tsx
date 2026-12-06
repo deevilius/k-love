@@ -33,6 +33,8 @@ import {
   syllableSeen,
   todayPoints,
   wordOfDay,
+  XMAS_LESSONS,
+  type GameCard,
   type HangulProgress,
   type Lesson,
   type LessonGroup,
@@ -56,6 +58,8 @@ import { STORIES, type Story } from '../../lib/koreanStories'
 import { TIERS, XP_PER_TIER, isBehind, seasonAt, tierOf, tierProgress } from '../../lib/seasons'
 import { setSpeechVoice, speakKorean, useSpeech } from '../../lib/speech'
 import { DEFAULT_SPEECH_VOICE, type SpeechVoice } from '../../lib/clip'
+import { useChristmas } from '../../lib/christmas'
+import { giftReady } from '../../lib/giftBelt'
 import { cx, today } from '../../lib/util'
 import { confirmDialog } from '../Dialogs'
 import { preview } from './Intro'
@@ -85,6 +89,8 @@ export interface OverviewActions {
   onBoss: (g: LessonGroup) => void
   onBlitz: () => void
   onMemory: () => void
+  /** Weihnachtsspiel „Geschenke-Fließband“ */
+  onGifts: () => void
   onStory: (s: Story) => void
   onSeason: () => void
 }
@@ -144,7 +150,7 @@ export default function Overview({
         <div className="space-y-6" role="tabpanel" aria-label="Üben & Spiele">
           <section className="grid gap-3 lg:grid-cols-3">
             <WordOfDay day={day} />
-            <Games cards={practicedCards(progress).length} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} />
+            <Games cards={practicedCards(progress)} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} onGifts={on.onGifts} />
             <Stories progress={progress} onStory={on.onStory} />
           </section>
           <SyllableTable progress={progress} />
@@ -329,6 +335,7 @@ function NextUp({ progress, on }: { progress: HangulProgress; on: OverviewAction
           <span className="btn-primary pointer-events-none">{progress.best[next.id] !== undefined ? 'Weiter üben' : 'Starten'}</span>
         </button>
       )}
+      <XmasSpotlight progress={progress} next={next} onOpen={on.onOpen} />
       {canMix && (
         <button type="button" onClick={on.onMix} className="card flex w-full items-center gap-3 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:shadow-md">
           <span className="text-2xl" aria-hidden>
@@ -354,6 +361,49 @@ function NextUp({ progress, on }: { progress: HangulProgress; on: OverviewAction
         </button>
       )}
     </div>
+  )
+}
+
+// ---------- Weihnachtsspecial ----------
+
+/**
+ * In der Weihnachtszeit (Weihnachtszauber an) steht das Weihnachtsspecial oben: die nächste offene Weihnachtsstufe,
+ * oder solange alles gesperrt ist, wann es freigeht. Sind alle Stufen geschafft, tritt es zurück.
+ */
+function XmasSpotlight({ progress, next, onOpen }: { progress: HangulProgress; next?: Lesson; onOpen: (l: Lesson) => void }) {
+  const xmas = useChristmas()
+  if (!xmas) return null
+  const lessons = LESSONS.filter((l) => XMAS_LESSONS.includes(l.id))
+  const todo = lessons.find((l) => isUnlocked(l, progress) && (progress.best[l.id] ?? 0) < PASS_SCORE)
+  const locked = lessons.every((l) => !isUnlocked(l, progress))
+  // Ist die Weihnachtsstufe ohnehin „Als Nächstes“ dran, reicht die eine Karte
+  if ((!todo && !locked) || (todo && todo.id === next?.id)) return null
+  const body = (
+    <>
+      <span className="text-3xl" aria-hidden>
+        🎄
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-bold tracking-widest text-emerald-700 uppercase dark:text-emerald-300">Weihnachtsspecial</span>
+        <span className="block text-lg font-bold">{todo ? todo.title : 'Weihnachten auf Koreanisch'}</span>
+        <span className="block text-sm text-stone-600 dark:text-rose-100/70">
+          {todo ? (
+            <span className="ko">{preview(todo)}</span>
+          ) : (
+            'Von 메리 크리스마스 bis 눈사람 – wird frei, sobald du „Was heißt das?“ geschafft hast.'
+          )}
+        </span>
+      </span>
+    </>
+  )
+  const style =
+    'card flex w-full items-center gap-4 border-emerald-300 bg-gradient-to-r from-emerald-50 to-red-50 p-4 text-left sm:col-span-2 dark:border-emerald-500/40 dark:from-emerald-500/10 dark:to-red-500/10'
+  if (!todo) return <div className={cx(style, 'opacity-80')}>{body}</div>
+  return (
+    <button type="button" onClick={() => onOpen(todo)} className={cx(style, 'transition hover:-translate-y-0.5 hover:shadow-md')}>
+      {body}
+      <span className="btn-primary pointer-events-none">{progress.best[todo.id] !== undefined ? 'Weiter üben' : 'Starten'}</span>
+    </button>
   )
 }
 
@@ -752,8 +802,22 @@ function WordOfDay({ day }: { day: string }) {
   )
 }
 
-function Games({ cards, blitzBest, onBlitz, onMemory }: { cards: number; blitzBest?: number; onBlitz: () => void; onMemory: () => void }) {
-  const ready = cards >= 6
+function Games({
+  cards,
+  blitzBest,
+  onBlitz,
+  onMemory,
+  onGifts,
+}: {
+  cards: GameCard[]
+  blitzBest?: number
+  onBlitz: () => void
+  onMemory: () => void
+  onGifts: () => void
+}) {
+  const ready = cards.length >= 6
+  const giftsOk = giftReady(cards)
+  const xmas = useChristmas()
   return (
     <div className="card space-y-3 p-4">
       <h2 className="h-display text-lg font-bold">🎮 Zwischendurch</h2>
@@ -773,6 +837,23 @@ function Games({ cards, blitzBest, onBlitz, onMemory }: { cards: number; blitzBe
         <span className="flex-1">
           <span className="block font-bold">Memory</span>
           <span className="block text-xs text-stone-500 dark:text-rose-100/60">Koreanisch und Bedeutung aufdecken – mit Ton</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        disabled={!giftsOk}
+        onClick={onGifts}
+        className={cx(
+          'relative flex w-full items-center gap-3 rounded-xl p-3 text-left transition disabled:opacity-50',
+          xmas ? 'bg-gradient-to-r from-emerald-50 to-red-50 ring-1 ring-emerald-300 enabled:hover:from-emerald-100 dark:from-emerald-500/10 dark:to-red-500/10 dark:ring-emerald-500/40' : 'bg-rose-50 enabled:hover:bg-rose-100 dark:bg-white/5 dark:enabled:hover:bg-white/10',
+        )}
+      >
+        <span className="text-2xl" aria-hidden>
+          🎁
+        </span>
+        <span className="flex-1">
+          <span className="block font-bold">Geschenke-Fließband{xmas && <span className="ml-2 rounded-full bg-emerald-600 px-2 py-0.5 align-middle text-[10px] font-bold text-white">🎄 Neu</span>}</span>
+          <span className="block text-xs text-stone-500 dark:text-rose-100/60">Pack das gewünschte Geschenk, bevor es vom Band fällt</span>
         </span>
       </button>
       {!ready && <p className="text-xs text-stone-500 dark:text-rose-100/60">Wird frei, sobald du ein paar Zeichen oder Wörter geübt hast.</p>}
@@ -967,6 +1048,7 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
   const best = progress.best[l.id]
   const passed = (best ?? 0) >= PASS_SCORE
   const focus = seasonAt(today()).theme.focus.includes(l.id)
+  const xmas = useChristmas() && XMAS_LESSONS.includes(l.id)
   return (
     <button
       type="button"
@@ -979,6 +1061,11 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
       )}
       title={open ? undefined : waitsForHangul(l, progress) ? 'Erst die Hangul-Grundzeichen festigen (oben: „Hangul festigen“)' : 'Erst die vorige Stufe mit mindestens 8 von 10 schaffen'}
     >
+      {xmas && !focus && (
+        <span className="absolute -top-2 right-3 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shadow" title="Passend zur Weihnachtszeit">
+          🎄 Weihnachten
+        </span>
+      )}
       {focus && open && (
         <span className="absolute -top-2 right-3 rounded-full bg-purple-600 px-2 py-0.5 text-[10px] font-bold text-white shadow" title="Zählt für die Season-Aufgabe dieser Woche">
           {seasonAt(today()).theme.emoji} Season

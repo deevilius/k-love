@@ -147,6 +147,25 @@ export const FAMILY_WORDS: Word[] = [
   { ko: '친구', rom: 'chingu', de: 'Freund / Freundin (Kumpel)' },
 ]
 
+/** Weihnachten und Jahresende – in Korea vor allem ein Fest für Paare und Freunde */
+export const CHRISTMAS_WORDS: Word[] = [
+  { ko: '메리 크리스마스', rom: 'meri keuriseumaseu', de: 'Frohe Weihnachten!', hint: 'Einfach das englische „Merry Christmas“ – so wünscht man sich in Korea frohe Weihnachten.' },
+  { ko: '크리스마스', rom: 'keuriseumaseu', de: 'Weihnachten', hint: 'Fünf Silben für ein Wort: Wo das Englische Konsonanten aneinanderreiht, schiebt Koreanisch ein ㅡ dazwischen.' },
+  { ko: '크리스마스 이브', rom: 'keuriseumaseu ibeu', de: 'Heiligabend', hint: 'Christmas Eve – der Abend für Verabredungen, nicht für die Bescherung mit der Familie.' },
+  { ko: '산타 할아버지', rom: 'santa harabeoji', de: 'der Weihnachtsmann', hint: 'Wörtlich „Opa Santa“ – 할아버지 kennst du schon als Opa.' },
+  { ko: '선물', rom: 'seonmul', de: 'Geschenk' },
+  { ko: '트리', rom: 'teuri', de: 'Weihnachtsbaum', hint: 'Vom englischen „tree“. Gemeint ist immer der geschmückte Baum.' },
+  { ko: '눈', rom: 'nun', de: 'Schnee', hint: 'Achtung: 눈 heißt auch „Auge“. Was gemeint ist, verrät der Satz – 눈이 와요 heißt „Es schneit“.' },
+  { ko: '눈사람', rom: 'nunsaram', de: 'Schneemann', hint: '눈 (Schnee) + 사람 (Mensch) – ein Schneemensch.' },
+  { ko: '화이트 크리스마스', rom: 'hwaiteu keuriseumaseu', de: 'weiße Weihnachten' },
+  { ko: '루돌프', rom: 'rudolpeu', de: 'Rudolph, das Rentier', hint: 'Aus dem Lied „루돌프 사슴코“ – Rudolph mit der roten Nase kennt in Korea jedes Kind.' },
+  { ko: '캐럴', rom: 'kaereol', de: 'Weihnachtslied' },
+  { ko: '촛불', rom: 'chotbul', de: 'Kerze (Kerzenlicht)' },
+  { ko: '양말', rom: 'yangmal', de: 'Socke / Strumpf' },
+  { ko: '겨울', rom: 'gyeoul', de: 'Winter' },
+  { ko: '커플', rom: 'keopeul', de: 'Paar (Verliebte)', hint: 'Weihnachten ist in Korea ein Fest für Verliebte – wie bei uns Valentinstag.' },
+]
+
 // ---------- Emojis (Bild + Wort merkt man sich besser) ----------
 
 const EMOJI: Record<string, string> = {
@@ -164,6 +183,8 @@ const EMOJI: Record<string, string> = {
   편의점: '🏪', 지하철: '🚇', 택시: '🚕', 핸드폰: '📱',
   가족: '👨‍👩‍👧', 할머니: '👵', 할아버지: '👴', 동생: '🧒', 아들: '👦', 딸: '👧', 남편: '🤵', 아내: '👰', 여보: '💑', 자기야: '😘',
   남자친구: '🙋‍♂️', 여자친구: '🙋‍♀️', 친구: '🧑‍🤝‍🧑',
+  '메리 크리스마스': '🎄', 크리스마스: '🎅', '크리스마스 이브': '🌙', '산타 할아버지': '🎅', 선물: '🎁', 트리: '🎄', 눈: '❄️', 눈사람: '⛄',
+  '화이트 크리스마스': '🌨️', 루돌프: '🦌', 캐럴: '🎶', 촛불: '🕯️', 양말: '🧦', 겨울: '🧣', 커플: '💑',
   하나: '1️⃣', 둘: '2️⃣', 셋: '3️⃣', 넷: '4️⃣', 다섯: '5️⃣', 여섯: '6️⃣', 일곱: '7️⃣', 여덟: '8️⃣', 아홉: '9️⃣', 열: '🔟',
 }
 
@@ -212,6 +233,26 @@ export const DRAMA_SENTENCES: Sentence[] = [
   S('Der Vorsitzende ist gerade in einer Besprechung.', ['회장님이', 'der Vorsitzende'], ['지금', 'jetzt'], ['회의', 'Besprechung'], ['중이에요', 'ist gerade in']),
 ]
 
+/** Weihnachts- und Neujahrsgrüße: kurze Sätze für die Festtage. Wortstellung möglichst eindeutig. */
+export const CHRISTMAS_SENTENCES: Sentence[] = [
+  S('Frohe Weihnachten!', ['메리', 'frohe (merry)'], ['크리스마스!', 'Weihnachten']),
+  S('Es schneit!', ['눈이', 'Schnee'], ['와요!', 'kommt']),
+  S('Draußen ist es kalt.', ['밖이', 'draußen'], ['추워요', 'ist kalt']),
+  S('Ich habe ein Geschenk vorbereitet.', ['선물', 'Geschenk'], ['준비했어', 'habe vorbereitet']),
+  S('Das ist dein Geschenk.', ['이거', 'das hier'], ['네', 'dein'], ['선물이야', 'ist das Geschenk']),
+  S('Lass uns zusammen Kuchen essen.', ['같이', 'zusammen'], ['케이크', 'Kuchen'], ['먹자', 'essen wir']),
+  S('Der Weihnachtsbaum ist wirklich hübsch.', ['트리가', 'der Weihnachtsbaum'], ['정말', 'wirklich'], ['예뻐', 'hübsch']),
+  S('Der Weihnachtsmann kommt!', ['산타', 'Santa'], ['할아버지가', 'Opa (der Weihnachtsmann)'], ['오신다!', 'kommt']),
+  S('Weihnachten verbringe ich mit dir.', ['크리스마스는', 'Weihnachten'], ['너랑', 'mit dir'], ['보낼래', 'will ich verbringen']),
+  S('Lass uns an Heiligabend treffen.', ['크리스마스', 'Weihnachts-'], ['이브에', 'am Abend davor'], ['만나자', 'treffen wir uns']),
+  S('Ich mag Weihnachtslieder.', ['나는', 'ich'], ['캐럴을', 'Weihnachtslieder'], ['좋아해', 'mag']),
+  S('Lass uns einen Schneemann bauen!', ['눈사람', 'Schneemann'], ['만들자!', 'bauen wir']),
+  S('Zünde die Kerze an.', ['촛불을', 'die Kerze'], ['켜', 'zünde an']),
+  S('Ich habe Socken geschenkt bekommen.', ['양말을', 'Socken'], ['선물로', 'als Geschenk'], ['받았어', 'habe ich bekommen']),
+  S('Frohes neues Jahr!', ['새해', 'neues Jahr'], ['복', 'Glück'], ['많이', 'viel'], ['받으세요!', 'empfangen Sie']),
+  S('Was wünschst du dir zu Weihnachten?', ['크리스마스', 'Weihnachten'], ['선물로', 'als Geschenk'], ['뭐', 'was'], ['받고', 'bekommen'], ['싶어?', 'möchtest du']),
+]
+
 // ---------- Dialoge ----------
 
 export interface Dialog {
@@ -240,6 +281,20 @@ export const DIALOGS: Dialog[] = [
   D('내일 시간 있어?', 'Hast du morgen Zeit?', '응, 내일 만나자!', 'Ja, lass uns morgen treffen!'),
   D('여보세요?', 'Hallo? (am Telefon)', '여보세요, 나야.', 'Hallo, ich bin’s.'),
   D('화이팅!', 'Du schaffst das!', '힘낼게!', 'Ich geb mein Bestes!'),
+]
+
+/** Gespräche in der Weihnachtszeit. Jede Antwort passt nur zu ihrer Frage. */
+export const CHRISTMAS_DIALOGS: Dialog[] = [
+  D('메리 크리스마스!', 'Frohe Weihnachten!', '너도 메리 크리스마스!', 'Dir auch frohe Weihnachten!'),
+  D('이거 크리스마스 선물이야.', 'Das ist dein Weihnachtsgeschenk.', '와, 정말 고마워!', 'Wow, vielen Dank!'),
+  D('밖에 눈 와!', 'Draußen schneit es!', '진짜? 눈사람 만들자!', 'Echt? Lass uns einen Schneemann bauen!'),
+  D('크리스마스 이브에 시간 있어?', 'Hast du an Heiligabend Zeit?', '응, 우리 데이트하자!', 'Ja, lass uns ausgehen!'),
+  D('크리스마스에 뭐 해?', 'Was machst du an Weihnachten?', '가족이랑 집에서 쉴 거야.', 'Ich ruhe mich mit der Familie zu Hause aus.'),
+  D('크리스마스 선물로 뭐 받고 싶어?', 'Was wünschst du dir zu Weihnachten?', '따뜻한 목도리!', 'Einen warmen Schal!'),
+  D('트리 같이 꾸밀래?', 'Wollen wir zusammen den Baum schmücken?', '좋아, 별은 내가 달게!', 'Gern, den Stern hänge ich auf!'),
+  D('산타 할아버지 진짜 있어?', 'Gibt es den Weihnachtsmann wirklich?', '그럼, 착한 아이한테만 와.', 'Klar, aber er kommt nur zu braven Kindern.'),
+  D('케이크 먹을래?', 'Willst du Kuchen?', '응, 딸기 케이크 좋아!', 'Ja, ich mag Erdbeerkuchen!'),
+  D('새해 복 많이 받으세요!', 'Frohes neues Jahr! (höflich)', '네, 새해 복 많이 받으세요!', 'Ja, Ihnen auch ein frohes neues Jahr!'),
 ]
 
 // ---------- Hören: ähnliche Laute ----------

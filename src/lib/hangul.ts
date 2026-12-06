@@ -8,6 +8,9 @@ import { normalizeSpoken, type SpeechVoice } from './clip'
 import { addDays, cardFromLevel, LEVEL_DAYS, levelFor, review, type Grade, type SrsCard } from './srs'
 import {
   CAFE_WORDS,
+  CHRISTMAS_DIALOGS,
+  CHRISTMAS_SENTENCES,
+  CHRISTMAS_WORDS,
   CONTRASTS,
   DIALOGS,
   DRAMA_SENTENCES,
@@ -131,6 +134,9 @@ export const letter = (ch: string) => LETTERS.find((l) => l.ch === ch)
 
 export {
   CAFE_WORDS,
+  CHRISTMAS_DIALOGS,
+  CHRISTMAS_SENTENCES,
+  CHRISTMAS_WORDS,
   CONTRASTS,
   DIALOGS,
   DRAMA_SENTENCES,
@@ -228,7 +234,18 @@ export const LESSONS: Lesson[] = [
     sentences: DRAMA_SENTENCES.filter((s) => s.tokens.length <= 3),
     requires: 'hoeflich',
   },
+  // Weihnachtsspecial: bleibt das ganze Jahr, in der Weihnachtszeit hervorgehoben (XMAS_LESSONS)
+  { id: 'weihnachten', title: 'Weihnachten', kind: 'meaning', words: CHRISTMAS_WORDS, requires: 'bedeutung' },
+  { id: 'weihnachtssaetze', title: 'Weihnachtsgrüße', kind: 'sentences', sentences: CHRISTMAS_SENTENCES, distractors: 0, requires: 'weihnachten' },
+  { id: 'weihnachtsdialoge', title: 'Weihnachtsdialoge', kind: 'dialog', dialogs: CHRISTMAS_DIALOGS, requires: 'weihnachtssaetze' },
+  // Schreiben: ohne die ganz langen Wörter (화이트 크리스마스), sonst passen die Kacheln nicht
+  { id: 'weihnachtsschreiben', title: 'Weihnachtswörter schreiben', kind: 'spell', words: CHRISTMAS_WORDS.filter((w) => w.ko.replace(/ /g, '').length <= 7), requires: 'weihnachten' },
+  { id: 'weihnachtshoeren', title: 'Weihnachtswörter hören', kind: 'listenWords', words: CHRISTMAS_WORDS, requires: 'weihnachten' },
+  { id: 'weihnachtsluecken', title: 'Weihnachts-Lückensätze', kind: 'cloze', sentences: CHRISTMAS_SENTENCES, requires: 'weihnachtssaetze' },
 ]
+
+/** Die Stufen des Weihnachtsspecials – in der Weihnachtszeit stehen sie im Rampenlicht */
+export const XMAS_LESSONS = ['weihnachten', 'weihnachtssaetze', 'weihnachtsdialoge', 'weihnachtsschreiben', 'weihnachtshoeren', 'weihnachtsluecken']
 
 export type LessonGroup = 'read' | 'understand' | 'drama' | 'hear'
 
