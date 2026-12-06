@@ -244,8 +244,21 @@ export const LESSONS: Lesson[] = [
   { id: 'weihnachtsluecken', title: 'Weihnachts-Lückensätze', kind: 'cloze', sentences: CHRISTMAS_SENTENCES, requires: 'weihnachtssaetze' },
 ]
 
-/** Die Stufen des Weihnachtsspecials – in der Weihnachtszeit stehen sie im Rampenlicht */
+/**
+ * Die Stufen des Weihnachtsspecials. Sie stehen nicht im normalen Lernweg, sondern im eigenen Bereich
+ * „Weihnachtsspecial“, der nur in der Weihnachtszeit zu sehen ist. Darum zählen sie nicht für Bereiche,
+ * Boss, Abzeichen und „Als Nächstes“ – so ändert sich nichts, wenn der Bereich ausgeblendet ist. Bestwerte bleiben gespeichert.
+ */
 export const XMAS_LESSONS = ['weihnachten', 'weihnachtssaetze', 'weihnachtsdialoge', 'weihnachtsschreiben', 'weihnachtshoeren', 'weihnachtsluecken']
+
+/** Gehört die Stufe zu einem Special (eigener Bereich, nicht im Lernweg)? */
+export const isSpecial = (l: Lesson) => XMAS_LESSONS.includes(l.id)
+
+/** Die Stufen des normalen Lernwegs */
+export const CORE_LESSONS = LESSONS.filter((l) => !isSpecial(l))
+
+/** Die Stufen des Weihnachtsspecials, in Lernreihenfolge */
+export const SPECIAL_LESSONS = LESSONS.filter(isSpecial)
 
 export type LessonGroup = 'read' | 'understand' | 'drama' | 'hear'
 
@@ -457,7 +470,9 @@ export function waitsForHangul(lesson: Lesson, p: HangulProgress): boolean {
  * Mit `after`: nur Stufen danach, und falls alle bestanden sind, die direkt folgende freie.
  */
 export function nextOpenLesson(p: HangulProgress, after?: Lesson): Lesson | undefined {
-  const rest = after ? LESSONS.slice(LESSONS.indexOf(after) + 1) : LESSONS
+  // Im Lernweg nur die normalen Stufen; nach einer Special-Stufe geht es im Special weiter
+  const track = after && isSpecial(after) ? SPECIAL_LESSONS : CORE_LESSONS
+  const rest = after ? track.slice(track.indexOf(after) + 1) : track
   const open = rest.filter((l) => isUnlocked(l, p))
   return open.find((l) => (p.best[l.id] ?? 0) < PASS_SCORE) ?? (after ? open[0] : undefined)
 }
@@ -1213,7 +1228,7 @@ function mixInReview(qs: Question[], lesson: Lesson, p: HangulProgress, rng: Rng
   const group = lessonGroup(lesson)
   const prev = LESSONS.slice(0, LESSONS.indexOf(lesson))
     .reverse()
-    .find((l) => lessonGroup(l) === group && l.kind !== 'families' && (p.best[l.id] ?? 0) >= PASS_SCORE)
+    .find((l) => lessonGroup(l) === group && isSpecial(l) === isSpecial(lesson) && l.kind !== 'families' && (p.best[l.id] ?? 0) >= PASS_SCORE)
   if (!prev) return qs
   const ids = new Set(qs.map((q) => q.itemId))
   const review = buildRound(prev, p, rng, 'easy')
@@ -1470,7 +1485,7 @@ export const BOSS_SIZE = 15
 export const BOSS_LIVES = 3
 
 /** Gruppen, deren Stufen alle bestanden sind – dort wartet der Boss */
-export const groupPassed = (group: LessonGroup, p: HangulProgress) => LESSONS.filter((l) => lessonGroup(l) === group).every((l) => (p.best[l.id] ?? 0) >= PASS_SCORE)
+export const groupPassed = (group: LessonGroup, p: HangulProgress) => CORE_LESSONS.filter((l) => lessonGroup(l) === group).every((l) => (p.best[l.id] ?? 0) >= PASS_SCORE)
 
 /** Boss-Runde: gemischte Prüfung über alle geübten Einträge einer Gruppe, die schwächsten bevorzugt */
 export function makeBossRound(group: LessonGroup, p: HangulProgress, rng: Rng = Math.random): Question[] {
@@ -1605,7 +1620,8 @@ export interface SkillLevel {
 /** Alle Einträge einer Fähigkeit, die sich lernen lassen (ohne die riesige Menge an Silbenblöcken) */
 function skillPool(skill: Skill): string[] {
   const ids = new Set<string>()
-  for (const l of LESSONS) {
+  // Ohne Specials: Sonst sänke ein neues Special die Fähigkeits-Balken
+  for (const l of CORE_LESSONS) {
     if (skill === 'read') {
       if (l.kind === 'letters') [...l.letters].forEach((c) => ids.add(c))
       if (l.kind === 'words') DRAMA_WORDS.forEach((w) => ids.add(`w:${w.ko}`))

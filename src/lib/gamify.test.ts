@@ -17,7 +17,7 @@ import {
 import { emptyProgress, finishPractice, type HangulProgress } from './hangul'
 import { SEASON_DAYS, SEASON_EPOCH, TIERS, XP_PER_TIER, expectedTier, isBehind, rewardFor, seasonAt, tierOf } from './seasons'
 import { addDays } from './srs'
-import { STORIES } from './koreanStories'
+import { CORE_STORIES, STORIES, XMAS_STORIES } from './koreanStories'
 
 /** Eine Runde an einem Tag (mit Übungstag) */
 function playRound(p: HangulProgress, day: string, correct = 8, hour = 12) {
@@ -153,6 +153,9 @@ describe('Seasonpass', () => {
     for (let t = 1; t <= TIERS; t++) expect(rewardFor(s, t)).toBeTruthy()
     expect(rewardFor(s, 10)).toEqual({ kind: 'story', value: 'cafe-date' })
     expect(STORIES.some((x) => x.id === 'cafe-date' && x.season === 's1')).toBe(true)
+    // Die Heiligabend-Geschichte gehört zum Weihnachtsspecial und zählt nicht für „Alle Geschichten gelesen“
+    expect(XMAS_STORIES.map((x) => x.id)).toEqual(['heiligabend'])
+    expect(CORE_STORIES.some((x) => x.special)).toBe(false)
   })
 
   it('XP füllen den Pass, Belohnungen lassen sich abholen', () => {

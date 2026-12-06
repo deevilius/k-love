@@ -17,7 +17,7 @@ import {
   type LessonGroup,
 } from './hangul'
 import { localDay } from './util'
-import { STORIES } from './koreanStories'
+import { CORE_STORIES } from './koreanStories'
 import { addDays, daysBetween } from './srs'
 import { ARCHIVE_RATE, isBehind, rewardFor, seasonAt, seasonById, tierOf, type Reward, type SeasonState } from './seasons'
 
@@ -390,7 +390,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'boss1', emoji: '👑', name: 'Erste Krone', text: 'Eine Boss-Runde gewonnen', check: ({ g }) => g.crowns.length >= 1 },
   { id: 'bossAll', emoji: '🏆', name: 'Alle Kronen', text: 'Alle vier Boss-Runden gewonnen', check: ({ g }) => GROUPS.every((x) => g.crowns.includes(x)) },
   { id: 'story1', emoji: '📚', name: 'Leseprobe', text: 'Eine Geschichte gelesen', check: ({ g }) => Object.keys(g.stories).length >= 1 },
-  { id: 'storyAll', emoji: '📜', name: 'Bücherwurm', text: 'Alle Geschichten gelesen', check: ({ g }) => Object.keys(g.stories).length >= STORIES.length },
+  { id: 'storyAll', emoji: '📜', name: 'Bücherwurm', text: 'Alle Geschichten gelesen', check: ({ g }) => CORE_STORIES.every((s) => g.stories[s.id] !== undefined) },
   { id: 'blitz20', emoji: '🌩️', name: 'Blitzmerker:in', text: '20 Punkte in einer Blitzrunde', check: ({ g }) => stat(g, 'blitzBest') >= 20 },
   { id: 'memory1', emoji: '🃏', name: 'Gutes Gedächtnis', text: 'Eine Runde Memory gespielt', check: ({ g }) => stat(g, 'memory') >= 1 },
   { id: 'night', emoji: '🦉', name: 'Nachteule', text: 'Nach 22 Uhr geübt', check: ({ g }) => stat(g, 'night') >= 1 },

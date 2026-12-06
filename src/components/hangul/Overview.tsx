@@ -33,8 +33,8 @@ import {
   syllableSeen,
   todayPoints,
   wordOfDay,
-  XMAS_LESSONS,
-  type GameCard,
+  CORE_LESSONS,
+  SPECIAL_LESSONS,
   type HangulProgress,
   type Lesson,
   type LessonGroup,
@@ -54,7 +54,7 @@ import {
   seasonState,
   MAX_FREEZES,
 } from '../../lib/gamify'
-import { STORIES, type Story } from '../../lib/koreanStories'
+import { CORE_STORIES, XMAS_STORIES, type Story } from '../../lib/koreanStories'
 import { TIERS, XP_PER_TIER, isBehind, seasonAt, tierOf, tierProgress } from '../../lib/seasons'
 import { setSpeechVoice, speakKorean, useSpeech } from '../../lib/speech'
 import { DEFAULT_SPEECH_VOICE, type SpeechVoice } from '../../lib/clip'
@@ -111,7 +111,7 @@ export default function Overview({
 }: { progress: HangulProgress; tab: OverviewTab; onTab: (t: OverviewTab) => void } & OverviewActions) {
   const day = today()
   const g = gameOf(progress)
-  const allPassed = LESSONS.every((l) => (progress.best[l.id] ?? 0) >= PASS_SCORE)
+  const allPassed = CORE_LESSONS.every((l) => (progress.best[l.id] ?? 0) >= PASS_SCORE)
   const season = seasonAt(day)
   const rewards = claimable({ ...g, season: seasonState(progress, day) }, season.id).length
 
@@ -135,6 +135,7 @@ export default function Overview({
         <div className="space-y-6" role="tabpanel" aria-label="Lernen">
           <StatusStrip progress={progress} onOpen={() => onTab('progress')} />
           <NextUp progress={progress} on={on} />
+          <XmasSpecial progress={progress} on={on} />
           <LearningPath progress={progress} on={on} />
           {!progress.unlockAll && !allPassed && (
             <div className="text-center">
@@ -150,7 +151,7 @@ export default function Overview({
         <div className="space-y-6" role="tabpanel" aria-label="Üben & Spiele">
           <section className="grid gap-3 lg:grid-cols-3">
             <WordOfDay day={day} />
-            <Games cards={practicedCards(progress)} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} onGifts={on.onGifts} />
+            <Games cards={practicedCards(progress).length} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} />
             <Stories progress={progress} onStory={on.onStory} />
           </section>
           <SyllableTable progress={progress} />
@@ -335,7 +336,6 @@ function NextUp({ progress, on }: { progress: HangulProgress; on: OverviewAction
           <span className="btn-primary pointer-events-none">{progress.best[next.id] !== undefined ? 'Weiter üben' : 'Starten'}</span>
         </button>
       )}
-      <XmasSpotlight progress={progress} next={next} onOpen={on.onOpen} />
       {canMix && (
         <button type="button" onClick={on.onMix} className="card flex w-full items-center gap-3 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:shadow-md">
           <span className="text-2xl" aria-hidden>
@@ -367,43 +367,73 @@ function NextUp({ progress, on }: { progress: HangulProgress; on: OverviewAction
 // ---------- Weihnachtsspecial ----------
 
 /**
- * In der Weihnachtszeit (Weihnachtszauber an) steht das Weihnachtsspecial oben: die nächste offene Weihnachtsstufe,
- * oder solange alles gesperrt ist, wann es freigeht. Sind alle Stufen geschafft, tritt es zurück.
+ * Eigener Bereich fürs Weihnachtsspecial: alle Weihnachtsstufen, das Geschenke-Fließband und die Heiligabend-Geschichte.
+ * Nur in der Weihnachtszeit zu sehen (Weihnachtszauber, 1.12.–6.1.). Ausgeblendet ändert sich nichts am Lernweg,
+ * und Bestwerte bleiben fürs nächste Jahr gespeichert.
  */
-function XmasSpotlight({ progress, next, onOpen }: { progress: HangulProgress; next?: Lesson; onOpen: (l: Lesson) => void }) {
+function XmasSpecial({ progress, on }: { progress: HangulProgress; on: OverviewActions }) {
   const xmas = useChristmas()
+  const cards = useMemo(() => practicedCards(progress), [progress])
   if (!xmas) return null
-  const lessons = LESSONS.filter((l) => XMAS_LESSONS.includes(l.id))
-  const todo = lessons.find((l) => isUnlocked(l, progress) && (progress.best[l.id] ?? 0) < PASS_SCORE)
-  const locked = lessons.every((l) => !isUnlocked(l, progress))
-  // Ist die Weihnachtsstufe ohnehin „Als Nächstes“ dran, reicht die eine Karte
-  if ((!todo && !locked) || (todo && todo.id === next?.id)) return null
-  const body = (
-    <>
-      <span className="text-3xl" aria-hidden>
-        🎄
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-bold tracking-widest text-emerald-700 uppercase dark:text-emerald-300">Weihnachtsspecial</span>
-        <span className="block text-lg font-bold">{todo ? todo.title : 'Weihnachten auf Koreanisch'}</span>
-        <span className="block text-sm text-stone-600 dark:text-rose-100/70">
-          {todo ? (
-            <span className="ko">{preview(todo)}</span>
-          ) : (
-            'Von 메리 크리스마스 bis 눈사람 – wird frei, sobald du „Was heißt das?“ geschafft hast.'
-          )}
-        </span>
-      </span>
-    </>
-  )
-  const style =
-    'card flex w-full items-center gap-4 border-emerald-300 bg-gradient-to-r from-emerald-50 to-red-50 p-4 text-left sm:col-span-2 dark:border-emerald-500/40 dark:from-emerald-500/10 dark:to-red-500/10'
-  if (!todo) return <div className={cx(style, 'opacity-80')}>{body}</div>
+  const g = gameOf(progress)
+  const passed = SPECIAL_LESSONS.filter((l) => (progress.best[l.id] ?? 0) >= PASS_SCORE).length
+  const anyOpen = SPECIAL_LESSONS.some((l) => isUnlocked(l, progress))
+  const giftsOk = giftReady(cards)
+  const tile = 'card flex items-center gap-3 p-3 text-left transition enabled:hover:-translate-y-0.5 enabled:hover:shadow-md disabled:opacity-55'
   return (
-    <button type="button" onClick={() => onOpen(todo)} className={cx(style, 'transition hover:-translate-y-0.5 hover:shadow-md')}>
-      {body}
-      <span className="btn-primary pointer-events-none">{progress.best[todo.id] !== undefined ? 'Weiter üben' : 'Starten'}</span>
-    </button>
+    <section className="card space-y-4 border-emerald-300 bg-gradient-to-br from-emerald-50 via-white to-red-50 p-4 dark:border-emerald-500/40 dark:from-emerald-500/10 dark:via-transparent dark:to-red-500/10">
+      <div className="flex items-center gap-4">
+        <span className="text-3xl" aria-hidden>
+          🎄
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="h-display text-lg font-bold">Weihnachtsspecial</span>
+            <span className="text-xs font-semibold text-stone-500 tabular-nums dark:text-rose-100/60">
+              {passed} von {SPECIAL_LESSONS.length} geschafft
+            </span>
+          </span>
+          <span className="mt-1 block">
+            <Bar value={passed / SPECIAL_LESSONS.length} className="from-emerald-500 to-red-500" thin />
+          </span>
+          <span className="mt-1 block text-xs text-stone-500 dark:text-rose-100/60">
+            {anyOpen ? 'Nur in der Weihnachtszeit, bis zum 6. Januar. Dein Fortschritt bleibt fürs nächste Jahr gespeichert.' : 'Von 메리 크리스마스 bis 눈사람 – wird frei, sobald du „Was heißt das?“ geschafft hast.'}
+          </span>
+        </span>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {SPECIAL_LESSONS.map((l, i) => (
+          <LessonCard key={l.id} lesson={l} n={i + 1} progress={progress} onOpen={on.onOpen} />
+        ))}
+        <button type="button" disabled={!giftsOk} onClick={on.onGifts} className={tile} title={giftsOk ? undefined : 'Wird frei, sobald du ein paar Wörter geübt hast'}>
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-red-500 text-lg" aria-hidden>
+            {giftsOk ? '🎁' : '🔒'}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">Geschenke-Fließband</span>
+            <span className="block text-xs text-stone-500 dark:text-rose-100/60">Spiel: Pack das gewünschte Geschenk, bevor es vom Band fällt</span>
+          </span>
+        </button>
+        {XMAS_STORIES.map((st) => {
+          const open = storyUnlocked(st, progress)
+          const best = g.stories[st.id]
+          const lesson = LESSONS.find((l) => l.id === st.requires)
+          return (
+            <button key={st.id} type="button" disabled={!open} onClick={() => on.onStory(st)} className={tile} title={open ? undefined : `Wird frei mit „${lesson?.title}“`}>
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-600 text-lg" aria-hidden>
+                {open ? '📖' : '🔒'}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">{st.title}</span>
+                <span className="block text-xs text-stone-500 dark:text-rose-100/60">
+                  Mini-Geschichte · {open ? (best !== undefined ? `Bestes: ${best}/${st.questions.length}` : 'Neu') : `nach „${lesson?.title}“`}
+                </span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
@@ -802,22 +832,8 @@ function WordOfDay({ day }: { day: string }) {
   )
 }
 
-function Games({
-  cards,
-  blitzBest,
-  onBlitz,
-  onMemory,
-  onGifts,
-}: {
-  cards: GameCard[]
-  blitzBest?: number
-  onBlitz: () => void
-  onMemory: () => void
-  onGifts: () => void
-}) {
-  const ready = cards.length >= 6
-  const giftsOk = giftReady(cards)
-  const xmas = useChristmas()
+function Games({ cards, blitzBest, onBlitz, onMemory }: { cards: number; blitzBest?: number; onBlitz: () => void; onMemory: () => void }) {
+  const ready = cards >= 6
   return (
     <div className="card space-y-3 p-4">
       <h2 className="h-display text-lg font-bold">🎮 Zwischendurch</h2>
@@ -839,23 +855,6 @@ function Games({
           <span className="block text-xs text-stone-500 dark:text-rose-100/60">Koreanisch und Bedeutung aufdecken – mit Ton</span>
         </span>
       </button>
-      <button
-        type="button"
-        disabled={!giftsOk}
-        onClick={onGifts}
-        className={cx(
-          'relative flex w-full items-center gap-3 rounded-xl p-3 text-left transition disabled:opacity-50',
-          xmas ? 'bg-gradient-to-r from-emerald-50 to-red-50 ring-1 ring-emerald-300 enabled:hover:from-emerald-100 dark:from-emerald-500/10 dark:to-red-500/10 dark:ring-emerald-500/40' : 'bg-rose-50 enabled:hover:bg-rose-100 dark:bg-white/5 dark:enabled:hover:bg-white/10',
-        )}
-      >
-        <span className="text-2xl" aria-hidden>
-          🎁
-        </span>
-        <span className="flex-1">
-          <span className="block font-bold">Geschenke-Fließband{xmas && <span className="ml-2 rounded-full bg-emerald-600 px-2 py-0.5 align-middle text-[10px] font-bold text-white">🎄 Neu</span>}</span>
-          <span className="block text-xs text-stone-500 dark:text-rose-100/60">Pack das gewünschte Geschenk, bevor es vom Band fällt</span>
-        </span>
-      </button>
       {!ready && <p className="text-xs text-stone-500 dark:text-rose-100/60">Wird frei, sobald du ein paar Zeichen oder Wörter geübt hast.</p>}
     </div>
   )
@@ -872,7 +871,7 @@ function Stories({ progress, onStory }: { progress: HangulProgress; onStory: (s:
   return (
     <div className="card space-y-2 p-4">
       <h2 className="h-display text-lg font-bold">📖 Mini-Geschichten</h2>
-      {STORIES.map((s) => {
+      {CORE_STORIES.map((s) => {
         const open = storyUnlocked(s, progress)
         const best = g.stories[s.id]
         const lesson = LESSONS.find((l) => l.id === s.requires)
@@ -988,7 +987,7 @@ function GroupSection({
   on: OverviewActions
 }) {
   const [showAll, setShowAll] = useState(false)
-  const lessons = LESSONS.filter((l) => lessonGroup(l) === group)
+  const lessons = CORE_LESSONS.filter((l) => lessonGroup(l) === group)
   const passed = lessons.filter((l) => (progress.best[l.id] ?? 0) >= PASS_SCORE).length
   const anyOpen = lessons.some((l) => isUnlocked(l, progress))
   const crowned = gameOf(progress).crowns.includes(group)
@@ -1048,7 +1047,6 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
   const best = progress.best[l.id]
   const passed = (best ?? 0) >= PASS_SCORE
   const focus = seasonAt(today()).theme.focus.includes(l.id)
-  const xmas = useChristmas() && XMAS_LESSONS.includes(l.id)
   return (
     <button
       type="button"
@@ -1061,11 +1059,6 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
       )}
       title={open ? undefined : waitsForHangul(l, progress) ? 'Erst die Hangul-Grundzeichen festigen (oben: „Hangul festigen“)' : 'Erst die vorige Stufe mit mindestens 8 von 10 schaffen'}
     >
-      {xmas && !focus && (
-        <span className="absolute -top-2 right-3 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shadow" title="Passend zur Weihnachtszeit">
-          🎄 Weihnachten
-        </span>
-      )}
       {focus && open && (
         <span className="absolute -top-2 right-3 rounded-full bg-purple-600 px-2 py-0.5 text-[10px] font-bold text-white shadow" title="Zählt für die Season-Aufgabe dieser Woche">
           {seasonAt(today()).theme.emoji} Season

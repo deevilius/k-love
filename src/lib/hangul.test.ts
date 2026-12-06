@@ -11,6 +11,9 @@ import {
   LESSONS,
   LETTERS,
   XMAS_LESSONS,
+  CORE_LESSONS,
+  SPECIAL_LESSONS,
+  groupPassed,
   CHRISTMAS_WORDS,
   CHRISTMAS_DIALOGS,
   emojiFor,
@@ -644,5 +647,20 @@ describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
     for (const w of CHRISTMAS_WORDS) expect(emojiFor(w.ko), w.ko).toBeDefined()
     const answers = CHRISTMAS_DIALOGS.map((d) => d.b.ko)
     expect(new Set(answers).size).toBe(answers.length)
+  })
+
+  it('Weihnachtsspecial ist ein eigener Bereich: zählt nicht für Lernweg, Bereiche und „Als Nächstes“', () => {
+    expect(SPECIAL_LESSONS.map((l) => l.id)).toEqual(XMAS_LESSONS)
+    expect(CORE_LESSONS.some((l) => XMAS_LESSONS.includes(l.id))).toBe(false)
+    // Wer alle normalen Stufen geschafft hat, hat jeden Bereich geschafft – auch ohne die Weihnachtsstufen
+    const core = { ...emptyProgress(), best: Object.fromEntries(CORE_LESSONS.map((l) => [l.id, 9])) }
+    for (const g of ['read', 'understand', 'drama', 'hear'] as const) expect(groupPassed(g, core), g).toBe(true)
+    // „Als Nächstes“ zeigt nie eine Weihnachtsstufe, auch wenn sie frei ist
+    const p = { ...emptyProgress(), best: { ...core.best, saetze1: 5 } }
+    expect(nextOpenLesson(p)?.id).toBe('saetze1')
+    expect(nextOpenLesson(core)).toBeUndefined()
+    // Nach einer Weihnachtsstufe geht es im Special weiter
+    const x = { ...core, best: { ...core.best, weihnachten: 9 } }
+    expect(XMAS_LESSONS).toContain(nextOpenLesson(x, lesson('weihnachten'))?.id)
   })
 })
