@@ -29,6 +29,9 @@ const PREVIEW: Record<string, string> = {
   weihnachten: '🎄 메리 크리스마스',
   weihnachtssaetze: '눈이 와요!',
   weihnachtsdialoge: '케이크 먹을래? → 응!',
+  weihnachtsschreiben: '눈 + 사 + 람',
+  weihnachtshoeren: '🔊 메리 크리스마스',
+  weihnachtsluecken: '눈이 ＿＿!',
 }
 export const preview = (l: Lesson) => (l.kind === 'letters' ? [...l.letters].join(' ') : PREVIEW[l.id] ?? '')
 
@@ -87,6 +90,16 @@ const LESSON_TIPS: Record<string, string[]> = {
   weihnachtsdialoge: [
     'Auf einen Gruß antwortet man oft mit demselben Gruß und einem 너도 (du auch) davor – oder höflich mit 네 und dem Gruß.',
     'In Dramen ist Heiligabend der Abend für das große Date. Wer fragt „이브에 시간 있어?“, meint selten nur Kaffee.',
+  ],
+  weihnachtsschreiben: [
+    'Lange Lehnwörter wie 크리스마스 schreibst du Silbe für Silbe: 크-리-스-마-스. Sprich sie dabei leise mit, dann findest du die Reihenfolge von selbst.',
+  ],
+  weihnachtshoeren: [
+    'Lehnwörter klingen auf Koreanisch anders als im Englischen: Jede Silbe bekommt einen eigenen Vokal. Hör bei 크리스마스 auf die fünf gleichmäßigen Silben.',
+    '눈 (Schnee) und 눈사람 (Schneemann) fangen gleich an – hör bis zum Ende hin.',
+  ],
+  weihnachtsluecken: [
+    'Die Endungen helfen dir: -을/-를 markiert, was man nimmt oder mag (캐럴을 좋아해), -이/-가 wer oder was etwas tut (눈이 와요).',
   ],
 }
 
@@ -313,9 +326,10 @@ export default function Intro({
       {lesson.kind === 'listenWords' && (
         <div className="card space-y-2 p-5 text-sm leading-relaxed">
           <p>
-            Die Drama-Wörter kennst du schon vom Lesen – jetzt erkennst du sie <b>nur am Klang</b>, so wie in einer echten Folge. Manchmal wählst du die Schrift, manchmal die
+            Diese Wörter kennst du schon vom Lesen – jetzt erkennst du sie <b>nur am Klang</b>, so wie in einer echten Folge. Manchmal wählst du die Schrift, manchmal die
             Bedeutung, und beim <b>Diktat</b> setzt du das gehörte Wort selbst aus Silben zusammen.
           </p>
+          <Tips lesson={lesson} />
           <p className="text-stone-600 dark:text-rose-100/70">Taste R spielt nochmal ab, L langsam. Erst nach der Antwort siehst du das Wort.</p>
         </div>
       )}
@@ -323,8 +337,9 @@ export default function Intro({
       {lesson.kind === 'cloze' && (
         <div className="card space-y-2 p-5 text-sm leading-relaxed">
           <p>
-            In jedem Drama-Satz fehlt ein Wort. Lies den Satz, schau auf die deutsche Bedeutung und wähle das passende Wort. So übst du, Wörter <b>im Zusammenhang</b> zu verstehen.
+            In jedem Satz fehlt ein Wort. Lies den Satz, schau auf die deutsche Bedeutung und wähle das passende Wort. So übst du, Wörter <b>im Zusammenhang</b> zu verstehen.
           </p>
+          <Tips lesson={lesson} />
           <p className="text-stone-600 dark:text-rose-100/70">Achte auf die Wortstellung: Das Verb steht fast immer am Ende.</p>
         </div>
       )}

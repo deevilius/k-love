@@ -245,6 +245,10 @@ export const CHRISTMAS_SENTENCES: Sentence[] = [
   S('Der Weihnachtsmann kommt!', ['산타', 'Santa'], ['할아버지가', 'Opa (der Weihnachtsmann)'], ['오신다!', 'kommt']),
   S('Weihnachten verbringe ich mit dir.', ['크리스마스는', 'Weihnachten'], ['너랑', 'mit dir'], ['보낼래', 'will ich verbringen']),
   S('Lass uns an Heiligabend treffen.', ['크리스마스', 'Weihnachts-'], ['이브에', 'am Abend davor'], ['만나자', 'treffen wir uns']),
+  S('Ich mag Weihnachtslieder.', ['나는', 'ich'], ['캐럴을', 'Weihnachtslieder'], ['좋아해', 'mag']),
+  S('Lass uns einen Schneemann bauen!', ['눈사람', 'Schneemann'], ['만들자!', 'bauen wir']),
+  S('Zünde die Kerze an.', ['촛불을', 'die Kerze'], ['켜', 'zünde an']),
+  S('Ich habe Socken geschenkt bekommen.', ['양말을', 'Socken'], ['선물로', 'als Geschenk'], ['받았어', 'habe ich bekommen']),
   S('Frohes neues Jahr!', ['새해', 'neues Jahr'], ['복', 'Glück'], ['많이', 'viel'], ['받으세요!', 'empfangen Sie']),
   S('Was wünschst du dir zu Weihnachten?', ['크리스마스', 'Weihnachten'], ['선물로', 'als Geschenk'], ['뭐', 'was'], ['받고', 'bekommen'], ['싶어?', 'möchtest du']),
 ]

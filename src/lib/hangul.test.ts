@@ -634,8 +634,8 @@ describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
     expect(syllableLevel(p, '라')).toBe(0)
   })
 
-  it('Weihnachtsspecial: drei Stufen nach „Was heißt das?“, mit Bild zu jedem Wort und eindeutigen Antworten', () => {
-    expect(XMAS_LESSONS.map((id) => lesson(id).requires)).toEqual(['bedeutung', 'weihnachten', 'weihnachtssaetze'])
+  it('Weihnachtsspecial: sechs Stufen nach „Was heißt das?“, mit Bild zu jedem Wort und eindeutigen Antworten', () => {
+    expect(XMAS_LESSONS.map((id) => lesson(id).requires)).toEqual(['bedeutung', 'weihnachten', 'weihnachtssaetze', 'weihnachten', 'weihnachten', 'weihnachtssaetze'])
     const p = { ...emptyProgress(), unlockAll: false, best: { bedeutung: 8 } }
     // Das Hangul-Tor gilt als offen, weil schon dahinter geübt wurde
     expect(isUnlocked(lesson('weihnachten'), p)).toBe(true)
