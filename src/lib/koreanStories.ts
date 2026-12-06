@@ -105,6 +105,26 @@ export const STORIES: Story[] = [
       { q: 'Was soll sie tun?', options: ['Seine Hand nehmen', 'Nach Hause gehen', 'Kaffee trinken', 'Ihn anrufen'], answer: 'Seine Hand nehmen' },
     ],
   },
+  {
+    // In Korea ist Heiligabend vor allem ein Tag für Pärchen – mit Date, Weihnachtskuchen und kleinem Geschenk
+    id: 'heiligabend',
+    title: 'Date an Heiligabend',
+    emoji: '🎄',
+    requires: 'dialoge1',
+    lines: [
+      S('Frohe Weihnachten!', ['메리', 'frohe'], ['크리스마스!', 'Weihnachten!']),
+      S('Heute ist Heiligabend.', ['오늘은', 'heute'], ['크리스마스', 'Weihnachts-'], ['이브야.', 'Vorabend ist es']),
+      S('Lass uns zusammen Kuchen essen.', ['같이', 'zusammen'], ['케이크', 'Kuchen'], ['먹자.', 'lass uns essen']),
+      S('Das hier ist ein Geschenk für dich.', ['이거', 'das hier'], ['선물이야.', 'ist ein Geschenk']),
+      S('Wow, ein Schal! Danke.', ['와,', 'wow'], ['목도리다!', 'ein Schal!'], ['고마워.', 'danke']),
+      S('Lass uns auch nächstes Jahr zusammen sein.', ['내년에도', 'auch nächstes Jahr'], ['같이', 'zusammen'], ['있자.', 'lass uns sein']),
+    ],
+    questions: [
+      { q: 'Welcher Tag ist heute?', options: ['Heiligabend', 'Neujahr', 'Chuseok', 'Valentinstag'], answer: 'Heiligabend' },
+      { q: 'Was essen die beiden zusammen?', options: ['Kuchen', 'Kimchi-Eintopf', 'Ramyeon', 'Reiskuchen'], answer: 'Kuchen' },
+      { q: 'Was ist im Geschenk?', options: ['Ein Schal', 'Handschuhe', 'Eine Kette', 'Blumen'], answer: 'Ein Schal' },
+    ],
+  },
 ]
 
 export const story = (id: string) => STORIES.find((s) => s.id === id)
