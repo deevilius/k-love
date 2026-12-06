@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.17.0 – 2026-12-06
+
 Der Koreanisch-Trainer feiert mit: Mit dem Weihnachtsspecial, einem neuen Spiel und einer Mini-Geschichte lernst du, wie man in Korea Weihnachten feiert und sich frohe Festtage wünscht.
 
 ### ✨ Neu
