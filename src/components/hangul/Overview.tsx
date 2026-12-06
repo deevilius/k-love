@@ -33,6 +33,7 @@ import {
   syllableSeen,
   todayPoints,
   wordOfDay,
+  XMAS_LESSONS,
   type HangulProgress,
   type Lesson,
   type LessonGroup,
@@ -56,6 +57,7 @@ import { STORIES, type Story } from '../../lib/koreanStories'
 import { TIERS, XP_PER_TIER, isBehind, seasonAt, tierOf, tierProgress } from '../../lib/seasons'
 import { setSpeechVoice, speakKorean, useSpeech } from '../../lib/speech'
 import { DEFAULT_SPEECH_VOICE, type SpeechVoice } from '../../lib/clip'
+import { useChristmas } from '../../lib/christmas'
 import { cx, today } from '../../lib/util'
 import { confirmDialog } from '../Dialogs'
 import { preview } from './Intro'
@@ -329,6 +331,7 @@ function NextUp({ progress, on }: { progress: HangulProgress; on: OverviewAction
           <span className="btn-primary pointer-events-none">{progress.best[next.id] !== undefined ? 'Weiter üben' : 'Starten'}</span>
         </button>
       )}
+      <XmasSpotlight progress={progress} next={next} onOpen={on.onOpen} />
       {canMix && (
         <button type="button" onClick={on.onMix} className="card flex w-full items-center gap-3 px-4 py-3 text-left transition hover:-translate-y-0.5 hover:shadow-md">
           <span className="text-2xl" aria-hidden>
@@ -354,6 +357,49 @@ function NextUp({ progress, on }: { progress: HangulProgress; on: OverviewAction
         </button>
       )}
     </div>
+  )
+}
+
+// ---------- Weihnachtsspecial ----------
+
+/**
+ * In der Weihnachtszeit (Weihnachtszauber an) steht das Weihnachtsspecial oben: die nächste offene Weihnachtsstufe,
+ * oder solange alles gesperrt ist, wann es freigeht. Sind alle Stufen geschafft, tritt es zurück.
+ */
+function XmasSpotlight({ progress, next, onOpen }: { progress: HangulProgress; next?: Lesson; onOpen: (l: Lesson) => void }) {
+  const xmas = useChristmas()
+  if (!xmas) return null
+  const lessons = LESSONS.filter((l) => XMAS_LESSONS.includes(l.id))
+  const todo = lessons.find((l) => isUnlocked(l, progress) && (progress.best[l.id] ?? 0) < PASS_SCORE)
+  const locked = lessons.every((l) => !isUnlocked(l, progress))
+  // Ist die Weihnachtsstufe ohnehin „Als Nächstes“ dran, reicht die eine Karte
+  if ((!todo && !locked) || (todo && todo.id === next?.id)) return null
+  const body = (
+    <>
+      <span className="text-3xl" aria-hidden>
+        🎄
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-bold tracking-widest text-emerald-700 uppercase dark:text-emerald-300">Weihnachtsspecial</span>
+        <span className="block text-lg font-bold">{todo ? todo.title : 'Weihnachten auf Koreanisch'}</span>
+        <span className="block text-sm text-stone-600 dark:text-rose-100/70">
+          {todo ? (
+            <span className="ko">{preview(todo)}</span>
+          ) : (
+            'Von 메리 크리스마스 bis 눈사람 – wird frei, sobald du „Was heißt das?“ geschafft hast.'
+          )}
+        </span>
+      </span>
+    </>
+  )
+  const style =
+    'card flex w-full items-center gap-4 border-emerald-300 bg-gradient-to-r from-emerald-50 to-red-50 p-4 text-left sm:col-span-2 dark:border-emerald-500/40 dark:from-emerald-500/10 dark:to-red-500/10'
+  if (!todo) return <div className={cx(style, 'opacity-80')}>{body}</div>
+  return (
+    <button type="button" onClick={() => onOpen(todo)} className={cx(style, 'transition hover:-translate-y-0.5 hover:shadow-md')}>
+      {body}
+      <span className="btn-primary pointer-events-none">{progress.best[todo.id] !== undefined ? 'Weiter üben' : 'Starten'}</span>
+    </button>
   )
 }
 
@@ -967,6 +1013,7 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
   const best = progress.best[l.id]
   const passed = (best ?? 0) >= PASS_SCORE
   const focus = seasonAt(today()).theme.focus.includes(l.id)
+  const xmas = useChristmas() && XMAS_LESSONS.includes(l.id)
   return (
     <button
       type="button"
@@ -979,6 +1026,11 @@ function LessonCard({ lesson: l, n, progress, onOpen }: { lesson: Lesson; n: num
       )}
       title={open ? undefined : waitsForHangul(l, progress) ? 'Erst die Hangul-Grundzeichen festigen (oben: „Hangul festigen“)' : 'Erst die vorige Stufe mit mindestens 8 von 10 schaffen'}
     >
+      {xmas && !focus && (
+        <span className="absolute -top-2 right-3 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white shadow" title="Passend zur Weihnachtszeit">
+          🎄 Weihnachten
+        </span>
+      )}
       {focus && open && (
         <span className="absolute -top-2 right-3 rounded-full bg-purple-600 px-2 py-0.5 text-[10px] font-bold text-white shadow" title="Zählt für die Season-Aufgabe dieser Woche">
           {seasonAt(today()).theme.emoji} Season

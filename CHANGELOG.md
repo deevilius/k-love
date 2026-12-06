@@ -15,6 +15,11 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Der Koreanisch-Trainer feiert mit: Mit dem Weihnachtsspecial lernst du, wie man in Korea Weihnachten feiert und sich frohe Festtage wünscht.
+
+### ✨ Neu
+- **Weihnachtsspecial** – Drei neue Stufen rund um die Festtage: „Weihnachten“ mit Wörtern von 메리 크리스마스 bis 눈사람, „Weihnachtsgrüße“ zum Sätzebauen und „Weihnachtsdialoge“ mit kleinen Gesprächen von Heiligabend bis Neujahr. Jede Stufe erklärt dir vorher, wie Weihnachten in Korea gefeiert wird, und hat Lernkarten mit Aussprache. Du findest sie unter „Lernen“, sobald du „Was heißt das?“ geschafft hast. In der Weihnachtszeit stehen sie ganz oben, die Stufen bleiben aber das ganze Jahr über da.
+
 ## 0.16.0 – 2026-12-04
 
 K-Love feiert mit dir Weihnachten: mit Schnee, Festtagsfarben und Weihnachtsmusik.

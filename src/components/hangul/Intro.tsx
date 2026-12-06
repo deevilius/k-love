@@ -26,6 +26,9 @@ const PREVIEW: Record<string, string> = {
   luecken: '오빠, ＿＿?',
   dialoge1: '밥 먹었어? → 아직!',
   nachsprechen: '🎙️ 안녕하세요',
+  weihnachten: '🎄 메리 크리스마스',
+  weihnachtssaetze: '눈이 와요!',
+  weihnachtsdialoge: '케이크 먹을래? → 응!',
 }
 export const preview = (l: Lesson) => (l.kind === 'letters' ? [...l.letters].join(' ') : PREVIEW[l.id] ?? '')
 
@@ -72,6 +75,32 @@ const LESSON_TIPS: Record<string, string[]> = {
     'In Korea nennt man sich selten beim Namen, sondern nach der Beziehung: 할머니, 오빠, 동생 …',
     'Verliebte und Ehepaare haben eigene Kosenamen – 자기야 hörst du in fast jeder Romanze, 여보 eher bei Ehepaaren.',
   ],
+  weihnachten: [
+    'Weihnachten feiert man in Korea anders als bei uns: Es ist ein Fest für Paare und Freunde. Heiligabend (크리스마스 이브) ist der Abend für Dates, Lichterspaziergänge und eine Torte vom Bäcker. Familie trifft man eher zu Neujahr.',
+    'Viele Wörter kommen aus dem Englischen: 크리스마스, 트리, 캐럴. Wo das Englische Konsonanten aneinanderreiht, schiebt Koreanisch ein ㅡ dazwischen – darum hat 크리스마스 fünf Silben.',
+    'Achtung bei 눈: Es heißt Schnee, aber auch Auge. Was gemeint ist, verrät der Satz.',
+  ],
+  weihnachtssaetze: [
+    '메리 크리스마스 sagt man zu allen, auch höflich. Ab Ende Dezember wünscht man sich dann 새해 복 많이 받으세요 – wörtlich „Empfange im neuen Jahr viel Glück“.',
+    'Schnee „kommt“ im Koreanischen: 눈이 와요 heißt „Es schneit“. Genauso sagt man 비가 와요 für „Es regnet“.',
+  ],
+  weihnachtsdialoge: [
+    'Auf einen Gruß antwortet man oft mit demselben Gruß und einem 너도 (du auch) davor – oder höflich mit 네 und dem Gruß.',
+    'In Dramen ist Heiligabend der Abend für das große Date. Wer fragt „이브에 시간 있어?“, meint selten nur Kaffee.',
+  ],
+}
+
+/** Erklärungen, die eine Stufe mitbringt (Tipps aus LESSON_TIPS) */
+function Tips({ lesson }: { lesson: Lesson }) {
+  return (
+    <>
+      {LESSON_TIPS[lesson.id]?.map((t) => (
+        <p key={t} className="text-stone-700 dark:text-rose-100/80">
+          {t}
+        </p>
+      ))}
+    </>
+  )
 }
 
 export default function Intro({
@@ -210,11 +239,7 @@ export default function Intro({
           <p>
             Lesen kannst du schon – jetzt geht es darum, was die Wörter <b>bedeuten</b>. Meist siehst du das koreanische Wort, manchmal die deutsche Bedeutung.
           </p>
-          {LESSON_TIPS[lesson.id]?.map((t) => (
-            <p key={t} className="text-stone-700 dark:text-rose-100/80">
-              {t}
-            </p>
-          ))}
+          <Tips lesson={lesson} />
         </div>
       )}
 
@@ -236,11 +261,7 @@ export default function Intro({
               </span>
             ))}
           </div>
-          {LESSON_TIPS[lesson.id]?.map((t) => (
-            <p key={t} className="text-stone-700 dark:text-rose-100/80">
-              {t}
-            </p>
-          ))}
+          <Tips lesson={lesson} />
           <p className="text-stone-600 dark:text-rose-100/70">Kacheln ziehst du auf einen beliebigen Platz. Tasten 1–9 setzen eine Kachel, die Rücktaste nimmt sie zurück, Enter prüft. Kommst du nicht weiter, hilft „💡 Tipp“ (T).</p>
         </div>
       )}
@@ -258,6 +279,7 @@ export default function Intro({
             Nach jedem Satz siehst du jedes Wort mit seiner Bedeutung{voice ? ' und kannst es dir anhören' : ''}.
             {lesson.distractors > 0 && ' Achtung: Hier ist immer ein Wort zu viel dabei.'}
           </p>
+          <Tips lesson={lesson} />
         </div>
       )}
 
@@ -313,6 +335,7 @@ export default function Intro({
             Jemand spricht dich an – was antwortest du? Du hörst und liest einen Satz und wählst die passende Antwort. Danach hörst du die Antwort mit einer zweiten Stimme, wie
             in einem echten Gespräch.
           </p>
+          <Tips lesson={lesson} />
           <p className="text-stone-600 dark:text-rose-100/70">Sprich die Antwort ruhig laut mit – so bleibt sie besser hängen.</p>
         </div>
       )}

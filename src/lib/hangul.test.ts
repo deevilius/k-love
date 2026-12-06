@@ -10,6 +10,10 @@ import {
   syllableLevel,
   LESSONS,
   LETTERS,
+  XMAS_LESSONS,
+  CHRISTMAS_WORDS,
+  CHRISTMAS_DIALOGS,
+  emojiFor,
   PASS_SCORE,
   ROUND_SIZE,
   compose,
@@ -628,5 +632,17 @@ describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
     expect(syllableLevel(p, '나')).toBe(4)
     expect(syllableLevel(p, '다')).toBe(2)
     expect(syllableLevel(p, '라')).toBe(0)
+  })
+
+  it('Weihnachtsspecial: drei Stufen nach „Was heißt das?“, mit Bild zu jedem Wort und eindeutigen Antworten', () => {
+    expect(XMAS_LESSONS.map((id) => lesson(id).requires)).toEqual(['bedeutung', 'weihnachten', 'weihnachtssaetze'])
+    const p = { ...emptyProgress(), unlockAll: false, best: { bedeutung: 8 } }
+    // Das Hangul-Tor gilt als offen, weil schon dahinter geübt wurde
+    expect(isUnlocked(lesson('weihnachten'), p)).toBe(true)
+    expect(isUnlocked(lesson('weihnachtssaetze'), p)).toBe(false)
+    expect(isUnlocked(lesson('weihnachten'), emptyProgress())).toBe(false)
+    for (const w of CHRISTMAS_WORDS) expect(emojiFor(w.ko), w.ko).toBeDefined()
+    const answers = CHRISTMAS_DIALOGS.map((d) => d.b.ko)
+    expect(new Set(answers).size).toBe(answers.length)
   })
 })
