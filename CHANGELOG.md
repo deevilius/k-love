@@ -15,6 +15,11 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Pünktlich zu den Feiertagen wartet eine neue Mini-Geschichte auf dich.
+
+### ✨ Neu
+- **Date an Heiligabend** – In Korea ist Heiligabend der Tag für Pärchen. In der neuen Mini-Geschichte erlebst du so ein Date mit Weihnachtskuchen und Geschenk, hörst jeden Satz und lernst Wörter wie 크리스마스 und 선물. Du findest sie unter „Üben & Spiele“ → Mini-Geschichten, sobald du die Stufe „Dialoge“ geschafft hast.
+
 ## 0.16.0 – 2026-12-04
 
 K-Love feiert mit dir Weihnachten: mit Schnee, Festtagsfarben und Weihnachtsmusik.
