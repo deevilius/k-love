@@ -20,6 +20,8 @@ export interface Story {
   requires: string
   /** Bonus-Geschichte einer Season: frei, sobald sie im Seasonpass abgeholt wurde */
   season?: string
+  /** Gehört zum Weihnachtsspecial: steht dort statt bei den Mini-Geschichten */
+  special?: 'xmas'
   lines: Sentence[]
   questions: StoryQuestion[]
 }
@@ -111,6 +113,7 @@ export const STORIES: Story[] = [
     title: 'Date an Heiligabend',
     emoji: '🎄',
     requires: 'dialoge1',
+    special: 'xmas',
     lines: [
       S('Frohe Weihnachten!', ['메리', 'frohe'], ['크리스마스!', 'Weihnachten!']),
       S('Heute ist Heiligabend.', ['오늘은', 'heute'], ['크리스마스', 'Weihnachts-'], ['이브야.', 'Vorabend ist es']),
@@ -128,3 +131,9 @@ export const STORIES: Story[] = [
 ]
 
 export const story = (id: string) => STORIES.find((s) => s.id === id)
+
+/** Die Mini-Geschichten ohne Specials (die stehen in ihrem eigenen Bereich) */
+export const CORE_STORIES = STORIES.filter((s) => !s.special)
+
+/** Die Geschichten des Weihnachtsspecials */
+export const XMAS_STORIES = STORIES.filter((s) => s.special === 'xmas')

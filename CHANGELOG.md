@@ -15,6 +15,11 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Alles rund um Weihnachten findest du jetzt an einem Ort.
+
+### 👍 Verbessert
+- **Eigener Bereich fürs Weihnachtsspecial** – Die sechs Weihnachtsstufen, das Geschenke-Fließband und die Geschichte „Date an Heiligabend“ stehen jetzt gesammelt im Kasten „🎄 Weihnachtsspecial“ unter „Lernen“, nicht mehr verteilt auf Lernweg, Spiele und Mini-Geschichten. Den Kasten siehst du vom 1. Dezember bis 6. Januar. Die Weihnachtsstufen zählen nicht für die normalen Bereiche, Kronen und Abzeichen. Dein Fortschritt im Special bleibt gespeichert, nächstes Jahr machst du da weiter, wo du aufgehört hast.
+
 ## 0.17.0 – 2026-12-06
 
 Der Koreanisch-Trainer feiert mit: Mit dem Weihnachtsspecial, einem neuen Spiel und einer Mini-Geschichte lernst du, wie man in Korea Weihnachten feiert und sich frohe Festtage wünscht.
