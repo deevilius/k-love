@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.17.1 – 2026-12-06
+
 Alles rund um Weihnachten findest du jetzt an einem Ort.
 
 ### 👍 Verbessert
