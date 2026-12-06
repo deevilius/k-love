@@ -4,7 +4,8 @@ import { makeBlitz, makeMemory, markPracticed, practicedCards, type GameCard, ty
 import { applyActivity, gameOf, hourNow, weekId, type Activity, type ActivityExtra, type ActivityResult } from '../../lib/gamify'
 import type { Story } from '../../lib/koreanStories'
 import { playSfx } from '../../lib/sfx'
-import { speakKorean } from '../../lib/speech'
+import { canSpeak, speakKorean } from '../../lib/speech'
+import { GIFT_COLORS, GIFT_GAP, GIFT_LIVES, beltSpeed, fitsWish, giftPool, nextGift, nextWish, type Wish } from '../../lib/giftBelt'
 import { cx, today } from '../../lib/util'
 import { GameNews } from './Done'
 import { ListenButtons, PromptCard, useExerciseKeys } from './shared'
@@ -201,6 +202,240 @@ function Blitz({ cards, progress, onAgain, onBack, onSeason }: { cards: GameCard
             </div>
           </>
         )
+      )}
+    </div>
+  )
+}
+
+// ---------- Geschenke-Fließband (Weihnachtsspiel) ----------
+
+interface BeltGift {
+  id: number
+  card: GameCard
+  /** Mitte des Geschenks auf dem Band: 0 = links, 1 = rechts (danach fällt es herunter) */
+  x: number
+  color: string
+  /** packed: fliegt gerade in den Schlitten, wrong: kurz rot wackeln */
+  state: 'ride' | 'packed' | 'wrong'
+}
+
+interface BeltState {
+  gifts: BeltGift[]
+  wish: Wish
+  since: number
+  score: number
+  lives: number
+  combo: number
+  seq: number
+}
+
+/** Geschenke ab hier links ins Bild, ab hier rechts vom Band */
+const BELT_START = -0.1
+const BELT_END = 1.08
+
+/**
+ * Geschenke-Fließband: Der Wunschzettel zeigt, was gewünscht ist, auf dem Band fahren Geschenke mit koreanischen Wörtern.
+ * Das richtige anklicken, bevor es vom Band fällt. Drei Leben, das Band wird immer schneller. Nur Geübtes, Weihnachtswörter öfter.
+ */
+export function GiftBeltGame({ progress, onBack, onSeason }: { progress: HangulProgress; onBack: () => void; onSeason: () => void }) {
+  const [round, setRound] = useState(0)
+  const cards = useMemo(() => practicedCards(progress), [progress])
+  return <GiftBelt key={round} cards={cards} onAgain={() => setRound((r) => r + 1)} onBack={onBack} onSeason={onSeason} />
+}
+
+function GiftBelt({ cards, onAgain, onBack, onSeason }: { cards: GameCard[]; onAgain: () => void; onBack: () => void; onSeason: () => void }) {
+  const pool = useMemo(() => giftPool(cards), [cards])
+  // Hör-Wünsche nur, wenn es Aufnahmen oder eine Stimme gibt
+  const listenOk = useMemo(() => pool.every((c) => canSpeak(c.ko)), [pool])
+  const st = useRef<BeltState>({ gifts: [], wish: nextWish(pool, 0, undefined, Math.random, false), since: 0, score: 0, lives: GIFT_LIVES, combo: 0, seq: 0 })
+  const [, setTick] = useState(0)
+  const [started, setStarted] = useState(false)
+  const [missed, setMissed] = useState<GameCard>()
+  const [result, setResult] = useState<ActivityResult>()
+  const [over, setOver] = useState(false)
+  const s = st.current
+
+  const newWish = () => {
+    s.wish = nextWish(pool, s.score, s.wish.card, Math.random, listenOk)
+    s.since = 0
+    if (s.wish.listen) setTimeout(() => speakKorean(s.wish.card.ko), 300)
+  }
+
+  const end = () => {
+    if (over) return
+    setOver(true)
+    void finishGame({ bonus: s.score }).then(setResult)
+  }
+
+  useEffect(() => {
+    if (!started || over) return
+    let raf = 0
+    let prev = performance.now()
+    const step = (t: number) => {
+      const dt = Math.min(0.05, (t - prev) / 1000)
+      prev = t
+      const v = beltSpeed(s.score)
+      for (const g of s.gifts) if (g.state !== 'packed') g.x += v * dt
+      // Vom Band gefallen: War es der Wunsch, ist ein Leben weg
+      const fallen = s.gifts.filter((g) => g.x > BELT_END && g.state !== 'packed')
+      s.gifts = s.gifts.filter((g) => !fallen.includes(g))
+      if (fallen.some((g) => fitsWish(g.card, s.wish.card))) {
+        s.lives -= 1
+        s.combo = 0
+        playSfx('wrong')
+        setMissed(s.wish.card)
+        if (s.lives > 0) newWish()
+      }
+      // Nachschub, sobald vorne wieder Platz ist
+      const riding = s.gifts.filter((g) => g.state !== 'packed')
+      const newest = Math.min(...riding.map((g) => g.x), Infinity)
+      if (newest > BELT_START + GIFT_GAP) {
+        const onBelt = riding.some((g) => fitsWish(g.card, s.wish.card))
+        const card = nextGift(pool, s.wish.card, onBelt, s.since, Math.random)
+        s.since = fitsWish(card, s.wish.card) ? 0 : s.since + 1
+        s.gifts.push({ id: ++s.seq, card, x: BELT_START, color: GIFT_COLORS[s.seq % GIFT_COLORS.length], state: 'ride' })
+      }
+      setTick((n) => n + 1)
+      if (s.lives <= 0) end()
+      else raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+    // Die Schleife liest alles aus dem Ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, over])
+
+  const start = () => {
+    setStarted(true)
+    if (s.wish.listen) speakKorean(s.wish.card.ko)
+  }
+
+  const grab = (g: BeltGift) => {
+    if (!started || over || g.state === 'packed') return
+    if (fitsWish(g.card, s.wish.card)) {
+      g.state = 'packed'
+      s.score += 1
+      s.combo += 1
+      setMissed(undefined)
+      playSfx(s.combo > 0 && s.combo % 5 === 0 ? 'combo' : 'correct')
+      speakKorean(g.card.ko)
+      setTimeout(() => (s.gifts = s.gifts.filter((x) => x !== g)), 450)
+      newWish()
+    } else {
+      g.state = 'wrong'
+      s.lives -= 1
+      s.combo = 0
+      playSfx('wrong')
+      setTimeout(() => g.state === 'wrong' && (g.state = 'ride'), 400)
+      if (s.lives <= 0) end()
+    }
+    setTick((n) => n + 1)
+  }
+
+  useExerciseKeys(true, (e) => {
+    if (e.key === 'Escape') onBack()
+    else if (!started && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault()
+      start()
+    } else if (started && e.key.toLowerCase() === 'r') speakKorean(s.wish.card.ko)
+  })
+
+  if (over)
+    return (
+      <GameOver
+        emoji="🛷"
+        title={`${s.score} ${s.score === 1 ? 'Geschenk' : 'Geschenke'} gepackt!`}
+        text={missed ? `Zuletzt gewünscht: ${missed.ko} = ${missed.de}.` : 'Der Schlitten ist voll – frohe Weihnachten! 메리 크리스마스!'}
+        result={result}
+        onAgain={onAgain}
+        onBack={onBack}
+        onSeason={onSeason}
+      />
+    )
+
+  const wish = s.wish
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <GameHeader
+        title="🎁 Geschenke-Fließband"
+        onBack={onBack}
+        right={
+          <span className="chip font-bold tabular-nums">
+            {'❤️'.repeat(Math.max(0, s.lives))}
+            {'🤍'.repeat(GIFT_LIVES - Math.max(0, s.lives))} · 🛷 {s.score}
+          </span>
+        }
+      />
+      {!started ? (
+        <div className="card space-y-4 p-6 text-center">
+          <div className="text-5xl" aria-hidden>
+            🎅🎁🛷
+          </div>
+          <p>
+            In der Wichtelwerkstatt ist Hochbetrieb! Oben steht auf dem Wunschzettel, was sich jemand wünscht. Auf dem Band fahren Geschenke mit koreanischen Wörtern vorbei: Klick
+            das richtige an, bevor es vom Band fällt.
+          </p>
+          <p className="text-sm text-stone-500 dark:text-rose-100/60">
+            Ein falsches Geschenk oder ein verpasster Wunsch kostet ein Herz. Das Band wird mit jedem Geschenk schneller{listenOk ? ', und manche Wünsche hörst du nur (R = nochmal)' : ''}.
+            Es kommen nur Wörter, die du schon geübt hast.
+          </p>
+          <button type="button" className="btn-primary" onClick={start} autoFocus>
+            Los geht's!
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="card relative mx-auto flex min-h-40 max-w-md flex-col items-center justify-center gap-1 border-amber-200 bg-amber-50/80 px-6 py-5 text-center dark:border-amber-500/30 dark:bg-amber-500/10">
+            <div className="text-xs font-bold tracking-widest text-amber-700 uppercase dark:text-amber-300">📜 Wunschzettel</div>
+            {wish.listen ? (
+              <button type="button" onClick={() => speakKorean(wish.card.ko)} className="text-4xl" title="Nochmal hören (R)">
+                🔊
+              </button>
+            ) : (
+              <>
+                {wish.card.emoji && (
+                  <div className="text-4xl" aria-hidden>
+                    {wish.card.emoji}
+                  </div>
+                )}
+                <div className="text-2xl font-bold">{wish.card.de}</div>
+              </>
+            )}
+            {s.combo >= 3 && <div className="chip animate-pop text-xs font-bold">🔥 {s.combo} in Folge</div>}
+          </div>
+
+          <div className="relative h-40 overflow-hidden rounded-2xl bg-gradient-to-b from-stone-200 to-stone-300 shadow-inner dark:from-white/10 dark:to-white/5">
+            <div className="absolute inset-x-0 bottom-6 h-3 bg-[repeating-linear-gradient(90deg,rgba(0,0,0,.18)_0_12px,transparent_12px_24px)]" aria-hidden />
+            <div className="absolute top-1/2 right-2 -translate-y-1/2 text-4xl opacity-80" aria-hidden>
+              🛷
+            </div>
+            {s.gifts.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => grab(g)}
+                style={{ left: `${g.x * 100}%` }}
+                className={cx(
+                  'absolute top-1/2 flex min-w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-xl bg-gradient-to-br px-3 pt-1 pb-2 text-white shadow-lg ring-2 ring-white/60 transition-[transform,opacity] duration-300',
+                  g.color,
+                  g.state === 'packed' && '-translate-y-[180%] scale-75 opacity-0',
+                  g.state === 'wrong' && 'animate-shake ring-rose-500',
+                )}
+                lang="ko"
+              >
+                <span className="text-lg leading-none" aria-hidden>
+                  🎀
+                </span>
+                <span className="ko text-xl font-bold whitespace-nowrap drop-shadow">{g.card.ko}</span>
+              </button>
+            ))}
+          </div>
+          {missed && (
+            <p className="text-center text-sm text-rose-700 dark:text-rose-300">
+              Verpasst: <span className="ko font-bold">{missed.ko}</span> = {missed.de}
+            </p>
+          )}
+        </>
       )}
     </div>
   )

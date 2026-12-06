@@ -34,6 +34,7 @@ import {
   todayPoints,
   wordOfDay,
   XMAS_LESSONS,
+  type GameCard,
   type HangulProgress,
   type Lesson,
   type LessonGroup,
@@ -58,6 +59,7 @@ import { TIERS, XP_PER_TIER, isBehind, seasonAt, tierOf, tierProgress } from '..
 import { setSpeechVoice, speakKorean, useSpeech } from '../../lib/speech'
 import { DEFAULT_SPEECH_VOICE, type SpeechVoice } from '../../lib/clip'
 import { useChristmas } from '../../lib/christmas'
+import { giftReady } from '../../lib/giftBelt'
 import { cx, today } from '../../lib/util'
 import { confirmDialog } from '../Dialogs'
 import { preview } from './Intro'
@@ -87,6 +89,8 @@ export interface OverviewActions {
   onBoss: (g: LessonGroup) => void
   onBlitz: () => void
   onMemory: () => void
+  /** Weihnachtsspiel „Geschenke-Fließband“ */
+  onGifts: () => void
   onStory: (s: Story) => void
   onSeason: () => void
 }
@@ -146,7 +150,7 @@ export default function Overview({
         <div className="space-y-6" role="tabpanel" aria-label="Üben & Spiele">
           <section className="grid gap-3 lg:grid-cols-3">
             <WordOfDay day={day} />
-            <Games cards={practicedCards(progress).length} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} />
+            <Games cards={practicedCards(progress)} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} onGifts={on.onGifts} />
             <Stories progress={progress} onStory={on.onStory} />
           </section>
           <SyllableTable progress={progress} />
@@ -798,8 +802,22 @@ function WordOfDay({ day }: { day: string }) {
   )
 }
 
-function Games({ cards, blitzBest, onBlitz, onMemory }: { cards: number; blitzBest?: number; onBlitz: () => void; onMemory: () => void }) {
-  const ready = cards >= 6
+function Games({
+  cards,
+  blitzBest,
+  onBlitz,
+  onMemory,
+  onGifts,
+}: {
+  cards: GameCard[]
+  blitzBest?: number
+  onBlitz: () => void
+  onMemory: () => void
+  onGifts: () => void
+}) {
+  const ready = cards.length >= 6
+  const giftsOk = giftReady(cards)
+  const xmas = useChristmas()
   return (
     <div className="card space-y-3 p-4">
       <h2 className="h-display text-lg font-bold">🎮 Zwischendurch</h2>
@@ -819,6 +837,23 @@ function Games({ cards, blitzBest, onBlitz, onMemory }: { cards: number; blitzBe
         <span className="flex-1">
           <span className="block font-bold">Memory</span>
           <span className="block text-xs text-stone-500 dark:text-rose-100/60">Koreanisch und Bedeutung aufdecken – mit Ton</span>
+        </span>
+      </button>
+      <button
+        type="button"
+        disabled={!giftsOk}
+        onClick={onGifts}
+        className={cx(
+          'relative flex w-full items-center gap-3 rounded-xl p-3 text-left transition disabled:opacity-50',
+          xmas ? 'bg-gradient-to-r from-emerald-50 to-red-50 ring-1 ring-emerald-300 enabled:hover:from-emerald-100 dark:from-emerald-500/10 dark:to-red-500/10 dark:ring-emerald-500/40' : 'bg-rose-50 enabled:hover:bg-rose-100 dark:bg-white/5 dark:enabled:hover:bg-white/10',
+        )}
+      >
+        <span className="text-2xl" aria-hidden>
+          🎁
+        </span>
+        <span className="flex-1">
+          <span className="block font-bold">Geschenke-Fließband{xmas && <span className="ml-2 rounded-full bg-emerald-600 px-2 py-0.5 align-middle text-[10px] font-bold text-white">🎄 Neu</span>}</span>
+          <span className="block text-xs text-stone-500 dark:text-rose-100/60">Pack das gewünschte Geschenk, bevor es vom Band fällt</span>
         </span>
       </button>
       {!ready && <p className="text-xs text-stone-500 dark:text-rose-100/60">Wird frei, sobald du ein paar Zeichen oder Wörter geübt hast.</p>}

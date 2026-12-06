@@ -7,7 +7,7 @@ import { cardTheme } from '../lib/seasons'
 import { setSfx } from '../lib/sfx'
 import { setAutoplay, setSpeechVoice } from '../lib/speech'
 import Done from '../components/hangul/Done'
-import { BlitzRound, MemoryGame, StoryReader } from '../components/hangul/Games'
+import { BlitzRound, GiftBeltGame, MemoryGame, StoryReader } from '../components/hangul/Games'
 import Intro from '../components/hangul/Intro'
 import LearnCards from '../components/hangul/LearnCards'
 import Overview, { type OverviewTab } from '../components/hangul/Overview'
@@ -23,6 +23,7 @@ type View =
   | { name: 'done'; session: Session; result: RoundResult }
   | { name: 'blitz' }
   | { name: 'memory' }
+  | { name: 'gifts' }
   | { name: 'story'; story: Story }
   | { name: 'season' }
 
@@ -90,6 +91,8 @@ export default function Hangul() {
         return <BlitzRound progress={progress} onBack={overview} onSeason={season} />
       case 'memory':
         return <MemoryGame progress={progress} onBack={overview} onSeason={season} />
+      case 'gifts':
+        return <GiftBeltGame progress={progress} onBack={overview} onSeason={season} />
       case 'story':
         return <StoryReader story={view.story} onBack={overview} onSeason={season} />
       case 'season':
@@ -107,6 +110,7 @@ export default function Hangul() {
             onBoss={(group) => start({ kind: 'boss', group })}
             onBlitz={() => setView({ name: 'blitz' })}
             onMemory={() => setView({ name: 'memory' })}
+            onGifts={() => setView({ name: 'gifts' })}
             onStory={(story) => setView({ name: 'story', story })}
             onSeason={season}
           />

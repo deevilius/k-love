@@ -19,6 +19,7 @@ Der Koreanisch-Trainer feiert mit: Mit dem Weihnachtsspecial lernst du, wie man 
 
 ### ✨ Neu
 - **Weihnachtsspecial** – Sechs neue Stufen rund um die Festtage: „Weihnachten“ mit Wörtern von 메리 크리스마스 bis 눈사람, dazu Weihnachtswörter schreiben und hören, „Weihnachtsgrüße“ zum Sätzebauen, Weihnachts-Lückensätze und „Weihnachtsdialoge“ mit kleinen Gesprächen von Heiligabend bis Neujahr. Jede Stufe erklärt dir vorher, wie Weihnachten in Korea gefeiert wird, und hat Lernkarten mit Aussprache. Du findest sie unter „Lernen“, sobald du „Was heißt das?“ geschafft hast. In der Weihnachtszeit stehen sie ganz oben, die Stufen bleiben aber das ganze Jahr über da.
+- **Geschenke-Fließband** – Ein neues Spiel unter „Üben & Spiele“: Auf dem Wunschzettel steht, was sich jemand wünscht, und auf dem Band fahren Geschenke mit koreanischen Wörtern vorbei. Klick das richtige an, bevor es vom Band fällt. Das Band wird immer schneller, manche Wünsche hörst du nur, und nach drei Fehlern ist Feierabend in der Werkstatt. Es kommen nur Wörter, die du schon geübt hast, Weihnachtswörter besonders oft.
 
 ## 0.16.0 – 2026-12-04
 
