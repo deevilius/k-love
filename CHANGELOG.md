@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.18.0 – 2026-12-22
+
 Neuer Stoff für den Koreanisch-Trainer: vier Alltagsthemen, einfache Sätze und Dialoge dazu, und du zählst jetzt bis 20.
 
 ### ✨ Neu
