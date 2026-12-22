@@ -16,6 +16,7 @@ const PREVIEW: Record<string, string> = {
   essen: '떡볶이 김밥',
   gefuehle: '설레 행복해',
   zahlen: '하나 둘 셋',
+  zahlen2: '열하나 열둘 스물',
   antippen: '사 + 랑 + 해',
   saetze1: '나는 너를 좋아해',
   saetze2: '왜 전화 안 받아?',
@@ -23,8 +24,15 @@ const PREVIEW: Record<string, string> = {
   hoeren2: '🔊 사랑해',
   cafe: '아메리카노 주세요',
   familie: '할머니 동생',
+  reisen: '공항 비행기',
+  einkaufen: '치마 신발 가방',
+  wetter: '비 바람 하늘',
+  zuhause: '집 방 부엌',
   luecken: '오빠, ＿＿?',
   dialoge1: '밥 먹었어? → 아직!',
+  saetze3: '표 하나 주세요',
+  saetze4: '오늘 날씨가 좋아요',
+  dialoge2: '몇 살이에요? → 스무 살!',
   nachsprechen: '🎙️ 안녕하세요',
   weihnachten: '🎄 메리 크리스마스',
   weihnachtssaetze: '눈이 와요!',
@@ -69,6 +77,11 @@ const LESSON_TIPS: Record<string, string[]> = {
     'Damit zählt man Dinge, sagt sein Alter und die Uhrzeit (die Stunden). Für Geld, Datum und Minuten gibt es ein zweites System, das später kommt.',
     'Geh die Karten in Ruhe durch und zähl laut mit – die Merkhilfen helfen bei den Zahlen, die sich ähnlich anhören.',
   ],
+  zahlen2: [
+    'Von 11 bis 19 brauchst du kein einziges neues Zahlwort: Du sagst 열 (10) und hängst die Zahl von 1 bis 9 an. 열 + 하나 = 열하나 (11).',
+    'Nur die 20 ist neu: 스물.',
+    'Vor einem Zählwort werden einige Zahlen kürzer: 하나 → 한, 둘 → 두, 셋 → 세, 넷 → 네, 스물 → 스무. Darum heißt elf Uhr 열한 시 und zwanzig Jahre alt 스무 살.',
+  ],
   antippen: ['Du kennst diese Wörter vom Lesen. Jetzt schreibst du sie selbst – geh sie vorher noch einmal durch und achte darauf, welche Silben dazugehören.'],
   cafe: [
     'Mit diesen Wörtern kommst du durch jedes Café und jeden 편의점 in Seoul.',
@@ -77,6 +90,32 @@ const LESSON_TIPS: Record<string, string[]> = {
   familie: [
     'In Korea nennt man sich selten beim Namen, sondern nach der Beziehung: 할머니, 오빠, 동생 …',
     'Verliebte und Ehepaare haben eigene Kosenamen – 자기야 hörst du in fast jeder Romanze, 여보 eher bei Ehepaaren.',
+  ],
+  reisen: [
+    'Mit diesen Wörtern findest du dich in Korea zurecht – vom 공항 (Flughafen) bis zum 호텔.',
+    'Nach dem Weg fragst du ganz einfach: Ort nennen und 어디예요? anhängen. 호텔이 어디예요? heißt „Wo ist das Hotel?“.',
+  ],
+  einkaufen: [
+    'Ob auf dem 시장 (Markt) oder im Kaufhaus: Mit 비싸요 (teuer) und 싸요 (billig) kannst du schon mitreden.',
+    'Alle Farben hier enden auf 색 – das heißt „Farbe“. 빨간색 ist also wörtlich „rote Farbe“.',
+  ],
+  wetter: [
+    'Regen „kommt“ im Koreanischen: 비가 와요 heißt „Es regnet“.',
+    'Die vier Jahreszeiten sind 봄, 여름, 가을 und 겨울. In Dramen steht der Frühling oft für eine neue Liebe.',
+  ],
+  zuhause: [
+    'Viele Verben entstehen aus einem Wort und 해요 („ich mache“): 요리 (Kochen) + 해요 = 요리해요, „ich koche“.',
+    '„Ich“ lässt man meist weg. 일해요 kann je nach Lage „ich arbeite“, „er arbeitet“ oder „sie arbeitet“ heißen.',
+  ],
+  saetze3: [
+    'Kleine Endungen zeigen, wohin es geht: -에 heißt hier „nach“ oder „zu“ (시장에 가요), -(으)로 „in Richtung“ oder „mit“ (오른쪽으로 가세요, 버스로 가요).',
+  ],
+  saetze4: [
+    'Achte auf den Ort: -에 steht, wo etwas ist (집에 있어요), -에서, wo du etwas tust (부엌에서 요리해요).',
+  ],
+  dialoge2: [
+    'Hier sprechen die Leute höflich miteinander, darum endet fast alles auf -요. So redest du mit Fremden, im Laden und im Hotel.',
+    'Auf 몇 살이에요? (Wie alt?) und 몇 시예요? (Wie spät?) antwortest du mit den koreanischen Zahlen: 스무 살, 열한 시.',
   ],
   weihnachten: [
     'Weihnachten feiert man in Korea anders als bei uns: Es ist ein Fest für Paare und Freunde. Heiligabend (크리스마스 이브) ist der Abend für Dates, Lichterspaziergänge und eine Torte vom Bäcker. Familie trifft man eher zu Neujahr.',

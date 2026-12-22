@@ -637,6 +637,33 @@ describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
     expect(syllableLevel(p, '라')).toBe(0)
   })
 
+  it('Alltagsthemen: Voraussetzungen, Bilder, kurze Sätze und eindeutige Antworten', () => {
+    const requires = { zahlen2: 'zahlen', reisen: 'bedeutung', einkaufen: 'reisen', wetter: 'bedeutung', zuhause: 'wetter', saetze3: 'einkaufen', saetze4: 'zuhause', dialoge2: 'saetze4' }
+    for (const [id, req] of Object.entries(requires)) expect(lesson(id).requires, id).toBe(req)
+    for (const id of ['reisen', 'einkaufen', 'wetter', 'zuhause']) {
+      const l = lesson(id)
+      if (l.kind === 'meaning') for (const w of l.words) expect(emojiFor(w.ko), w.ko).toBeTruthy()
+    }
+    for (const id of ['saetze3', 'saetze4']) {
+      const l = lesson(id)
+      if (l.kind === 'sentences') for (const s of l.sentences) expect(s.tokens.length, s.ko).toBeLessThanOrEqual(3)
+    }
+    // Der Lernstand hängt an der Frage: Sie darf in keiner anderen Dialog-Stufe noch einmal vorkommen
+    const dialogs = LESSONS.flatMap((l) => (l.kind === 'dialog' ? l.dialogs : []))
+    expect(new Set(dialogs.map((d) => d.a.ko)).size).toBe(dialogs.length)
+    expect(new Set(dialogs.map((d) => d.b.ko)).size).toBe(dialogs.length)
+  })
+
+  it('ein Wort heißt in allen Stufen dasselbe (der Lernstand hängt am koreanischen Wort)', () => {
+    const seen = new Map<string, string>()
+    for (const l of LESSONS)
+      if ('words' in l)
+        for (const w of l.words) {
+          expect(seen.get(w.ko) ?? w.de, w.ko).toBe(w.de)
+          seen.set(w.ko, w.de)
+        }
+  })
+
   it('Weihnachtsspecial: sechs Stufen nach „Was heißt das?“, mit Bild zu jedem Wort und eindeutigen Antworten', () => {
     expect(XMAS_LESSONS.map((id) => lesson(id).requires)).toEqual(['bedeutung', 'weihnachten', 'weihnachtssaetze', 'weihnachten', 'weihnachten', 'weihnachtssaetze'])
     const p = { ...emptyProgress(), unlockAll: false, best: { bedeutung: 8 } }

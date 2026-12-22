@@ -12,14 +12,22 @@ import {
   CHRISTMAS_SENTENCES,
   CHRISTMAS_WORDS,
   CONTRASTS,
+  DAILY_DIALOGS,
   DIALOGS,
   DRAMA_SENTENCES,
   DRAMA_WORDS,
   FAMILY_WORDS,
   FEELING_WORDS,
   FOOD_WORDS,
+  HOME_SENTENCES,
+  HOME_WORDS,
   NUMBER_WORDS,
+  NUMBER_WORDS_2,
+  OUTING_SENTENCES,
   POLITE_WORDS,
+  SHOPPING_WORDS,
+  TRAVEL_WORDS,
+  WEATHER_WORDS,
   emojiFor,
   type Contrast,
   type Dialog,
@@ -138,14 +146,22 @@ export {
   CHRISTMAS_SENTENCES,
   CHRISTMAS_WORDS,
   CONTRASTS,
+  DAILY_DIALOGS,
   DIALOGS,
   DRAMA_SENTENCES,
   DRAMA_WORDS,
   FAMILY_WORDS,
   FEELING_WORDS,
   FOOD_WORDS,
+  HOME_SENTENCES,
+  HOME_WORDS,
   NUMBER_WORDS,
+  NUMBER_WORDS_2,
+  OUTING_SENTENCES,
   POLITE_WORDS,
+  SHOPPING_WORDS,
+  TRAVEL_WORDS,
+  WEATHER_WORDS,
   emojiFor,
   type Contrast,
   type Dialog,
@@ -217,6 +233,7 @@ export const LESSONS: Lesson[] = [
   { id: 'essen', title: 'Essen & Trinken', kind: 'meaning', words: FOOD_WORDS, requires: 'bedeutung' },
   { id: 'gefuehle', title: 'Gefühle', kind: 'meaning', words: FEELING_WORDS, requires: 'bedeutung' },
   { id: 'zahlen', title: 'Zählen 1–10', kind: 'meaning', words: NUMBER_WORDS, requires: 'bedeutung' },
+  { id: 'zahlen2', title: 'Zählen 11–20', kind: 'meaning', words: NUMBER_WORDS_2, requires: 'zahlen' },
   { id: 'antippen', title: 'Wörter schreiben', kind: 'spell', words: DRAMA_WORDS, requires: 'woerter' },
   { id: 'saetze1', title: 'Erste Drama-Sätze', kind: 'sentences', sentences: DRAMA_SENTENCES.filter((s) => s.tokens.length <= 3), distractors: 0, requires: 'bedeutung' },
   { id: 'saetze2', title: 'Längere Sätze', kind: 'sentences', sentences: DRAMA_SENTENCES.filter((s) => s.tokens.length >= 4), distractors: 1, requires: 'saetze1' },
@@ -224,8 +241,15 @@ export const LESSONS: Lesson[] = [
   { id: 'hoeren2', title: 'Wörter hören', kind: 'listenWords', words: DRAMA_WORDS, requires: 'bedeutung' },
   { id: 'cafe', title: 'Café & Alltag', kind: 'meaning', words: CAFE_WORDS, requires: 'hoeflich' },
   { id: 'familie', title: 'Familie & Anrede', kind: 'meaning', words: FAMILY_WORDS, requires: 'bedeutung' },
+  { id: 'reisen', title: 'Reisen & Wege', kind: 'meaning', words: TRAVEL_WORDS, requires: 'bedeutung' },
+  { id: 'einkaufen', title: 'Einkaufen & Kleidung', kind: 'meaning', words: SHOPPING_WORDS, requires: 'reisen' },
+  { id: 'wetter', title: 'Wetter & Natur', kind: 'meaning', words: WEATHER_WORDS, requires: 'bedeutung' },
+  { id: 'zuhause', title: 'Zuhause & Tagesablauf', kind: 'meaning', words: HOME_WORDS, requires: 'wetter' },
   { id: 'luecken', title: 'Lückensätze', kind: 'cloze', sentences: DRAMA_SENTENCES, requires: 'saetze1' },
   { id: 'dialoge1', title: 'Dialoge', kind: 'dialog', dialogs: DIALOGS, requires: 'saetze1' },
+  { id: 'saetze3', title: 'Sätze: Unterwegs & Einkaufen', kind: 'sentences', sentences: OUTING_SENTENCES, distractors: 0, requires: 'einkaufen' },
+  { id: 'saetze4', title: 'Sätze: Wetter & Zuhause', kind: 'sentences', sentences: HOME_SENTENCES, distractors: 0, requires: 'zuhause' },
+  { id: 'dialoge2', title: 'Alltagsdialoge', kind: 'dialog', dialogs: DAILY_DIALOGS, requires: 'saetze4' },
   {
     id: 'nachsprechen',
     title: 'Nachsprechen',
@@ -1552,7 +1576,9 @@ export function whyWrong(q: Question, given: string | undefined): string | undef
       return f && `${f.place}: ${[...f.members].join(' ')}`
     }
     if (prefix === 'g') {
-      const d = DIALOGS.find((x) => x.b.ko === given)
+      const d = lessonsOf('dialog')
+        .flatMap((l) => l.dialogs)
+        .find((x) => x.b.ko === given)
       return d && `„${given}“ heißt „${d.b.de}“ – das passt zu „${d.a.ko}“.`
     }
     if (prefix === 'c') {
