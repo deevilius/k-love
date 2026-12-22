@@ -15,6 +15,13 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Neuer Stoff für den Koreanisch-Trainer: vier Alltagsthemen, einfache Sätze und Dialoge dazu, und du zählst jetzt bis 20.
+
+### ✨ Neu
+- **Vier neue Themen** – „Reisen & Wege“, „Einkaufen & Kleidung“, „Wetter & Natur“ und „Zuhause & Tagesablauf“ bringen über 50 neue Wörter, vom Flughafen bis zur Küche. Jede Stufe erklärt dir vorher das Wichtigste und hat Lernkarten mit Bild und Aussprache. Du findest sie unter „Lernen“ → „Wörter verstehen“, sobald du „Was heißt das?“ geschafft hast.
+- **Zählen 11–20** – Nach „Zählen 1–10“ geht es weiter: Du lernst, wie sich die Zahlen von 열하나 bis 스물 zusammensetzen und wie man damit Alter und Uhrzeit sagt.
+- **Einfache Sätze und Alltagsdialoge** – Zwei neue Stufen zum Sätzebauen mit höchstens drei Wörtern pro Satz, dazu kleine Gespräche: nach dem Hotel fragen, über das Wetter reden, das Alter nennen. Du findest sie unter „Dramen verstehen“. Dein bisheriger Fortschritt bleibt erhalten.
+
 ## 0.17.1 – 2026-12-06
 
 Alles rund um Weihnachten findest du jetzt an einem Ort.

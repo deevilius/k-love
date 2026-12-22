@@ -113,6 +113,20 @@ export const NUMBER_WORDS: Word[] = [
   { ko: '열', rom: 'yeol', de: 'zehn (10)', hint: 'Kurz und rund wie die Zehn: „yeol“.' },
 ]
 
+/** Weiter zählen: zehn plus Einer, dann 스물 */
+export const NUMBER_WORDS_2: Word[] = [
+  { ko: '열하나', rom: 'yeolhana', de: 'elf (11)', hint: '열 (10) + 하나 (1) – zehn und eins.' },
+  { ko: '열둘', rom: 'yeoldul', de: 'zwölf (12)', hint: '열 (10) + 둘 (2).' },
+  { ko: '열셋', rom: 'yeolset', de: 'dreizehn (13)', hint: '열 (10) + 셋 (3).' },
+  { ko: '열넷', rom: 'yeollet', de: 'vierzehn (14)', hint: '열 (10) + 넷 (4). Beim Sprechen verschmilzt das n mit dem l: „yeol-let“.' },
+  { ko: '열다섯', rom: 'yeoldaseot', de: 'fünfzehn (15)', hint: '열 (10) + 다섯 (5).' },
+  { ko: '열여섯', rom: 'yeollyeoseot', de: 'sechzehn (16)', hint: '열 (10) + 여섯 (6). Dazwischen hörst du ein zweites l: „yeol-lyeo-seot“.' },
+  { ko: '열일곱', rom: 'yeorilgop', de: 'siebzehn (17)', hint: '열 (10) + 일곱 (7). Das ㄹ rutscht zur nächsten Silbe: „yeo-ril-gop“.' },
+  { ko: '열여덟', rom: 'yeollyeodeol', de: 'achtzehn (18)', hint: '열 (10) + 여덟 (8). Wie bei 열여섯 (16) hörst du ein zweites l.' },
+  { ko: '열아홉', rom: 'yeorahop', de: 'neunzehn (19)', hint: '열 (10) + 아홉 (9). Das ㄹ rutscht zur nächsten Silbe: „yeo-ra-hop“.' },
+  { ko: '스물', rom: 'seumul', de: 'zwanzig (20)', hint: 'Ein ganz neues Wort – 열 kommt darin nicht mehr vor.' },
+]
+
 /** Café, Laden und unterwegs – das, was man in Seoul als Erstes braucht */
 export const CAFE_WORDS: Word[] = [
   { ko: '카페', rom: 'kape', de: 'Café' },
@@ -145,6 +159,76 @@ export const FAMILY_WORDS: Word[] = [
   { ko: '남자친구', rom: 'namjachingu', de: 'fester Freund', hint: '남자 = Mann, 친구 = Freund. Kurz: 남친.' },
   { ko: '여자친구', rom: 'yeojachingu', de: 'feste Freundin', hint: '여자 = Frau, 친구 = Freund. Kurz: 여친.' },
   { ko: '친구', rom: 'chingu', de: 'Freund / Freundin (Kumpel)' },
+]
+
+/** Reisen und Wege */
+export const TRAVEL_WORDS: Word[] = [
+  { ko: '여행', rom: 'yeohaeng', de: 'Reise' },
+  { ko: '공항', rom: 'gonghang', de: 'Flughafen', hint: 'Der Ort für große Abschiede – kaum ein Drama ohne Szene am 공항.' },
+  { ko: '비행기', rom: 'bihaenggi', de: 'Flugzeug' },
+  { ko: '여권', rom: 'yeogwon', de: 'Reisepass' },
+  { ko: '호텔', rom: 'hotel', de: 'Hotel' },
+  { ko: '기차', rom: 'gicha', de: 'Zug' },
+  { ko: '역', rom: 'yeok', de: 'Bahnhof / Station', hint: 'Steht hinter dem Ortsnamen: 서울역 ist der Bahnhof Seoul.' },
+  { ko: '버스', rom: 'beoseu', de: 'Bus' },
+  { ko: '표', rom: 'pyo', de: 'Fahrkarte / Ticket' },
+  { ko: '지도', rom: 'jido', de: 'Landkarte / Stadtplan' },
+  { ko: '왼쪽', rom: 'oenjjok', de: 'links', hint: '쪽 heißt „Seite“ – 왼쪽 ist die linke Seite.' },
+  { ko: '오른쪽', rom: 'oreunjjok', de: 'rechts', hint: '쪽 heißt „Seite“ – 오른쪽 ist die rechte Seite.' },
+  { ko: '어디예요', rom: 'eodiyeyo', de: 'Wo ist das?', hint: '어디 kennst du aus 어디야? („Wo bist du?“) – mit 예요 wird es höflich.' },
+]
+
+/** Einkaufen, Kleidung und Farben */
+export const SHOPPING_WORDS: Word[] = [
+  { ko: '옷', rom: 'ot', de: 'Kleidung' },
+  { ko: '치마', rom: 'chima', de: 'Rock' },
+  { ko: '바지', rom: 'baji', de: 'Hose' },
+  { ko: '신발', rom: 'sinbal', de: 'Schuhe' },
+  { ko: '모자', rom: 'moja', de: 'Hut / Mütze' },
+  { ko: '가방', rom: 'gabang', de: 'Tasche' },
+  { ko: '시장', rom: 'sijang', de: 'Markt' },
+  { ko: '돈', rom: 'don', de: 'Geld' },
+  { ko: '비싸요', rom: 'bissayo', de: 'Das ist teuer', hint: '비싸요 und 싸요 unterscheiden sich nur durch das 비 vorne.' },
+  { ko: '싸요', rom: 'ssayo', de: 'Das ist billig', hint: 'Kurz und günstig: 싸요. Mit 비 davor wird es teuer.' },
+  { ko: '빨간색', rom: 'ppalgansaek', de: 'Rot', hint: '색 heißt „Farbe“ – es steckt in allen Farbnamen.' },
+  { ko: '파란색', rom: 'paransaek', de: 'Blau' },
+  { ko: '하얀색', rom: 'hayansaek', de: 'Weiß' },
+]
+
+/** Wetter, Natur und Jahreszeiten (ohne 눈: Das Wort gehört als „Schnee“ zum Weihnachtsspecial) */
+export const WEATHER_WORDS: Word[] = [
+  { ko: '날씨', rom: 'nalssi', de: 'Wetter' },
+  { ko: '비', rom: 'bi', de: 'Regen', hint: 'Regen „kommt“ im Koreanischen: 비가 와요 heißt „Es regnet“.' },
+  { ko: '바람', rom: 'baram', de: 'Wind' },
+  { ko: '하늘', rom: 'haneul', de: 'Himmel' },
+  { ko: '해', rom: 'hae', de: 'Sonne' },
+  { ko: '바다', rom: 'bada', de: 'Meer' },
+  { ko: '산', rom: 'san', de: 'Berg', hint: 'Steckt in vielen Bergnamen: 남산 ist der Berg mit dem Seoul Tower.' },
+  { ko: '꽃', rom: 'kkot', de: 'Blume' },
+  { ko: '나무', rom: 'namu', de: 'Baum' },
+  { ko: '봄', rom: 'bom', de: 'Frühling' },
+  { ko: '여름', rom: 'yeoreum', de: 'Sommer' },
+  { ko: '가을', rom: 'gaeul', de: 'Herbst' },
+  { ko: '겨울', rom: 'gyeoul', de: 'Winter' },
+  { ko: '더워요', rom: 'deowoyo', de: 'Es ist heiß' },
+  { ko: '추워요', rom: 'chuwoyo', de: 'Es ist kalt' },
+]
+
+/** Zuhause und Tagesablauf */
+export const HOME_WORDS: Word[] = [
+  { ko: '집', rom: 'jip', de: 'Haus / Zuhause' },
+  { ko: '방', rom: 'bang', de: 'Zimmer' },
+  { ko: '문', rom: 'mun', de: 'Tür' },
+  { ko: '침대', rom: 'chimdae', de: 'Bett' },
+  { ko: '부엌', rom: 'bueok', de: 'Küche', hint: 'Das ㅋ am Ende klingt nur wie ein kurzes k.' },
+  { ko: '창문', rom: 'changmun', de: 'Fenster', hint: 'Darin steckt 문 (Tür).' },
+  { ko: '아침', rom: 'achim', de: 'Morgen / Frühstück', hint: 'Ein Wort für beides: die Tageszeit und das Essen.' },
+  { ko: '저녁', rom: 'jeonyeok', de: 'Abend / Abendessen', hint: 'Wie bei 아침: die Tageszeit und das Essen.' },
+  { ko: '일어나요', rom: 'ireonayo', de: 'Ich stehe auf' },
+  { ko: '일해요', rom: 'ilhaeyo', de: 'Ich arbeite' },
+  { ko: '요리해요', rom: 'yorihaeyo', de: 'Ich koche', hint: '요리 = Kochen, 해요 = ich mache. So entstehen viele Verben.' },
+  { ko: '청소해요', rom: 'cheongsohaeyo', de: 'Ich putze', hint: '청소 = Putzen, 해요 = ich mache.' },
+  { ko: '쉬어요', rom: 'swieoyo', de: 'Ich ruhe mich aus' },
 ]
 
 /** Weihnachten und Jahresende – in Korea vor allem ein Fest für Paare und Freunde */
@@ -183,6 +267,10 @@ const EMOJI: Record<string, string> = {
   편의점: '🏪', 지하철: '🚇', 택시: '🚕', 핸드폰: '📱',
   가족: '👨‍👩‍👧', 할머니: '👵', 할아버지: '👴', 동생: '🧒', 아들: '👦', 딸: '👧', 남편: '🤵', 아내: '👰', 여보: '💑', 자기야: '😘',
   남자친구: '🙋‍♂️', 여자친구: '🙋‍♀️', 친구: '🧑‍🤝‍🧑',
+  여행: '🧳', 공항: '🛫', 비행기: '✈️', 여권: '🛂', 호텔: '🏨', 기차: '🚆', 역: '🚉', 버스: '🚌', 표: '🎫', 지도: '🗺️', 왼쪽: '⬅️', 오른쪽: '➡️', 어디예요: '📍',
+  옷: '👚', 치마: '👗', 바지: '👖', 신발: '👟', 모자: '👒', 가방: '👜', 시장: '🛍️', 돈: '💵', 비싸요: '💸', 싸요: '🏷️', 빨간색: '🔴', 파란색: '🔵', 하얀색: '⚪',
+  날씨: '🌤️', 비: '🌧️', 바람: '💨', 하늘: '☁️', 해: '☀️', 바다: '🌊', 산: '⛰️', 꽃: '🌼', 나무: '🌳', 봄: '🌸', 여름: '🏖️', 가을: '🍂', 더워요: '🥵', 추워요: '🥶',
+  집: '🏡', 방: '🛋️', 문: '🚪', 침대: '🛏️', 부엌: '🍳', 창문: '🪟', 아침: '🌅', 저녁: '🌆', 일어나요: '⏰', 일해요: '💼', 요리해요: '🧑‍🍳', 청소해요: '🧹', 쉬어요: '😌',
   '메리 크리스마스': '🎄', 크리스마스: '🎅', '크리스마스 이브': '🌙', '산타 할아버지': '🎅', 선물: '🎁', 트리: '🎄', 눈: '❄️', 눈사람: '⛄',
   '화이트 크리스마스': '🌨️', 루돌프: '🦌', 캐럴: '🎶', 촛불: '🕯️', 양말: '🧦', 겨울: '🧣', 커플: '💑',
   하나: '1️⃣', 둘: '2️⃣', 셋: '3️⃣', 넷: '4️⃣', 다섯: '5️⃣', 여섯: '6️⃣', 일곱: '7️⃣', 여덟: '8️⃣', 아홉: '9️⃣', 열: '🔟',
@@ -233,6 +321,38 @@ export const DRAMA_SENTENCES: Sentence[] = [
   S('Der Vorsitzende ist gerade in einer Besprechung.', ['회장님이', 'der Vorsitzende'], ['지금', 'jetzt'], ['회의', 'Besprechung'], ['중이에요', 'ist gerade in']),
 ]
 
+/** Unterwegs und beim Einkaufen: höchstens drei Wörter, höflich */
+export const OUTING_SENTENCES: Sentence[] = [
+  S('Wo ist der Flughafen?', ['공항이', 'der Flughafen'], ['어디예요?', 'wo ist?']),
+  S('Ich fahre mit dem Bus.', ['버스로', 'mit dem Bus'], ['가요', 'fahre ich']),
+  S('Der Zug kommt!', ['기차가', 'der Zug'], ['와요!', 'kommt']),
+  S('Ich suche meinen Reisepass.', ['여권을', 'den Reisepass'], ['찾아요', 'suche ich']),
+  S('Gehen Sie nach rechts.', ['오른쪽으로', 'nach rechts'], ['가세요', 'gehen Sie']),
+  S('Ich gehe auf den Markt.', ['시장에', 'auf den Markt'], ['가요', 'gehe ich']),
+  S('Ich habe kein Geld.', ['돈이', 'Geld'], ['없어요', 'ist nicht da']),
+  S('Die Schuhe sind hübsch.', ['신발이', 'die Schuhe'], ['예뻐요', 'sind hübsch']),
+  S('Das Hotel ist links.', ['호텔은', 'das Hotel'], ['왼쪽에', 'auf der linken Seite'], ['있어요', 'ist']),
+  S('Ein Ticket, bitte.', ['표', 'Ticket'], ['하나', 'eins'], ['주세요', 'geben Sie mir bitte']),
+  S('Diese Tasche ist teuer.', ['이', 'diese'], ['가방은', 'Tasche'], ['비싸요', 'ist teuer']),
+  S('Ich kaufe einen blauen Rock.', ['파란색', 'blau'], ['치마를', 'den Rock'], ['사요', 'kaufe ich']),
+]
+
+/** Wetter und Zuhause: höchstens drei Wörter, höflich */
+export const HOME_SENTENCES: Sentence[] = [
+  S('Es regnet.', ['비가', 'Regen'], ['와요', 'kommt']),
+  S('Der Wind weht.', ['바람이', 'der Wind'], ['불어요', 'weht']),
+  S('Das Meer ist schön.', ['바다가', 'das Meer'], ['예뻐요', 'ist schön']),
+  S('Der Frühling ist warm.', ['봄은', 'der Frühling'], ['따뜻해요', 'ist warm']),
+  S('Ich putze das Zimmer.', ['방을', 'das Zimmer'], ['청소해요', 'putze ich']),
+  S('Ich koche in der Küche.', ['부엌에서', 'in der Küche'], ['요리해요', 'koche ich']),
+  S('Heute ist das Wetter schön.', ['오늘', 'heute'], ['날씨가', 'das Wetter'], ['좋아요', 'ist gut']),
+  S('Der Sommer ist zu heiß.', ['여름은', 'der Sommer'], ['너무', 'zu'], ['더워요', 'ist heiß']),
+  S('Ich mag den Herbst.', ['저는', 'ich (höflich)'], ['가을을', 'den Herbst'], ['좋아해요', 'mag']),
+  S('Ich bin zu Hause.', ['저는', 'ich (höflich)'], ['집에', 'zu Hause'], ['있어요', 'bin']),
+  S('Bitte machen Sie das Fenster auf.', ['창문을', 'das Fenster'], ['열어', 'öffnen'], ['주세요', 'bitte (tun Sie das für mich)']),
+  S('Ich stehe morgens früh auf.', ['아침에', 'morgens'], ['일찍', 'früh'], ['일어나요', 'stehe ich auf']),
+]
+
 /** Weihnachts- und Neujahrsgrüße: kurze Sätze für die Festtage. Wortstellung möglichst eindeutig. */
 export const CHRISTMAS_SENTENCES: Sentence[] = [
   S('Frohe Weihnachten!', ['메리', 'frohe (merry)'], ['크리스마스!', 'Weihnachten']),
@@ -281,6 +401,22 @@ export const DIALOGS: Dialog[] = [
   D('내일 시간 있어?', 'Hast du morgen Zeit?', '응, 내일 만나자!', 'Ja, lass uns morgen treffen!'),
   D('여보세요?', 'Hallo? (am Telefon)', '여보세요, 나야.', 'Hallo, ich bin’s.'),
   D('화이팅!', 'Du schaffst das!', '힘낼게!', 'Ich geb mein Bestes!'),
+]
+
+/** Alltag: unterwegs, einkaufen, Wetter und zu Hause. Jede Antwort passt nur zu ihrer Frage. */
+export const DAILY_DIALOGS: Dialog[] = [
+  D('여권 좀 보여 주세요.', 'Zeigen Sie mir bitte Ihren Reisepass.', '네, 여기 있어요.', 'Ja, hier bitte.'),
+  D('호텔이 어디예요?', 'Wo ist das Hotel?', '저기 왼쪽에 있어요.', 'Dort drüben links.'),
+  D('어디로 여행 가요?', 'Wohin verreisen Sie?', '바다로 가요.', 'Ans Meer.'),
+  D('몇 살이에요?', 'Wie alt sind Sie?', '스무 살이에요.', 'Ich bin zwanzig.'),
+  D('지금 몇 시예요?', 'Wie spät ist es?', '열한 시예요.', 'Es ist elf Uhr.'),
+  D('이 신발 비싸요?', 'Sind diese Schuhe teuer?', '아니요, 아주 싸요.', 'Nein, sie sind sehr billig.'),
+  D('오늘 날씨 어때요?', 'Wie ist das Wetter heute?', '비가 와요.', 'Es regnet.'),
+  D('어느 계절을 좋아해요?', 'Welche Jahreszeit mögen Sie?', '저는 봄을 좋아해요.', 'Ich mag den Frühling.'),
+  D('아침에 몇 시에 일어나요?', 'Um wie viel Uhr stehen Sie morgens auf?', '일곱 시에 일어나요.', 'Ich stehe um sieben Uhr auf.'),
+  D('지금 뭐 해요?', 'Was machen Sie gerade?', '방을 청소해요.', 'Ich putze das Zimmer.'),
+  D('저녁 먹었어요?', 'Haben Sie schon zu Abend gegessen?', '아니요, 지금 요리해요.', 'Nein, ich koche gerade.'),
+  D('창문 닫을까요?', 'Soll ich das Fenster schließen?', '네, 바람이 너무 세요.', 'Ja, der Wind ist zu stark.'),
 ]
 
 /** Gespräche in der Weihnachtszeit. Jede Antwort passt nur zu ihrer Frage. */
