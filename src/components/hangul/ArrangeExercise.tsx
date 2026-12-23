@@ -1,24 +1,12 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { compareTiles, compose, type OrderQuestion, type TilesQuestion } from '../../lib/hangul'
 import { speakKorean } from '../../lib/speech'
 import { cx } from '../../lib/util'
 import { ListenButtons, PromptCard, Tile, useAutoListen, useExerciseKeys, type AnswerExtra, type ExerciseProps } from './shared'
+import { DragGhost, useTileDrag } from './useTileDrag'
 
 /** So viele Tipps gibt es bei einer Kachel-Aufgabe: alle Plätze bis auf einen */
 export const arrangeHints = (answer: string[]) => Math.max(0, answer.length - 1)
-
-/** Ab so vielen Pixeln Bewegung wird aus Antippen ein Ziehen */
-const DRAG_START_PX = 6
-
-type DropTarget = number | 'pool'
-
-/** Platz (data-slot) oder Kachelvorrat (data-pool) unter dem Zeiger */
-function dropTargetAt(x: number, y: number): DropTarget | null {
-  const el = document.elementFromPoint(x, y)
-  const slot = el?.closest<HTMLElement>('[data-slot]')
-  if (slot) return Number(slot.dataset.slot)
-  return el?.closest('[data-pool]') ? 'pool' : null
-}
 
 /**
  * Kacheln auf feste Plätze bringen – für Wörter (Silben) und Sätze (Wörter).
@@ -50,7 +38,6 @@ function Arrange({
   /** Plätze, die ein Tipp festgelegt hat */
   const [locked, setLocked] = useState<number[]>([])
   const [selected, setSelected] = useState<number | null>(null)
-  const [over, setOver] = useState<number | 'pool' | null>(null)
   const [result, setResult] = useState<boolean | null>(null)
   const built = slots.map((i) => (i === null ? undefined : tiles[i]))
   const full = slots.every((i) => i !== null)
@@ -135,54 +122,11 @@ function Arrange({
     }
   })
 
-  // Ziehen mit Zeigerereignissen – geht mit Maus, Stift und Finger gleich
-  const drag = useRef<{ i: number; x: number; y: number; moved: boolean } | null>(null)
-  const [ghost, setGhost] = useState<{ i: number; x: number; y: number } | null>(null)
-  /** Nach einem Ziehen kommt noch ein Klick – der soll nichts auslösen */
-  const ignoreClickUntil = useRef(0)
-  const clickAllowed = () => Date.now() >= ignoreClickUntil.current
-
-  const startDrag = (i: number) => (e: ReactPointerEvent) => {
-    if (answered || e.button !== 0) return
-    drag.current = { i, x: e.clientX, y: e.clientY, moved: false }
-  }
-  const onPointer = useRef<{ move: (e: PointerEvent) => void; up: (e: PointerEvent) => void }>(null!)
-  onPointer.current = {
-    move: (e) => {
-      const d = drag.current
-      if (!d) return
-      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_START_PX) return
-      d.moved = true
-      setGhost({ i: d.i, x: e.clientX, y: e.clientY })
-      setOver(dropTargetAt(e.clientX, e.clientY))
-    },
-    up: (e) => {
-      const d = drag.current
-      drag.current = null
-      if (!d?.moved) return
-      ignoreClickUntil.current = Date.now() + 300
-      setGhost(null)
-      setOver(null)
-      const target = e.type === 'pointerup' ? dropTargetAt(e.clientX, e.clientY) : null
-      if (typeof target === 'number') move(d.i, target)
-      else if (target === 'pool') {
-        const from = slots.indexOf(d.i)
-        if (from >= 0) unplace(from)
-      }
-    },
-  }
-  useEffect(() => {
-    const move = (e: PointerEvent) => onPointer.current.move(e)
-    const up = (e: PointerEvent) => onPointer.current.up(e)
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
-    return () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
-    }
-  }, [])
+  const { ghost, over, startDrag, clickAllowed } = useTileDrag(!answered, (i, target) => {
+    if (target !== 'pool') return move(i, target)
+    const from = slots.indexOf(i)
+    if (from >= 0) unplace(from)
+  })
 
   // Bis zur ersten Lücke zusammensetzen (für den fertigen Silbenblock)
   const prefix = built.slice(0, built.includes(undefined) ? built.indexOf(undefined) : built.length) as string[]
@@ -268,15 +212,7 @@ function Arrange({
               )
             })}
           </div>
-          {ghost && (
-            <div
-              className="ko card pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-1/2 px-4 py-3 text-2xl font-bold shadow-xl ring-2 ring-pink-400"
-              style={{ left: ghost.x, top: ghost.y }}
-              aria-hidden
-            >
-              {tiles[ghost.i]}
-            </div>
-          )}
+          <DragGhost ghost={ghost} tiles={tiles} />
           <p className="text-center text-xs text-stone-500 dark:text-rose-100/60">Zieh die Kacheln auf einen Platz oder tippe sie an – in jeder Reihenfolge. Tippe erst einen Platz an, um genau ihn zu füllen.</p>
           <div className="flex justify-center gap-2">
             <button type="button" className="btn-primary" onClick={check} disabled={!full} title="Prüfen (Enter)">

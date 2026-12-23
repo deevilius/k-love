@@ -1,3 +1,4 @@
+import GrammarLab from './GrammarLab'
 import { useMemo } from 'react'
 import { CONSONANT_FAMILIES, DOUBLE_STEPS, LETTER_STEPS, ROUND_SIZE, compose, lessonCards, letter, type Lesson } from '../../lib/hangul'
 import { speakKorean, useSpeech } from '../../lib/speech'
@@ -41,6 +42,11 @@ const PREVIEW: Record<string, string> = {
   winter: '첫눈 목도리 붕어빵',
   wintersaetze: '첫눈이 와요!',
   winterdialoge: '뭐 마실래요? → 핫초코요.',
+  'gram-ist': '물이에요 / 커피예요',
+  'gram-thema': '여름은 / 저는',
+  'gram-subjekt': '시간이 / 비가',
+  'gram-objekt': '빵을 / 커피를',
+  'gram-ort': '집에 / 집에서',
   weihnachten: '🎄 메리 크리스마스',
   weihnachtssaetze: '눈이 와요!',
   weihnachtsdialoge: '케이크 먹을래? → 응!',
@@ -59,6 +65,7 @@ const CARD_NOUN: Partial<Record<Lesson['kind'], string>> = {
   listen: 'Lautgruppen',
   speak: 'Wörter und Sätze',
   families: 'Familien und Regeln',
+  grammar: 'Regeln und Sätze',
 }
 
 /** Erklärungen für die Wort-Stufen: worum es geht und was man sich merken kann */
@@ -156,6 +163,30 @@ const LESSON_TIPS: Record<string, string[]> = {
   winterdialoge: [
     'Mit -(으)ㄹ래요? fragst du, worauf jemand Lust hat: 뭐 마실래요? heißt „Was möchten Sie trinken?“.',
     'Am Straßenstand hörst du beide Zahlensysteme: 세 개에 이천 원 – drei Stück (세, koreanisch) für 2.000 Won (이천, sinokoreanisch).',
+  ],
+  'gram-ist': [
+    'Im Deutschen stehen kleine Wörter vor dem Nomen: der, die, das, ein, im. Im Koreanischen hängt man stattdessen kleine Endungen hinten an. Mit ihnen baust du eigene Sätze.',
+    'Die erste Endung heißt „ist“. Es gibt sie in zwei Formen, damit sie sich leicht aussprechen lässt: 이에요 nach einem Konsonanten, 예요 nach einem Vokal.',
+    '„Mein“ heißt 제, zum Beispiel 제 가방 (meine Tasche). Bei Mama, Papa oder dem Ehemann sagt man lieber 우리, also „unser“: 우리 엄마, 우리 남편.',
+  ],
+  'gram-thema': [
+    '은 und 는 markieren das Thema: Du sagst zuerst, worum es geht, und danach, was damit ist.',
+    'Manchmal schwingt dabei ein Vergleich mit: 커피는 비싸요 kann auch heißen „Kaffee ist teuer (anderes nicht)“.',
+    '은 und 는 bedeuten dasselbe. Welche Form passt, entscheidet nur der letzte Laut des Wortes davor.',
+  ],
+  'gram-subjekt': [
+    '이 und 가 zeigen, wer oder was etwas tut oder da ist.',
+    '„Ich habe Zeit“ heißt wörtlich „Zeit ist da“: 시간이 있어요. Darum steht bei 있어요 und 없어요 die Endung 이 oder 가.',
+    'Oft wären 은/는 und 이/가 beide möglich und klingen nur etwas anders. Hier musst du dich nie zwischen den beiden entscheiden.',
+  ],
+  'gram-objekt': [
+    '을 und 를 markieren das, womit du etwas tust: was du isst, trinkst, kaufst oder magst. Das Verb kommt danach.',
+    'Am Ende der Stufe hängst du zwei Endungen in einem Satz an: 는 oder 은 an die Person, 를 oder 을 an die Sache.',
+    'Im Gespräch lassen Koreaner 을 und 를 oft weg. In Dramen hörst du sie darum seltener.',
+  ],
+  'gram-ort': [
+    'Bei Orten zählt nicht der letzte Laut, sondern was dort passiert: 에 für „ist dort“ und „geht dorthin“, 에서 für alles, was du dort tust.',
+    'Darum heißt es 집에 있어요 (ich bin zu Hause), aber 집에서 일해요 (ich arbeite zu Hause).',
   ],
   weihnachten: [
     'Weihnachten feiert man in Korea anders als bei uns: Es ist ein Fest für Paare und Freunde. Heiligabend (크리스마스 이브) ist der Abend für Dates, Lichterspaziergänge und eine Torte vom Bäcker. Familie trifft man eher zu Neujahr.',
@@ -445,6 +476,15 @@ export default function Intro({
             Deine Aufnahmen bleiben nur im Arbeitsspeicher und werden nicht gespeichert. Ohne Mikrofon sprichst du einfach laut nach und bewertest dich selbst.
           </p>
         </div>
+      )}
+
+      {lesson.kind === 'grammar' && (
+        <>
+          <div className="card space-y-2 p-5 text-sm leading-relaxed">
+            <Tips lesson={lesson} />
+          </div>
+          <GrammarLab key={lesson.id} topic={lesson.topic} />
+        </>
       )}
 
       {cards.length > 0 && lesson.kind !== 'letters' && (

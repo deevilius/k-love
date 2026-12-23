@@ -15,6 +15,14 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Du baust jetzt eigene koreanische Sätze: Endungen ausprobieren, selbst anhängen und verstehen, warum sie passen.
+
+### ✨ Neu
+- **Sätze verstehen & bauen** – Ein neuer Bereich im Koreanisch-Trainer mit fünf Stufen zu den wichtigsten Endungen: „ist“ (이에요/예요), Thema (은/는), wer oder was (이/가), womit du etwas tust (을/를) und Orte (에/에서). Jede Stufe erklärt dir zuerst die Regel und hat Lernkarten mit Aussprache. Du findest ihn unter „Lernen“, sobald du „Erste Drama-Sätze“ geschafft hast.
+- **Satz-Labor** – Tausch Wörter und Satzteile aus und sieh sofort, wie sich die Endung ändert und warum. Es steht am Anfang jeder neuen Stufe, ganz ohne Punkte und Fehler.
+- **Endungen anhängen** – Statt nur auszuwählen, ziehst du die passende Endung ans Wort oder tippst sie an. Liegst du daneben, erklärt dir K-Love den Grund. Sitzt die Endung, baust du den ganzen Satz.
+- **Satz-Boss** – Auch der neue Bereich endet mit einer Boss-Runde und einem eigenen Abzeichen. Für „Alle Kronen“ brauchst du jetzt fünf Kronen, ein schon verdientes Abzeichen behältst du.
+
 ## 0.20.0 – 2026-12-23
 
 Passend zur Season „Winterliebe“ lernst du jetzt, was man in Korea an kalten Tagen sagt, isst und anzieht.

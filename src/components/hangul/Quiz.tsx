@@ -35,6 +35,7 @@ import { speakAuto, speakKorean, useSpeech } from '../../lib/speech'
 import { cx, today } from '../../lib/util'
 import ChoiceExercise from './ChoiceExercise'
 import { OrderExercise, TilesExercise, arrangeHints } from './ArrangeExercise'
+import AttachExercise from './AttachExercise'
 import PairsExercise from './PairsExercise'
 import SpeakExercise from './SpeakExercise'
 import type { AnswerExtra } from './shared'
@@ -121,7 +122,7 @@ export default function Quiz({
   const answered = outcome !== null
   const isRetry = index >= originalLength.current
   // Tipps: nicht im Boss-Kampf, nicht bei Paaren und Nachsprechen
-  const maxHints = !q || boss ? 0 : q.type === 'choice' ? 1 : q.type === 'tiles' || q.type === 'order' ? arrangeHints(q.answer) : 0
+  const maxHints = !q || boss ? 0 : q.type === 'choice' || q.type === 'attach' ? 1 : q.type === 'tiles' || q.type === 'order' ? arrangeHints(q.answer) : 0
   const canHint = !answered && hints < maxHints
   const focus = new Set(seasonAt(start.current.day).theme.focus)
 
@@ -348,6 +349,7 @@ export default function Quiz({
       {q.type === 'choice' && <ChoiceExercise key={index} q={q} {...props} />}
       {q.type === 'tiles' && <TilesExercise key={index} q={q} {...props} />}
       {q.type === 'order' && <OrderExercise key={index} q={q} {...props} />}
+      {q.type === 'attach' && <AttachExercise key={index} q={q} {...props} />}
       {q.type === 'pairs' && <PairsExercise key={index} q={q} {...props} />}
       {q.type === 'speak' && <SpeakExercise key={index} q={q} {...props} />}
 
