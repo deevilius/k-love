@@ -1,6 +1,6 @@
 /** Die Fragearten und was für alle gilt (Lösung, Herzen, Antwortzeit). */
 
-import type { SpeechVoice } from '../../../lib/clip'
+import type { SpeechVoice } from '../speech/clip'
 
 interface QuestionBase {
   /** Schlüssel für den Lernstand */

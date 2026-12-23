@@ -1,6 +1,6 @@
 /** Eine Runde einer Stufe zusammenstellen. */
 
-import { DRAMA_WORDS, type Word } from '../../../lib/koreanContent'
+import { DRAMA_WORDS, type Word } from '../content/koreanContent'
 import { letter, FAMILY_ITEMS } from './letters'
 import { LESSONS, isSpecial, lessonGroup, ROUND_SIZE, PASS_SCORE, allBlocks, speakItems, contrastSyllables, type Lesson } from './lessons'
 import { difficultyFor, type HangulProgress, type Difficulty } from './progress'

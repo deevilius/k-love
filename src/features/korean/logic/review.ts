@@ -1,6 +1,6 @@
 /** Wiederholung über alle Stufen: „Heute dran“, Fehlerheft-Runde, Hangul festigen und Boss. */
 
-import { DRAMA_WORDS, type Word } from '../../../lib/koreanContent'
+import { DRAMA_WORDS, type Word } from '../content/koreanContent'
 import { letter, FAMILY_ITEMS } from './letters'
 import { CORE_LESSONS, lessonGroup, ROUND_SIZE, PASS_SCORE, inBlocks, speakItems, lessonsOf, type LessonGroup } from './lessons'
 import { dueDay, isDue, isUnlocked, difficultyFor, type Mistake, type HangulProgress } from './progress'

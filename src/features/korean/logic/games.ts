@@ -1,6 +1,6 @@
 /** Wort des Tages, Blitzrunde und Memory. */
 
-import { emojiFor, type Word } from '../../../lib/koreanContent'
+import { emojiFor, type Word } from '../content/koreanContent'
 import { letter } from './letters'
 import { allWords } from './lessons'
 import type { HangulProgress } from './progress'

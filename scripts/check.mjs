@@ -1,6 +1,6 @@
 // Alles prüfen, was auch CI und der Release-Workflow prüfen:
 //   npm run check
-// Pakete vollständig, Typen, Tests, App-Build und Syntax der Electron-Skripte. Bricht beim ersten Fehler ab.
+// Pakete vollständig, Typen, Linter, Tests, App-Build und Syntax der Electron-Skripte. Bricht beim ersten Fehler ab.
 import { spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 
@@ -18,6 +18,7 @@ if (ls.status !== 0) {
 
 const steps = [
   ['Typen prüfen', 'npm', ['run', 'typecheck']],
+  ['Code prüfen (oxlint)', 'npm', ['run', 'lint']],
   ['Tests', 'npm', ['test']],
   ['App bauen', 'npx', ['vite', 'build']],
   ...readdirSync('electron')

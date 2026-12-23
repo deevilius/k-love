@@ -1,6 +1,6 @@
 /** Fortschritt je Fähigkeit (Lesen, Hören, Verstehen, Sprechen). */
 
-import { DRAMA_WORDS } from '../../../lib/koreanContent'
+import { DRAMA_WORDS } from '../content/koreanContent'
 import { CORE_LESSONS, KNOWN_LEVEL, MAX_LEVEL, speakItems } from './lessons'
 import type { HangulProgress } from './progress'
 import { grammarId } from './grammar'

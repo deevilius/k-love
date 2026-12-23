@@ -1,6 +1,6 @@
 /** Fehler verstehen: Warum war die Antwort falsch? */
 
-import { DRAMA_SENTENCES } from '../../../lib/koreanContent'
+import { DRAMA_SENTENCES } from '../content/koreanContent'
 import { compose, decompose, romanizeSyllable } from './syllables'
 import { LETTERS, letter, CONSONANT_FAMILIES, familyOf } from './letters'
 import { inBlocks, blockVariants, lessonsOf, allWords } from './lessons'

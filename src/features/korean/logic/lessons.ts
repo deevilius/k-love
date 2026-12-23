@@ -33,8 +33,8 @@ import {
   type Dialog,
   type Sentence,
   type Word,
-} from '../../../lib/koreanContent'
-import { GRAMMAR_TOPICS, type GrammarTopic } from '../../../lib/koreanGrammar'
+} from '../content/koreanContent'
+import { GRAMMAR_TOPICS, type GrammarTopic } from '../content/koreanGrammar'
 import { compose, decompose } from './syllables'
 import { BASIC_CONSONANTS } from './letters'
 

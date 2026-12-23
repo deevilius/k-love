@@ -8,7 +8,7 @@
  *   npm run audio -- --limit 20  → nur die ersten 20 fehlenden je Stimme (Probelauf)
  *   npm run audio -- --voice m   → nur eine Stimme (w = weiblich, m = männlich)
  *
- * Welche Texte gesprochen werden, bestimmt spokenTexts() in src/lib/hangul.ts; die Dateinamen clipId() in src/lib/clip.ts.
+ * Welche Texte gesprochen werden, bestimmt spokenTexts() in src/features/korean/logic/speechTexts.ts; die Dateinamen clipId() in src/features/korean/speech/clip.ts.
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -27,7 +27,7 @@ const OUT = path.join(ROOT, 'public', 'audio', 'ko')
 
 /**
  * Stimmen der App (Ordner public/audio/ko/<Kürzel>) mit der Modell-Stimme (sid 0–9) aus den Stimmproben.
- * Die Kürzel müssen zu SPEECH_VOICES in src/lib/clip.ts passen.
+ * Die Kürzel müssen zu SPEECH_VOICES in src/features/korean/speech/clip.ts passen.
  */
 const VOICES = { w: { sid: 0, name: 'weiblich' }, m: { sid: 9, name: 'männlich' } }
 /** Tempo – etwas langsamer, damit man beim Lernen gut mithört */
@@ -117,9 +117,9 @@ function toMp3(samples, sampleRate) {
 async function loadSources() {
   const server = await createServer({ root: ROOT, configFile: false, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' })
   try {
-    const hangul = await server.ssrLoadModule('/src/lib/hangul.ts')
-    const clip = await server.ssrLoadModule('/src/lib/clip.ts')
-    return { texts: hangul.spokenTexts(), clipId: clip.clipId, voices: clip.SPEECH_VOICES }
+    const speech = await server.ssrLoadModule('/src/features/korean/logic/speechTexts.ts')
+    const clip = await server.ssrLoadModule('/src/features/korean/speech/clip.ts')
+    return { texts: speech.spokenTexts(), clipId: clip.clipId, voices: clip.SPEECH_VOICES }
   } finally {
     await server.close()
   }

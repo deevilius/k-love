@@ -5,7 +5,7 @@ import '@fontsource-variable/nunito'
 import '@fontsource/gowun-batang/400.css'
 import '@fontsource/gowun-batang/700.css'
 import './index.css'
-import { installErrorLog } from './lib/diagnostics'
+import { installErrorLog } from './shared/diagnostics'
 import { boot } from './db/boot'
 
 installErrorLog()
@@ -28,7 +28,7 @@ const App = lazy(async () => {
       ),
     }
   }
-  return import('./App')
+  return import('./app/App')
 })
 
 // Daten-Router (statt <HashRouter>), damit Formulare beim Verlassen nachfragen können (useBlocker)

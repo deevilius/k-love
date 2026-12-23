@@ -1,6 +1,6 @@
 /** Grammatik: Endungen erklären und abfragen. */
 
-import { ENDING_PAIRS, ENDING_ROLE, GRAMMAR_TOPICS, type GrammarItem, type GrammarSentence, type GrammarTopic } from '../../../lib/koreanGrammar'
+import { ENDING_PAIRS, ENDING_ROLE, GRAMMAR_TOPICS, type GrammarItem, type GrammarSentence, type GrammarTopic } from '../content/koreanGrammar'
 import { decompose } from './syllables'
 import { ROUND_SIZE, type Lesson } from './lessons'
 import type { HangulProgress } from './progress'

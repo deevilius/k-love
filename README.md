@@ -83,7 +83,8 @@ npm run dev
 | `npm run smoke` | Gebaute App zur Probe starten, mit leerem Datenordner (vorher `npm run dist`) |
 | `npm test` | Tests (Vitest) |
 | `npm run typecheck` | TypeScript prüfen |
-| `npm run check` | Alles prüfen wie CI: Typen, Tests, Build, Electron-Skripte |
+| `npm run lint` | Code auf typische Fehler prüfen (oxlint) |
+| `npm run check` | Alles prüfen wie CI: Typen, Linter, Tests, Build, Electron-Skripte |
 | `npm run changelog:check` | Changelog-Wächter lokal: veröffentlichte Versionen unverändert? Release-Notes-Vorschau |
 | `npm run release` | Neue Version veröffentlichen (siehe oben) |
 | `npm run audio` | Aussprache-Aufnahmen für den Koreanisch-Trainer erzeugen (siehe unten) |

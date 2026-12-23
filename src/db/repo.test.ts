@@ -23,7 +23,7 @@ import {
   type Backup,
 } from './repo'
 import type { Drama, Song } from '../types'
-import type { HangulProgress } from '../lib/hangul'
+import type { HangulProgress } from '../features/korean/logic/progress'
 
 const backup = (b: Partial<Backup>): Backup => ({ app: 'k-love', version: 1, exportedAt: new Date().toISOString(), dramas: [], songs: [], playlists: [], settings: {}, ...b })
 const drama = (p: Partial<Drama>) => emptyDrama({ title: 'Test', ...p })

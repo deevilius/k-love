@@ -27,7 +27,7 @@ Der Agent `koreanisch-pruefer` (`.claude/agents/`) prüft koreanische Texte, ers
 | Befehl | Zweck |
 |---|---|
 | `npm run dev` | Vite + Electron mit Hot-Reload |
-| `npm run check` | alles prüfen wie CI: Pakete, Typen, Tests, Build, Syntax der Electron-Skripte |
+| `npm run check` | alles prüfen wie CI: Pakete, Typen, Linter, Tests, Build, Syntax der Electron-Skripte |
 | `npm test` | Vitest (`src/**`, `electron/*.test.mjs`, `scripts/*.test.mjs`) |
 | `npm run changelog:check` | Changelog-Wächter lokal gegen origin/main |
 | `npm run neu -- <name>` | neuer Branch und Aufräumen |
@@ -35,6 +35,10 @@ Der Agent `koreanisch-pruefer` (`.claude/agents/`) prüft koreanische Texte, ers
 | `npm run audio` | Aussprache-Aufnahmen erzeugen |
 
 ## Aufbau
-- `src/`: React-App. `electron/`: Hauptprozess (CommonJS). Die Daten liegen in einer lokalen SQLite-Datenbank (`electron/db.cjs`, `node:sqlite`).
+- `src/`: React-App, nach Bereichen sortiert:
+  - `app/`: Rahmen, Navigation, Startseite. `shared/`: gemeinsame Bausteine. `db/`: Zugriff auf die Daten.
+  - `features/dramas`, `features/music`, `features/korean`, `features/settings`: je Bereich die Seiten oben, Logik in `logic/`.
+  - Andere Bereiche nur über deren `index.ts` benutzen. `src/architecture.test.ts` prüft das und die erlaubten Richtungen.
+- `electron/`: Hauptprozess (CommonJS). Die Daten liegen in einer lokalen SQLite-Datenbank (`electron/db.cjs`, `node:sqlite`).
 - `scripts/`: Entwicklungs- und Release-Skripte. `site/`: Download-Seite (GitHub Pages).
 - `.github/workflows/`: `ci.yml` (Prüfen), `release.yml`, `pages.yml`.

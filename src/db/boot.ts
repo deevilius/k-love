@@ -14,7 +14,7 @@ import { db as legacyDb } from './db'
 import { dexieStore } from './dexieStore'
 import { setStore, sqliteStore } from './store'
 import { importLegacyProfile, restoreBackup, UI_KEY, validateBackup } from './repo'
-import { legacyLocalPrefs, loadPrefs } from '../lib/prefs'
+import { legacyLocalPrefs, loadPrefs } from '../shared/prefs'
 import type { DbDump } from '../electron'
 
 export interface BootNotice {

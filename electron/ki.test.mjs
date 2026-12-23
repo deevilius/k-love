@@ -28,7 +28,7 @@ beforeEach(async () => {
     const daten = req.url === '/klein' ? KLEIN : (verhalten.daten ?? GROSS)
     const ab = range && !verhalten.ohneRange ? Number(/bytes=(\d+)-/.exec(range)[1]) : 0
     if (verhalten.status) return res.writeHead(verhalten.status).end()
-    res.writeHead(ab ? 206 : 200, { ...(ab ? { 'content-range': `bytes ${ab}-${daten.length - 1}/${daten.length}` } : {}) })
+    res.writeHead(ab ? 206 : 200, ab ? { 'content-range': `bytes ${ab}-${daten.length - 1}/${daten.length}` } : {})
     const bis = req.url === '/gross' ? verhalten.bis : undefined
     if (bis === undefined) return res.end(daten.subarray(ab))
     res.write(daten.subarray(ab, bis))

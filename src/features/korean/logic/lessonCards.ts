@@ -1,6 +1,6 @@
 /** Lernkarten (vor dem Quiz). */
 
-import { DRAMA_WORDS, emojiFor, type Sentence, type Word } from '../../../lib/koreanContent'
+import { DRAMA_WORDS, emojiFor, type Sentence, type Word } from '../content/koreanContent'
 import { letter, CONSONANT_FAMILIES, LETTER_STEPS, stepText } from './letters'
 import type { Lesson } from './lessons'
 
