@@ -41,7 +41,10 @@ export function GameOver({
   text,
   result,
   onAgain,
+  onNext,
   onBack,
+  backLabel = 'Übersicht',
+  celebrate = true,
   onSeason,
 }: {
   emoji: string
@@ -49,13 +52,20 @@ export function GameOver({
   text: string
   result?: ActivityResult
   onAgain?: () => void
+  /** Weiter zum nächsten Level */
+  onNext?: () => void
   onBack: () => void
+  backLabel?: string
+  /** Konfetti und Fanfare – nicht nach einem verlorenen Level */
+  celebrate?: boolean
   onSeason: () => void
 }) {
-  useEffect(() => playSfx('levelup'), [])
+  useEffect(() => {
+    if (celebrate) playSfx('levelup')
+  }, [celebrate])
   return (
     <div className="mx-auto max-w-md space-y-3">
-      <Confetti count={16} />
+      {celebrate && <Confetti count={16} />}
       <div className="card flex flex-col items-center gap-3 px-6 py-10 text-center">
         <div className="text-5xl" aria-hidden>
           {emoji}
@@ -68,13 +78,18 @@ export function GameOver({
           </span>
         )}
         <div className="mt-2 flex flex-wrap justify-center gap-2">
+          {onNext && (
+            <button type="button" className="btn-primary" onClick={onNext} autoFocus>
+              Nächstes Level
+            </button>
+          )}
           {onAgain && (
-            <button type="button" className="btn-primary" onClick={onAgain} autoFocus>
+            <button type="button" className={onNext ? 'btn-outline' : 'btn-primary'} onClick={onAgain} autoFocus={!onNext}>
               Nochmal
             </button>
           )}
           <button type="button" className={onAgain ? 'btn-ghost' : 'btn-primary'} onClick={onBack}>
-            Übersicht
+            {backLabel}
           </button>
         </div>
       </div>

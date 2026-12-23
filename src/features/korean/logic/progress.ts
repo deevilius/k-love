@@ -231,6 +231,12 @@ export function recordMistake(p: HangulProgress, id: string, given: string, day:
   return { ...p, mistakes: [...rest, { id, given, day }].slice(-MAX_MISTAKES) }
 }
 
+/** Eine beantwortete Frage speichern: Lernstand, Wiederholung und bei einem Fehler das Fehlerheft */
+export function saveAnswer(p: HangulProgress, a: { itemId: string; ok: boolean; given?: string; points?: number; grade?: Grade }, day: string): HangulProgress {
+  const next = recordAnswer(p, a.itemId, a.ok, day, a.points, a.grade)
+  return a.ok ? next : recordMistake(next, a.itemId, a.given ?? '', day)
+}
+
 const markDay = (days: string[], day: string) => (days.includes(day) ? days : [...days, day].sort().slice(-60))
 /** Trefferquote einer Runde merken (die letzten sechs) */
 const markAccuracy = (p: HangulProgress, score: number, total: number) => (total > 0 ? [...(p.recent ?? []), Math.round((score / total) * 100) / 100].slice(-6) : p.recent)

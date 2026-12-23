@@ -133,6 +133,16 @@ select.input option {
   100% { transform: translateY(110vh) rotate(540deg); opacity: 0.6; }
 }
 
+/* Bonbon-Regen: neue Bonbons fallen von oben herein */
+@keyframes klove-candy-in {
+  0% { transform: translateY(-120%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.klove-candy-in { animation: klove-candy-in 0.22s ease-in; }
+@media (prefers-reduced-motion: reduce) {
+  .klove-candy-in { animation: none; }
+}
+
 /* Weihnachtszauber (1.12.–6.1., abschaltbar): Schnee und Festtagsfarben */
 @keyframes klove-snow {
   0% { transform: translate(0, 0) rotate(0deg); }
