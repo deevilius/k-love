@@ -9,7 +9,7 @@ const steps = [
   ['Tests', 'npm', ['test']],
   ['App bauen', 'npx', ['vite', 'build']],
   ...readdirSync('electron')
-    .filter((f) => f.endsWith('.cjs'))
+    .filter((f) => /\.(cjs|mjs)$/.test(f) && !f.endsWith('.test.mjs'))
     .map((f) => [`Syntax electron/${f}`, process.execPath, ['--check', `electron/${f}`], true]),
 ]
 

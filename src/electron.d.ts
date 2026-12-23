@@ -73,6 +73,29 @@ export interface UpdateState {
   message?: string
 }
 
+/** Stand der lokalen KI (Download und Eignung des PCs) */
+export interface KiStand {
+  status: 'fehlt' | 'laedt' | 'fehler' | 'bereit'
+  /** Bytes, auch von unterbrochenen Downloads */
+  geladen: number
+  gesamt: number
+  /** Arbeitsspeicher: gut (ab 16 GB), knapp (ab 8 GB), schwach (weniger) */
+  eignung: 'gut' | 'knapp' | 'schwach'
+  meldung?: string
+}
+export interface KiAnfrage {
+  system: string
+  /** Bisheriges Gespräch; Antworten der KI als JSON wie geliefert */
+  verlauf?: { wer: 'nutzer' | 'ki'; text: string }[]
+}
+export interface KiSatz {
+  ko: string
+  de: string
+}
+export interface KiAntwort extends KiSatz {
+  vorschlaege: KiSatz[]
+}
+
 declare global {
   interface Window {
     /** Nur in der Desktop-App (Electron) vorhanden */
@@ -95,6 +118,24 @@ declare global {
         download(): Promise<void>
         install(): Promise<void>
         onState(cb: (state: UpdateState) => void): () => void
+      }
+      ki: {
+        status(): Promise<KiStand>
+        /** Startet oder setzt fort; der Fortschritt kommt über onStand */
+        herunterladen(): Promise<void>
+        anhalten(): Promise<void>
+        loeschen(): Promise<void>
+        /** Modell in den Speicher laden */
+        starten(): Promise<{ gpu: boolean }>
+        /** Anweisung und Verlauf vorab rechnen, damit die nächste Antwort schneller kommt */
+        vorbereiten(anfrage: KiAnfrage): Promise<void>
+        antworten(anfrage: KiAnfrage & { text: string; seed?: number }): Promise<KiAntwort>
+        abbrechen(): Promise<void>
+        /** WAV-Datei */
+        sprechen(text: string, stimme: 'w' | 'm'): Promise<Uint8Array<ArrayBuffer>>
+        /** Dauer einer kurzen Antwort auf diesem PC */
+        tempo(): Promise<{ ms: number; gpu: boolean }>
+        onStand(cb: (stand: KiStand) => void): () => void
       }
       db: {
         all(table: DbTable): Promise<unknown[]>
