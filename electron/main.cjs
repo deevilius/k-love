@@ -19,8 +19,12 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'klove-img', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
 ])
 
-// Nur für Probeläufe: eigener Datenordner (z. B. eine Kopie der echten Daten), die installierte App bleibt unberührt
-if (process.env.KLOVE_USER_DATA) app.setPath('userData', process.env.KLOVE_USER_DATA)
+// Nur für Probeläufe: eigener Datenordner (z. B. eine Kopie der echten Daten), die installierte App bleibt unberührt.
+// Auch „Dokumente“ umleiten: Dort liegen die Sicherungen, ein Probelauf darf sie weder lesen noch ergänzen oder aufräumen.
+if (process.env.KLOVE_USER_DATA) {
+  app.setPath('userData', process.env.KLOVE_USER_DATA)
+  app.setPath('documents', path.join(process.env.KLOVE_USER_DATA, 'Dokumente'))
+}
 
 let win = null
 /** Lokale Datenbank (siehe dbIpc.cjs) */
