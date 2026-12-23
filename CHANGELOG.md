@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.21.0 – 2026-12-23
+
 Du baust jetzt eigene koreanische Sätze und unterhältst dich mit einer KI, die direkt auf deinem PC läuft.
 
 ### ✨ Neu
