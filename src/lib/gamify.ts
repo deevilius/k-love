@@ -364,7 +364,7 @@ export interface BadgeDef {
 const stat = (g: GameState, m: Metric) => g.stats[m] ?? 0
 const passed = (p: HangulProgress, id: string) => (p.best[id] ?? 0) >= 8
 const maxTier = (g: GameState) => Math.max(tierOf(g.season?.xp ?? 0), ...Object.values(g.archive).map((s) => tierOf(s.xp)))
-const GROUPS: LessonGroup[] = ['read', 'understand', 'drama', 'hear']
+const GROUPS: LessonGroup[] = ['read', 'understand', 'drama', 'grammar', 'hear']
 
 export const BADGES: BadgeDef[] = [
   { id: 'first', emoji: '🎬', name: 'Los geht’s', text: 'Die allererste Runde geschafft', check: ({ g }) => stat(g, 'rounds') >= 1 },
@@ -373,6 +373,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'group-read', emoji: '📖', name: 'Leseratte', text: 'Alle Stufen in „Hangul lesen“ bestanden', check: ({ p }) => groupPassed('read', p) },
   { id: 'group-understand', emoji: '💬', name: 'Versteher:in', text: 'Alle Stufen in „Wörter verstehen“ bestanden', check: ({ p }) => groupPassed('understand', p) },
   { id: 'group-drama', emoji: '🎞️', name: 'Drama-Profi', text: 'Alle Stufen in „Dramen verstehen“ bestanden', check: ({ p }) => groupPassed('drama', p) },
+  { id: 'group-grammar', emoji: '🧩', name: 'Satzbauer:in', text: 'Alle Stufen in „Sätze verstehen & bauen“ bestanden', check: ({ p }) => groupPassed('grammar', p) },
   { id: 'group-hear', emoji: '🎧', name: 'Gutes Gehör', text: 'Alle Stufen in „Hören & Sprechen“ bestanden', check: ({ p }) => groupPassed('hear', p) },
   { id: 'streak3', emoji: '🔥', name: 'Drei am Stück', text: '3 Tage in Folge geübt', check: ({ streak }) => streak >= 3 },
   { id: 'streak7', emoji: '🌟', name: 'Eine Woche', text: '7 Tage in Folge geübt', check: ({ streak }) => streak >= 7 },
@@ -390,7 +391,7 @@ export const BADGES: BadgeDef[] = [
   { id: 'speak50', emoji: '🎤', name: 'Auf der Bühne', text: '50-mal nachgesprochen', check: ({ g }) => stat(g, 'speak') >= 50 },
   { id: 'fixed10', emoji: '🩹', name: 'Aus Fehlern gelernt', text: '10 alte Fehler später richtig beantwortet', check: ({ g }) => stat(g, 'fixed') >= 10 },
   { id: 'boss1', emoji: '👑', name: 'Erste Krone', text: 'Eine Boss-Runde gewonnen', check: ({ g }) => g.crowns.length >= 1 },
-  { id: 'bossAll', emoji: '🏆', name: 'Alle Kronen', text: 'Alle vier Boss-Runden gewonnen', check: ({ g }) => GROUPS.every((x) => g.crowns.includes(x)) },
+  { id: 'bossAll', emoji: '🏆', name: 'Alle Kronen', text: 'Alle fünf Boss-Runden gewonnen', check: ({ g }) => GROUPS.every((x) => g.crowns.includes(x)) },
   { id: 'story1', emoji: '📚', name: 'Leseprobe', text: 'Eine Geschichte gelesen', check: ({ g }) => Object.keys(g.stories).length >= 1 },
   { id: 'storyAll', emoji: '📜', name: 'Bücherwurm', text: 'Alle Geschichten gelesen', check: ({ g }) => CORE_STORIES.every((s) => g.stories[s.id] !== undefined) },
   { id: 'blitz20', emoji: '🌩️', name: 'Blitzmerker:in', text: '20 Punkte in einer Blitzrunde', check: ({ g }) => stat(g, 'blitzBest') >= 20 },

@@ -41,6 +41,7 @@ import {
   type Sentence,
   type Word,
 } from './koreanContent'
+import { ENDING_PAIRS, ENDING_ROLE, GRAMMAR_TOPICS, type GrammarItem, type GrammarSentence, type GrammarTopic } from './koreanGrammar'
 import { STORIES } from './koreanStories'
 import type { GameState } from './gamify'
 
@@ -212,6 +213,10 @@ export type Lesson =
   | { id: string; title: string; kind: 'families'; requires?: string }
   /** Silbe hören und aus einzelnen Zeichen bauen */
   | { id: string; title: string; kind: 'listenBuild'; initials: string; vowels: string; finals: string[]; requires?: string }
+  /** Grammatik: Endungen an Wörter anhängen, später den ganzen Satz bauen */
+  | { id: string; title: string; kind: 'grammar'; topic: GrammarTopic; requires?: string }
+
+const grammar = (id: string) => GRAMMAR_TOPICS.find((t) => t.id === id)!
 
 const BASIC_CONSONANTS = 'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'
 
@@ -266,6 +271,11 @@ export const LESSONS: Lesson[] = [
   { id: 'winter', title: 'Winter & Dates', kind: 'meaning', words: WINTER_WORDS, requires: 'bedeutung' },
   { id: 'luecken', title: 'Lückensätze', kind: 'cloze', sentences: DRAMA_SENTENCES, requires: 'saetze1' },
   { id: 'dialoge1', title: 'Dialoge', kind: 'dialog', dialogs: DIALOGS, requires: 'saetze1' },
+  { id: 'gram-ist', title: '„Das ist …“', kind: 'grammar', topic: grammar('gram-ist'), requires: 'saetze1' },
+  { id: 'gram-thema', title: 'Worüber rede ich?', kind: 'grammar', topic: grammar('gram-thema'), requires: 'gram-ist' },
+  { id: 'gram-subjekt', title: 'Wer oder was?', kind: 'grammar', topic: grammar('gram-subjekt'), requires: 'gram-thema' },
+  { id: 'gram-objekt', title: 'Womit tue ich etwas?', kind: 'grammar', topic: grammar('gram-objekt'), requires: 'gram-subjekt' },
+  { id: 'gram-ort', title: 'Wo und wohin?', kind: 'grammar', topic: grammar('gram-ort'), requires: 'gram-objekt' },
   { id: 'saetze3', title: 'Sätze: Unterwegs & Einkaufen', kind: 'sentences', sentences: OUTING_SENTENCES, distractors: 0, requires: 'einkaufen' },
   { id: 'saetze4', title: 'Sätze: Wetter & Zuhause', kind: 'sentences', sentences: HOME_SENTENCES, distractors: 0, requires: 'zuhause' },
   { id: 'dialoge2', title: 'Alltagsdialoge', kind: 'dialog', dialogs: DAILY_DIALOGS, requires: 'saetze4' },
@@ -305,9 +315,9 @@ export const CORE_LESSONS = LESSONS.filter((l) => !isSpecial(l))
 /** Die Stufen des Weihnachtsspecials, in Lernreihenfolge */
 export const SPECIAL_LESSONS = LESSONS.filter(isSpecial)
 
-export type LessonGroup = 'read' | 'understand' | 'drama' | 'hear'
+export type LessonGroup = 'read' | 'understand' | 'drama' | 'grammar' | 'hear'
 
-/** Stufen zum Lesen (Zeichen, Silben, Wörter), zum Verstehen (Wörter), für ganze Drama-Sätze und zum Hören & Sprechen */
+/** Stufen zum Lesen (Zeichen, Silben, Wörter), zum Verstehen (Wörter), für ganze Drama-Sätze, Grammatik und zum Hören & Sprechen */
 export const lessonGroup = (l: Lesson): LessonGroup =>
   l.kind === 'sentences' || l.kind === 'cloze' || l.kind === 'dialog'
     ? 'drama'
@@ -315,7 +325,9 @@ export const lessonGroup = (l: Lesson): LessonGroup =>
       ? 'understand'
       : l.kind === 'listen' || l.kind === 'listenWords' || l.kind === 'speak'
         ? 'hear'
-        : 'read'
+        : l.kind === 'grammar'
+          ? 'grammar'
+          : 'read'
 
 export const ROUND_SIZE = 10
 /** So viele richtige Antworten in einer Runde schalten die nächste Stufe frei */
@@ -676,14 +688,29 @@ export interface OrderQuestion extends QuestionBase {
   gloss: { ko: string; de: string }[]
 }
 
-export type Question = ChoiceQuestion | TilesQuestion | PairsQuestion | OrderQuestion | SpeakQuestion
+/** Endungen anhängen: Kacheln an die Wörter im Satz setzen */
+export interface AttachQuestion extends QuestionBase {
+  type: 'attach'
+  /** Deutscher Satz */
+  prompt: string
+  sentence: string
+  /** Wörter des Satzes; gap: an dieses Wort gehört eine Endung (ko ist dann das Wort ohne Endung) */
+  words: { ko: string; gap: boolean }[]
+  /** Richtige Endungen, in der Reihenfolge der Lücken */
+  answer: string[]
+  tiles: string[]
+  /** Jedes Wort mit Bedeutung – für die Auflösung */
+  gloss: { ko: string; de: string }[]
+}
+
+export type Question = ChoiceQuestion | TilesQuestion | PairsQuestion | OrderQuestion | SpeakQuestion | AttachQuestion
 
 /** Lösung als Text, z. B. für „Richtig wäre: …“ */
 export const answerText = (q: Question): string =>
-  q.type === 'choice' ? q.answer : q.type === 'tiles' ? q.word : q.type === 'order' ? q.sentence : q.type === 'speak' ? q.ko : ''
+  q.type === 'choice' ? q.answer : q.type === 'tiles' ? q.word : q.type === 'order' || q.type === 'attach' ? q.sentence : q.type === 'speak' ? q.ko : ''
 
 /** Selbst bauen oder sprechen (Abrufen statt Wiedererkennen) – zählt mehr */
-export const isProduction = (q: Question) => q.type === 'tiles' || q.type === 'order' || q.type === 'speak'
+export const isProduction = (q: Question) => q.type === 'tiles' || q.type === 'order' || q.type === 'attach' || q.type === 'speak'
 
 /** Herzen für eine richtige Antwort: Selbst-Zusammensetzen ist schwerer als Auswählen */
 export const pointsFor = (q: Question) => (isProduction(q) ? 2 : 1)
@@ -692,7 +719,7 @@ export const pointsFor = (q: Question) => (isProduction(q) ? 2 : 1)
 export const isListening = (q: Question) => (q.type === 'choice' || q.type === 'tiles') && !!q.audio
 
 /** Bis zu dieser Antwortzeit gilt eine richtige Antwort als schnell und sicher (srs.ts) */
-export const fastMs = (q: Question) => (q.type === 'tiles' ? 7000 : q.type === 'order' ? 10000 : 3000) + (isListening(q) ? 1500 : 0)
+export const fastMs = (q: Question) => (q.type === 'tiles' || q.type === 'attach' ? 7000 : q.type === 'order' ? 10000 : 3000) + (isListening(q) ? 1500 : 0)
 
 export type Rng = () => number
 
@@ -1236,6 +1263,105 @@ function speakQuestion(item: { ko: string; rom?: string; de: string }): SpeakQue
   return { type: 'speak', itemId: `sp:${item.ko}`, ko: item.ko, rom: item.rom, de: item.de, say: item.ko, caption: 'Hör zu und sprich nach' }
 }
 
+// ---------- Grammatik: Endungen ----------
+
+/** Endet das Wort auf einen Schlusskonsonanten? */
+export const endsWithConsonant = (word: string) => !!decompose(word[word.length - 1])?.final
+
+const endingPair = (end: string) => ENDING_PAIRS.find((x) => x.includes(end))
+
+/** Warum gehört diese Endung an dieses Wort? „물 endet auf einen Konsonanten → 을“ */
+export function endingReason(stem: string, end: string): string {
+  if (!endingPair(end)) return `${end} ${ENDING_ROLE[end]}`
+  return `${stem} endet auf einen ${endsWithConsonant(stem) ? 'Konsonanten' : 'Vokal'} → ${end}`
+}
+
+/** Warum passt die gewählte Endung nicht? Falsche Form oder falsche Aufgabe. Warum die richtige passt, steht in explain (endingReason). */
+function endingMistake(stem: string, given: string, right: string): string {
+  const pair = endingPair(right)
+  if (pair?.includes(given)) return `${stem}${given}: ${given} steht nach einem ${pair[0] === given ? 'Konsonanten' : 'Vokal'}.`
+  const wrong = `${stem}${given}: ${given} ${ENDING_ROLE[given]}.`
+  return pair ? `${wrong} Gesucht ist ${right} – das ${ENDING_ROLE[right]}.` : wrong
+}
+
+/** Fehler in einem gebauten Satz: das erste Wort mit einer anderen Endung */
+function sentenceMistake(s: GrammarSentence, given: string): string | undefined {
+  const words = given.split(' ')
+  for (const t of s.tokens) {
+    if (!t.stem || !t.end || words.includes(t.ko)) continue
+    const end = words.find((w) => w.startsWith(t.stem!) && ENDING_ROLE[w.slice(t.stem!.length)])?.slice(t.stem.length)
+    if (end) return endingMistake(t.stem, end, t.end)
+  }
+  return undefined
+}
+
+const grammarId = (topic: GrammarTopic, s: GrammarSentence) => `gr:${topic.id}/${s.ko}`
+const gapsOf = (s: GrammarSentence) => s.tokens.filter((t) => t.end !== undefined)
+
+function findGrammar(key: string): { topic: GrammarTopic; item: GrammarItem } | undefined {
+  const slash = key.indexOf('/')
+  const topic = GRAMMAR_TOPICS.find((t) => t.id === key.slice(0, slash))
+  const item = topic?.items.find((s) => s.ko === key.slice(slash + 1))
+  return topic && item && { topic, item }
+}
+
+/** Ab diesem Lernstand baut man den ganzen Satz statt nur die Endung anzuhängen */
+export const GRAMMAR_ORDER_LEVEL = 2
+/** So viele Auswahlfragen gibt es höchstens zum Einstieg in eine Runde */
+export const GRAMMAR_MAX_CHOICE = 2
+
+/** Endungen anhängen – und sobald sie sitzen, den ganzen Satz bauen (Ablenker: dasselbe Wort mit falscher Endung) */
+function grammarQuestion(topic: GrammarTopic, s: GrammarItem, level: number, rng: Rng): AttachQuestion | OrderQuestion {
+  const gaps = gapsOf(s)
+  const base = { itemId: grammarId(topic, s), prompt: s.de, sentence: s.ko, gloss: s.tokens.map(({ ko, de }) => ({ ko, de })), say: s.ko, explain: gaps.map((t) => endingReason(t.stem!, t.end!)).join(' · ') }
+  if (level >= GRAMMAR_ORDER_LEVEL && s.tokens.length > 1) {
+    const answer = s.tokens.map((t) => t.ko)
+    // Zu jedem Wort die andere Form desselben Paars (커피을 neben 커피를), sonst eine der falschen Endungen
+    const extra = gaps.map((t) => t.stem! + (endingPair(t.end!)?.find((e) => e !== t.end) ?? s.wrong[0]))
+    return { ...base, type: 'order', answer, tiles: shuffle([...answer, ...extra], rng), caption: 'Bau den Satz – achte auf die Endungen' }
+  }
+  const answer = gaps.map((t) => t.end!)
+  return {
+    ...base,
+    type: 'attach',
+    words: s.tokens.map((t) => ({ ko: t.stem ?? t.ko, gap: t.end !== undefined })),
+    answer,
+    tiles: shuffle([...answer, ...s.wrong], rng),
+    caption: gaps.length > 1 ? 'Häng die passenden Endungen an' : 'Häng die passende Endung an',
+  }
+}
+
+/** Zum Einstieg: die Endung nur auswählen (Sätze mit einer Lücke) */
+function grammarChoice(topic: GrammarTopic, s: GrammarItem, rng: Rng): ChoiceQuestion {
+  const [gap] = gapsOf(s)
+  return {
+    type: 'choice',
+    itemId: grammarId(topic, s),
+    prompt: s.tokens.map((t) => (t === gap ? `${t.stem}＿` : t.ko)).join(' '),
+    promptLang: 'ko',
+    sub: `„${s.de}“`,
+    options: shuffle([gap.end!, ...s.wrong], rng),
+    optionLang: 'ko',
+    answer: gap.end!,
+    say: s.ko,
+    explain: endingReason(gap.stem!, gap.end!),
+    caption: 'Welche Endung passt?',
+  }
+}
+
+function grammarRound(lesson: Extract<Lesson, { kind: 'grammar' }>, p: HangulProgress, rng: Rng): Question[] {
+  const idOf = (s: GrammarItem) => grammarId(lesson.topic, s)
+  let choices = 0
+  return pickWeighted(gentlePool(lesson.topic.items, idOf, (s) => s.tokens.length + gapsOf(s).length, p), idOf, p, ROUND_SIZE, rng, true).map((s) => {
+    const level = p.items[idOf(s)]
+    if (level === undefined && gapsOf(s).length === 1 && choices < GRAMMAR_MAX_CHOICE) {
+      choices++
+      return grammarChoice(lesson.topic, s, rng)
+    }
+    return grammarQuestion(lesson.topic, s, level ?? 0, rng)
+  })
+}
+
 const speakItems = (l: Extract<Lesson, { kind: 'speak' }>) => [...l.words, ...l.sentences.map((s) => ({ ko: s.ko, de: s.de }))]
 const contrastSyllables = (l: Extract<Lesson, { kind: 'listen' }>) => l.contrasts.flatMap((c) => c.syllables.map((syl) => ({ syl, c })))
 
@@ -1342,6 +1468,8 @@ function buildRound(lesson: Lesson, p: HangulProgress, rng: Rng, d: Difficulty):
       return pickWeighted(speakItems(lesson), (x) => `sp:${x.ko}`, p, ROUND_SIZE, rng, true).map(speakQuestion)
     case 'families':
       return pickWeighted(FAMILY_ITEMS, (c) => `f:${c}`, p, ROUND_SIZE, rng, true).map((c) => familyQuestion(c, rng))
+    case 'grammar':
+      return grammarRound(lesson, p, rng)
     case 'listenBuild':
       return pickWeighted(shuffle(allBlocks(lesson), rng), (s) => `hb:${s}`, p, ROUND_SIZE, rng, true).map((s) => listenBuildQuestion(s, lesson, rng))
   }
@@ -1357,8 +1485,8 @@ export function splitItem(itemId: string): [string, string] {
   return colon < 0 ? ['', itemId] : [itemId.slice(0, colon), itemId.slice(colon + 1)]
 }
 
-/** Eine Frage zu einem schon geübten Eintrag – in dem Format, in dem er geübt wurde */
-export function questionForItem(itemId: string, rng: Rng = Math.random): Question | undefined {
+/** Eine Frage zu einem schon geübten Eintrag – in dem Format, in dem er geübt wurde. level: Lernstand (Grammatik: ab wann man ganze Sätze baut) */
+export function questionForItem(itemId: string, rng: Rng = Math.random, level = 0): Question | undefined {
   const [prefix, key] = splitItem(itemId)
   const findWord = (lessons: { words: Word[] }[]) => {
     for (const l of lessons) {
@@ -1426,6 +1554,10 @@ export function questionForItem(itemId: string, rng: Rng = Math.random): Questio
       }
       return undefined
     }
+    case 'gr': {
+      const found = findGrammar(key)
+      return found && grammarQuestion(found.topic, found.item, level, rng)
+    }
     case 'f':
       return FAMILY_ITEMS.includes(key) ? familyQuestion(key, rng) : undefined
     case 'hb': {
@@ -1452,7 +1584,7 @@ export function skillOf(itemId: string): Skill {
   const [prefix] = splitItem(itemId)
   if (prefix === 'h' || prefix === 'd' || prefix === 'hb') return 'listen'
   if (prefix === 'sp') return 'speak'
-  if (prefix === 'm' || prefix === 's' || prefix === 'o' || prefix === 'c' || prefix === 'g') return 'understand'
+  if (prefix === 'm' || prefix === 's' || prefix === 'o' || prefix === 'c' || prefix === 'g' || prefix === 'gr') return 'understand'
   return 'read'
 }
 
@@ -1495,7 +1627,7 @@ export function makeMix(p: HangulProgress, rng: Rng = Math.random, today?: strin
   const fill = pickWeighted(rest, (id) => id, p, Math.min(ROUND_SIZE - due.length, rest.length), rng, true)
   return withDifficulty(difficultyFor(p), () =>
     interleave([...due, ...fill], rng)
-      .map((id) => questionForItem(id, rng))
+      .map((id) => questionForItem(id, rng, p.items[id]))
       .filter((q): q is Question => !!q),
   )
 }
@@ -1512,7 +1644,7 @@ export function makeMistakesRound(p: HangulProgress, rng: Rng = Math.random): Qu
     .slice(0, ROUND_SIZE)
     .map((m) => m.id)
   return interleave(ids, rng)
-    .map((id) => questionForItem(id, rng))
+    .map((id) => questionForItem(id, rng, p.items[id]))
     .filter((q): q is Question => !!q)
 }
 
@@ -1534,12 +1666,12 @@ export const groupPassed = (group: LessonGroup, p: HangulProgress) => CORE_LESSO
 
 /** Boss-Runde: gemischte Prüfung über alle geübten Einträge einer Gruppe, die schwächsten bevorzugt */
 export function makeBossRound(group: LessonGroup, p: HangulProgress, rng: Rng = Math.random): Question[] {
-  const prefixes: Record<LessonGroup, string[]> = { read: ['', 'b', 'w', 'f', 'hb'], understand: ['m', 's'], drama: ['o', 'c', 'g'], hear: ['h', 'd', 'sp'] }
+  const prefixes: Record<LessonGroup, string[]> = { read: ['', 'b', 'w', 'f', 'hb'], understand: ['m', 's'], drama: ['o', 'c', 'g'], grammar: ['gr'], hear: ['h', 'd', 'sp'] }
   const ids = practicedItems(p).filter((id) => prefixes[group].includes(splitItem(id)[0]))
   const picked = pickWeighted(ids, (id) => id, p, Math.min(BOSS_SIZE, ids.length), rng, true)
   return withDifficulty('normal', () =>
     interleave(picked, rng)
-      .map((id) => questionForItem(id, rng))
+      .map((id) => questionForItem(id, rng, p.items[id]))
       .filter((q): q is Question => !!q),
   )
 }
@@ -1568,6 +1700,13 @@ const allWords = (): Word[] => {
 export function whyWrong(q: Question, given: string | undefined): string | undefined {
   if (!given || given === answerText(q)) return undefined
   const [prefix, key] = splitItem(q.itemId)
+  if (prefix === 'gr') {
+    const item = findGrammar(key)?.item
+    if (!item) return undefined
+    if (q.type !== 'choice') return sentenceMistake(item, given)
+    const [gap] = gapsOf(item)
+    return endingMistake(gap.stem!, given, gap.end!)
+  }
   if (q.type === 'choice') {
     // Silbe lesen: Welche Silbe hat man gelesen, und welcher Teil ist anders?
     if (prefix === '' && !letter(key)) {
@@ -1649,8 +1788,8 @@ export const compareTiles = (given: (string | undefined)[], answer: string[]): b
 
 /** Kurze Beschriftung eines Eintrags (für das Fehlerheft) */
 export function itemLabel(itemId: string): string {
-  const [, key] = splitItem(itemId)
-  return key
+  const [prefix, key] = splitItem(itemId)
+  return prefix === 'gr' ? key.slice(key.indexOf('/') + 1) : key
 }
 
 // ---------- Fortschritt je Fähigkeit ----------
@@ -1677,6 +1816,7 @@ function skillPool(skill: Skill): string[] {
       if (l.kind === 'meaning') l.words.forEach((w) => ids.add(`m:${w.ko}`))
       if (l.kind === 'sentences') l.sentences.forEach((s) => ids.add(`o:${s.ko}`))
       if (l.kind === 'dialog') l.dialogs.forEach((d) => ids.add(`g:${d.a.ko}`))
+      if (l.kind === 'grammar') l.topic.items.forEach((s) => ids.add(grammarId(l.topic, s)))
     }
     if (skill === 'listen') {
       if (l.kind === 'listen') l.contrasts.forEach((c) => c.syllables.forEach((s) => ids.add(`h:${s}`)))
@@ -1820,7 +1960,7 @@ export function spokenTexts(): string[] {
     const s = normalizeSpoken(t)
     if (hasHangul(s)) out.add(s)
   }
-  const addSentence = (s: Sentence) => (add(s.ko), s.tokens.forEach((t) => add(t.ko)))
+  const addSentence = (s: Sentence | GrammarSentence) => (add(s.ko), s.tokens.forEach((t) => add(t.ko)))
   for (const l of LETTERS) add(l.say)
   for (const l of LESSONS) {
     if (l.kind === 'syllables' || l.kind === 'build' || l.kind === 'listenBuild') allBlocks(l).forEach(add)
@@ -1830,6 +1970,7 @@ export function spokenTexts(): string[] {
     if (l.kind === 'listen') l.contrasts.forEach((c) => c.syllables.forEach(add))
     if (l.kind === 'dialog') l.dialogs.forEach((d) => (add(d.a.ko), add(d.b.ko)))
     if (l.kind === 'speak') speakItems(l).forEach((x) => add(x.ko))
+    if (l.kind === 'grammar') [...l.topic.rules.map((r) => r.example), ...l.topic.items, ...l.topic.lab.map((v) => v.sentence)].forEach(addSentence)
   }
   for (const s of STORIES) s.lines.forEach(addSentence)
   DRAMA_WORDS.forEach((w) => add(w.ko))
@@ -1890,6 +2031,11 @@ export function lessonCards(lesson: Lesson): LessonCard[] {
       return [...lesson.words.map(wordCard), ...lesson.sentences.map(sentenceCard)]
     case 'families':
       return familyCards()
+    case 'grammar':
+      return [
+        ...lesson.topic.rules.map((r) => ({ key: `regel:${r.form}`, ko: `-${r.form}`, de: r.de, hint: r.hint, say: r.example.ko, gloss: r.example.tokens })),
+        ...lesson.topic.items.map(sentenceCard),
+      ]
     default:
       return []
   }

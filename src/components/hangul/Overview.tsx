@@ -70,6 +70,7 @@ const GROUPS: [LessonGroup, string, string][] = [
   ['read', 'Hangul lesen', ''],
   ['understand', 'Wörter verstehen', 'Wird frei, sobald du die Stufe „Drama-Wörter“ geschafft hast.'],
   ['drama', 'Dramen verstehen', 'Ganze Sätze aus Dramen – wird frei, sobald du „Was heißt das?“ geschafft hast.'],
+  ['grammar', 'Sätze verstehen & bauen', 'Endungen ausprobieren und selbst anhängen – wird frei, sobald du „Erste Drama-Sätze“ geschafft hast.'],
   ['hear', 'Hören & Sprechen', 'Laute unterscheiden, Wörter am Klang erkennen und nachsprechen – wird mit den Doppelkonsonanten und „Was heißt das?“ frei.'],
 ]
 
@@ -77,6 +78,7 @@ const BOSS: Record<LessonGroup, { name: string; emoji: string }> = {
   read: { name: 'Hangul-Boss', emoji: '🐉' },
   understand: { name: 'Wörter-Boss', emoji: '🦊' },
   drama: { name: 'Drama-Boss', emoji: '🎭' },
+  grammar: { name: 'Satz-Boss', emoji: '🐯' },
   hear: { name: 'Hör-Boss', emoji: '🦇' },
 }
 
@@ -934,7 +936,7 @@ function Skills({ progress }: { progress: HangulProgress }) {
 
 // ---------- Lernweg: die Bereiche zum Auf- und Zuklappen ----------
 
-const GROUP_ICON: Record<LessonGroup, string> = { read: '👀', understand: '💬', drama: '🎞️', hear: '🎧' }
+const GROUP_ICON: Record<LessonGroup, string> = { read: '👀', understand: '💬', drama: '🎞️', grammar: '🧩', hear: '🎧' }
 
 /** Gesperrte Stufen, die man auf einmal sieht – der Rest bleibt hinter „weitere zeigen“ */
 const LOCKED_PREVIEW = 1

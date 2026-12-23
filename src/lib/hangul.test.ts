@@ -72,7 +72,15 @@ import {
   makeHangulRound,
   partDiff,
   waitsForHangul,
+  GRAMMAR_MAX_CHOICE,
+  endingReason,
+  endsWithConsonant,
+  itemLabel,
+  lessonCards,
+  lessonGroup,
+  makeBossRound,
 } from './hangul'
+import { ENDING_PAIRS, ENDING_ROLE, GRAMMAR_TOPICS } from './koreanGrammar'
 import { STORIES } from './koreanStories'
 
 /** Reproduzierbarer Zufall */
@@ -171,6 +179,16 @@ function expectValid(q: Question) {
       }
       break
     }
+    case 'attach': {
+      // Alle Endungen liegen bereit, dazu mindestens zwei falsche – sonst verriete der Tipp die Lösung
+      expect(q.answer.length).toBe(q.words.filter((w) => w.gap).length)
+      expect(new Set(q.tiles).size).toBe(q.tiles.length)
+      for (const t of q.answer) expect(q.tiles).toContain(t)
+      expect(q.tiles.length - q.answer.length).toBeGreaterThanOrEqual(2)
+      const ends = [...q.answer]
+      expect(q.words.map((w) => (w.gap ? w.ko + ends.shift() : w.ko)).join(' ')).toBe(q.sentence)
+      break
+    }
     case 'pairs':
       expect(q.pairs).toHaveLength(5)
       expect(new Set(q.pairs.map((x) => x.ko)).size).toBe(5)
@@ -245,7 +263,7 @@ describe('makeRound', () => {
       // nie zweimal dieselbe Frage direkt hintereinander
       for (let i = 1; i < qs.length; i++) expect(qs[i].itemId).not.toBe(qs[i - 1].itemId)
       // jede Frage lässt sich auch einzeln wieder erzeugen (für die Wiederholung) – außer Paare
-      for (const q of qs) if (q.type !== 'pairs') expect(questionForItem(q.itemId, seeded(1))?.type).toBe(q.type)
+      for (const q of qs) if (q.type !== 'pairs') expect(questionForItem(q.itemId, seeded(1))?.type).toBe(l.kind === 'grammar' ? 'attach' : q.type)
     }
   })
 
@@ -614,11 +632,11 @@ describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
   })
 
   it('kein Lernverlust: wer vorher alles bestanden hatte, behält jede Stufe', () => {
-    const fresh = ['hoerbau1', 'familien', 'hoerbau2', 'zahlen3', 'zahlen4', 'sino1', 'sino2', 'winter', 'wintersaetze', 'winterdialoge']
+    const fresh = ['hoerbau1', 'familien', 'hoerbau2', 'zahlen3', 'zahlen4', 'sino1', 'sino2', 'winter', 'wintersaetze', 'winterdialoge', ...GRAMMAR_TOPICS.map((t) => t.id)]
     const oldIds = LESSONS.map((l) => l.id).filter((id) => !fresh.includes(id))
     const p = { ...emptyProgress(), best: Object.fromEntries(oldIds.map((id) => [id, 9])) }
     // Neue Stufen, die auf neuen aufbauen, werden erst nach und nach frei – alles andere bleibt offen
-    for (const l of LESSONS) if (!['zahlen4', 'sino2', 'wintersaetze', 'winterdialoge'].includes(l.id)) expect(isUnlocked(l, p), l.id).toBe(true)
+    for (const l of LESSONS) if (!['zahlen4', 'sino2', 'wintersaetze', 'winterdialoge', ...GRAMMAR_TOPICS.slice(1).map((t) => t.id)].includes(l.id)) expect(isUnlocked(l, p), l.id).toBe(true)
     // Mitten im Lernen: Wer bis „Vokale mit j“ gekommen war, hat die Schlusskonsonanten weiterhin frei
     const mid = { ...emptyProgress(), best: { vokale1: 9, konsonanten1: 9, silben1: 9, konsonanten2: 8, vokale2: 8 } }
     expect(isUnlocked(lesson('batchim'), mid)).toBe(true)
@@ -731,5 +749,92 @@ describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
     // Nach einer Weihnachtsstufe geht es im Special weiter
     const x = { ...core, best: { ...core.best, weihnachten: 9 } }
     expect(XMAS_LESSONS).toContain(nextOpenLesson(x, lesson('weihnachten'))?.id)
+  })
+})
+
+describe('Grammatik-Bausteine', () => {
+  const grammarLessons = LESSONS.flatMap((l) => (l.kind === 'grammar' ? [l] : []))
+  const everySentence = GRAMMAR_TOPICS.flatMap((t) => [...t.items, ...t.rules.map((r) => r.example), ...t.lab.map((v) => v.sentence)])
+
+  it('jede Endung passt zum letzten Laut des Wortes – in Übungen, Regeln und Labor', () => {
+    for (const s of everySentence) {
+      const gaps = s.tokens.filter((t) => t.end !== undefined)
+      expect(gaps.length, s.ko).toBeGreaterThanOrEqual(1)
+      for (const t of gaps) {
+        expect(ENDING_ROLE[t.end!], s.ko).toBeTruthy()
+        const pair = ENDING_PAIRS.find((p) => p.includes(t.end!))
+        if (pair) expect(t.end, s.ko).toBe(pair[endsWithConsonant(t.stem!) ? 0 : 1])
+      }
+    }
+  })
+
+  it('Übungssätze: eindeutig, falsche Endungen sind falsch, 은/는 und 이/가 stehen nie an derselben Lücke zur Wahl', () => {
+    for (const t of GRAMMAR_TOPICS) {
+      expect(t.items.length, t.id).toBeGreaterThanOrEqual(ROUND_SIZE)
+      expect(new Set(t.items.map((s) => s.ko)).size).toBe(t.items.length)
+      expect(new Set(t.items.map((s) => s.de)).size).toBe(t.items.length)
+      for (const s of t.items) {
+        const ends = s.tokens.flatMap((x) => x.end ?? [])
+        for (const w of s.wrong) {
+          expect(ends, s.ko).not.toContain(w)
+          expect(ENDING_ROLE[w], s.ko).toBeTruthy()
+        }
+        const all = [...ends, ...s.wrong]
+        expect(all.some((e) => '은는'.includes(e)) && all.some((e) => '이가'.includes(e)), s.ko).toBe(false)
+      }
+    }
+  })
+
+  it('Satz-Labor: jede Kombination gibt es genau einmal', () => {
+    for (const t of GRAMMAR_TOPICS) {
+      const as = new Set(t.lab.map((v) => v.a))
+      const bs = new Set(t.lab.map((v) => v.b))
+      expect(new Set(t.lab.map((v) => `${v.a}|${v.b}`)).size).toBe(t.lab.length)
+      expect(t.lab.length, t.id).toBe(as.size * bs.size)
+    }
+  })
+
+  it('Runden: wenig Auswahl, dann anhängen, ab Lernstand 2 den Satz bauen', () => {
+    for (const l of grammarLessons) {
+      for (const seed of [1, 2, 3, 4]) {
+        const fresh = makeRound(l, emptyProgress(), seeded(seed))
+        expect(fresh.filter((q) => q.type === 'choice').length).toBeLessThanOrEqual(GRAMMAR_MAX_CHOICE)
+        const ids = l.topic.items.map((s) => `gr:${l.id}/${s.ko}`)
+        const at = (level: number) => makeRound(l, { ...emptyProgress(), items: Object.fromEntries(ids.map((id) => [id, level])) }, seeded(seed))
+        for (const q of at(1)) expect(q.type).toBe('attach')
+        for (const q of at(2)) {
+          expectValid(q)
+          expect(q.type).toBe(answerText(q).includes(' ') ? 'order' : 'attach')
+        }
+      }
+    }
+  })
+
+  it('erklärt falsche Form und falsche Aufgabe', () => {
+    const q = questionForItem('gr:gram-objekt/커피를 마셔요', seeded(1))!
+    expect(whyWrong(q, '커피을 마셔요')).toBe('커피을: 을 steht nach einem Konsonanten.')
+    expect(whyWrong(q, '커피에 마셔요')).toContain('Gesucht ist 를')
+    expect(whyWrong(q, '커피를 마셔요')).toBeUndefined()
+    // Bei zwei Lücken geht es um das Wort, das wirklich falsch ist
+    const two = questionForItem('gr:gram-objekt/저는 겨울을 좋아해요', seeded(1))!
+    expect(whyWrong(two, '저는 겨울를 좋아해요')).toBe('겨울를: 를 steht nach einem Vokal.')
+    expect(endingReason('물', '을')).toBe('물 endet auf einen Konsonanten → 을')
+    expect(itemLabel(q.itemId)).toBe('커피를 마셔요')
+  })
+
+  it('eigener Bereich: Lernkarten mit Regeln zuerst, Wiederholung und Boss, andere Bereiche bleiben bestanden', () => {
+    for (const l of grammarLessons) {
+      expect(lessonGroup(l)).toBe('grammar')
+      expect(lessonCards(l).slice(0, 2).every((c) => c.key.startsWith('regel:'))).toBe(true)
+      expect(new Set(lessonCards(l).map((c) => c.key)).size).toBe(l.topic.items.length + l.topic.rules.length)
+    }
+    const best = Object.fromEntries(LESSONS.filter((l) => l.kind !== 'grammar').map((l) => [l.id, 9]))
+    for (const g of ['read', 'understand', 'drama', 'hear'] as const) expect(groupPassed(g, { ...emptyProgress(), best })).toBe(true)
+    expect(groupPassed('grammar', { ...emptyProgress(), best })).toBe(false)
+    const id = 'gr:gram-ort/집에 있어요'
+    const p = recordMistake(recordAnswer(emptyProgress(), id, false, '2026-12-20'), id, '집에서 있어요', '2026-12-20')
+    expect(dueCount(p, '2026-12-23')).toBe(1)
+    expect(makeMistakesRound(p, seeded(1)).map((q) => q.itemId)).toEqual([id])
+    expect(makeBossRound('grammar', p, seeded(1))).toHaveLength(1)
   })
 })
