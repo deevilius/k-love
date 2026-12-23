@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.19.0 – 2026-12-23
+
 Du zählst jetzt bis 100 – und lernst auch die Zahlen für Preise, Datum und Minuten.
 
 ### ✨ Neu
