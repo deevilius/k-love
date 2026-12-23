@@ -39,8 +39,13 @@ async function connect(url) {
     ws.onerror = () => reject(new Error('Keine Verbindung zur App'))
   })
   const pending = new Map()
+  /** Fehler und Warnungen aus der Seite, für die Fehlersuche */
+  const messages = []
   ws.onmessage = (m) => {
     const d = JSON.parse(m.data)
+    if (d.method === 'Runtime.exceptionThrown') messages.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text)
+    if (d.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(d.params.type)) messages.push(d.params.args.map((a) => a.value ?? a.description).join(' '))
+    if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') messages.push(`${d.params.entry.text} ${d.params.entry.url ?? ''}`)
     pending.get(d.id)?.(d)
     pending.delete(d.id)
   }
@@ -52,8 +57,10 @@ async function connect(url) {
       pending.set(n, (d) => (clearTimeout(timer), resolve(d)))
       ws.send(JSON.stringify({ id: n, method, params }))
     })
+  await Promise.all([send('Runtime.enable'), send('Log.enable')])
   return {
     send,
+    messages,
     evaluate: async (expression) => {
       const { result } = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
       if (!result || result.exceptionDetails) throw new Error(result?.exceptionDetails?.exception?.description ?? 'Auswertung fehlgeschlagen')
@@ -77,7 +84,11 @@ async function testApp() {
     if (page.crashed) throw new Error(`Die App hat sich beim Start beendet (Code ${child.exitCode})`)
     const app = await connect(page.webSocketDebuggerUrl)
 
-    await waitFor('Oberfläche', () => app.evaluate(`document.querySelector('#root nav a') && document.querySelector('#root').innerText.includes('Bibliothek')`))
+    // textContent statt innerText: zählt auch, was ein schmales Fenster gerade ausblendet
+    await waitFor('Oberfläche', () => app.evaluate(`!!document.querySelector('#root nav a') && document.querySelector('#root').textContent.includes('Bibliothek')`)).catch(async (e) => {
+      const seen = await app.evaluate(`JSON.stringify({ fenster: innerWidth + 'x' + innerHeight, stand: document.readyState, text: document.body?.innerText.slice(0, 500), html: document.querySelector('#root')?.innerHTML.slice(0, 500) })`).catch((err) => err.message)
+      throw new Error(`${e.message}\n   Zu sehen war: ${seen}\n   Meldungen: ${app.messages.join(' | ') || 'keine'}`)
+    })
     ok('Oberfläche erscheint')
 
     const version = await app.evaluate('window.klove.getVersion()')
