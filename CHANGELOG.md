@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.20.0 – 2026-12-23
+
 Passend zur Season „Winterliebe“ lernst du jetzt, was man in Korea an kalten Tagen sagt, isst und anzieht.
 
 ### ✨ Neu
