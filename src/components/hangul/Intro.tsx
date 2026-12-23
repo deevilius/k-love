@@ -38,6 +38,9 @@ const PREVIEW: Record<string, string> = {
   saetze4: '오늘 날씨가 좋아요',
   dialoge2: '몇 살이에요? → 스무 살!',
   nachsprechen: '🎙️ 안녕하세요',
+  winter: '첫눈 목도리 붕어빵',
+  wintersaetze: '첫눈이 와요!',
+  winterdialoge: '뭐 마실래요? → 핫초코요.',
   weihnachten: '🎄 메리 크리스마스',
   weihnachtssaetze: '눈이 와요!',
   weihnachtsdialoge: '케이크 먹을래? → 응!',
@@ -140,6 +143,19 @@ const LESSON_TIPS: Record<string, string[]> = {
   dialoge2: [
     'Hier sprechen die Leute höflich miteinander, darum endet fast alles auf -요. So redest du mit Fremden, im Laden und im Hotel.',
     'Auf 몇 살이에요? (Wie alt?) und 몇 시예요? (Wie spät?) antwortest du mit den koreanischen Zahlen: 스무 살, 열한 시.',
+  ],
+  winter: [
+    '첫눈, der erste Schnee, ist in Korea etwas Besonderes: Wer ihn zusammen mit seinem Schwarm sieht, bei dem wird es Liebe, heißt es. Darum fällt er in Dramen immer genau im richtigen Moment.',
+    'Zum Winter gehört das Essen vom Straßenstand: 붕어빵, 호떡 und 군고구마 wärmen auch die Hände.',
+    '눈 heißt Schnee und auch Auge. In 첫눈 und 눈싸움 ist der Schnee gemeint.',
+  ],
+  wintersaetze: [
+    '-이 oder -가 zeigt, um wen oder was es geht (손이 차가워요), -을 oder -를, womit du etwas tust (코트를 입으세요). Nach einem Schlusskonsonanten steht -이 und -을, sonst -가 und -를.',
+    'Mit -(으)세요 bittest du höflich um etwas: 입으세요 heißt „Ziehen Sie an“, 잡으세요 „Nehmen Sie“.',
+  ],
+  winterdialoge: [
+    'Mit -(으)ㄹ래요? fragst du, worauf jemand Lust hat: 뭐 마실래요? heißt „Was möchten Sie trinken?“.',
+    'Am Straßenstand hörst du beide Zahlensysteme: 세 개에 이천 원 – drei Stück (세, koreanisch) für 2.000 Won (이천, sinokoreanisch).',
   ],
   weihnachten: [
     'Weihnachten feiert man in Korea anders als bei uns: Es ist ein Fest für Paare und Freunde. Heiligabend (크리스마스 이브) ist der Abend für Dates, Lichterspaziergänge und eine Torte vom Bäcker. Familie trifft man eher zu Neujahr.',

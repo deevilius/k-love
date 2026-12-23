@@ -303,6 +303,26 @@ export const HOME_WORDS: Word[] = [
   { ko: '쉬어요', rom: 'swieoyo', de: 'Ich ruhe mich aus' },
 ]
 
+/** Winter zu zweit: warm anziehen, Straßenessen und Dates im Schnee (Season „Winterliebe“, bleibt das ganze Jahr) */
+export const WINTER_WORDS: Word[] = [
+  { ko: '첫눈', rom: 'cheonnun', de: 'der erste Schnee', hint: '첫 (erster) + 눈 (Schnee) – wie in 첫사랑, der ersten Liebe. Gesprochen „cheon-nun“.' },
+  { ko: '눈싸움', rom: 'nunssaum', de: 'Schneeballschlacht', hint: '눈 (Schnee) + 싸움 (Kampf).' },
+  { ko: '목도리', rom: 'mokdori', de: 'Schal', hint: '목 heißt „Hals“ – der Schal wickelt sich darum. In Dramen legt man ihn gern jemand anderem um.' },
+  { ko: '장갑', rom: 'janggap', de: 'Handschuhe' },
+  { ko: '코트', rom: 'koteu', de: 'Mantel', hint: 'Vom englischen „coat“, mit ㅡ am Ende.' },
+  { ko: '패딩', rom: 'paeding', de: 'Daunenjacke', hint: 'Von „padding“ (Polster). Die knielangen Modelle sieht man im Winter überall in Seoul.' },
+  { ko: '붕어빵', rom: 'bungeoppang', de: 'Fischgebäck mit süßer Füllung', hint: '붕어 ist ein Karpfen, 빵 heißt Brot. Fisch steckt nicht drin, nur die Form ist so – gefüllt ist es mit süßen Bohnen.' },
+  { ko: '호떡', rom: 'hotteok', de: 'gefüllter süßer Pfannkuchen', hint: 'Innen flüssiger Zucker mit Zimt und Nüssen – Vorsicht, heiß!' },
+  { ko: '군고구마', rom: 'gungoguma', de: 'geröstete Süßkartoffel', hint: '고구마 ist die Süßkartoffel, 군 heißt „geröstet“.' },
+  { ko: '핫초코', rom: 'hatchoko', de: 'heiße Schokolade', hint: 'Kurz für „hot chocolate“.' },
+  { ko: '손', rom: 'son', de: 'Hand' },
+  { ko: '얼음', rom: 'eoreum', de: 'Eis (gefrorenes Wasser)', hint: 'Das ㄹ rutscht zur nächsten Silbe: „eo-reum“. Speiseeis heißt anders: 아이스크림.' },
+  { ko: '스키', rom: 'seuki', de: 'Ski' },
+  { ko: '감기', rom: 'gamgi', de: 'Erkältung' },
+  { ko: '데이트', rom: 'deiteu', de: 'Date' },
+  { ko: '따뜻해요', rom: 'ttatteuthaeyo', de: 'Es ist warm', hint: 'Das Gegenteil von 추워요 (Es ist kalt).' },
+]
+
 /** Weihnachten und Jahresende – in Korea vor allem ein Fest für Paare und Freunde */
 export const CHRISTMAS_WORDS: Word[] = [
   { ko: '메리 크리스마스', rom: 'meri keuriseumaseu', de: 'Frohe Weihnachten!', hint: 'Einfach das englische „Merry Christmas“ – so wünscht man sich in Korea frohe Weihnachten.' },
@@ -343,6 +363,7 @@ const EMOJI: Record<string, string> = {
   옷: '👚', 치마: '👗', 바지: '👖', 신발: '👟', 모자: '👒', 가방: '👜', 시장: '🛍️', 돈: '💵', 비싸요: '💸', 싸요: '🏷️', 빨간색: '🔴', 파란색: '🔵', 하얀색: '⚪',
   날씨: '🌤️', 비: '🌧️', 바람: '💨', 하늘: '☁️', 해: '☀️', 바다: '🌊', 산: '⛰️', 꽃: '🌼', 나무: '🌳', 봄: '🌸', 여름: '🏖️', 가을: '🍂', 더워요: '🥵', 추워요: '🥶',
   집: '🏡', 방: '🛋️', 문: '🚪', 침대: '🛏️', 부엌: '🍳', 창문: '🪟', 아침: '🌅', 저녁: '🌆', 일어나요: '⏰', 일해요: '💼', 요리해요: '🧑‍🍳', 청소해요: '🧹', 쉬어요: '😌',
+  첫눈: '🌨️', 눈싸움: '☃️', 목도리: '🧣', 장갑: '🧤', 코트: '🧥', 패딩: '🪶', 붕어빵: '🐟', 호떡: '🥞', 군고구마: '🍠', 핫초코: '🍫', 손: '🤚', 얼음: '🧊', 스키: '⛷️', 감기: '🤧', 데이트: '🌹', 따뜻해요: '♨️',
   '메리 크리스마스': '🎄', 크리스마스: '🎅', '크리스마스 이브': '🌙', '산타 할아버지': '🎅', 선물: '🎁', 트리: '🎄', 눈: '❄️', 눈사람: '⛄',
   '화이트 크리스마스': '🌨️', 루돌프: '🦌', 캐럴: '🎶', 촛불: '🕯️', 양말: '🧦', 겨울: '🧣', 커플: '💑',
   하나: '1️⃣', 둘: '2️⃣', 셋: '3️⃣', 넷: '4️⃣', 다섯: '5️⃣', 여섯: '6️⃣', 일곱: '7️⃣', 여덟: '8️⃣', 아홉: '9️⃣', 열: '🔟',
@@ -425,6 +446,24 @@ export const HOME_SENTENCES: Sentence[] = [
   S('Ich stehe morgens früh auf.', ['아침에', 'morgens'], ['일찍', 'früh'], ['일어나요', 'stehe ich auf']),
 ]
 
+/** Winter zu zweit: höchstens drei Wörter, höflich */
+export const WINTER_SENTENCES: Sentence[] = [
+  S('Der erste Schnee fällt!', ['첫눈이', 'der erste Schnee'], ['와요!', 'kommt']),
+  S('Ich mag den Winter.', ['겨울이', 'der Winter'], ['좋아요', 'ist gut (gefällt mir)']),
+  S('Meine Hände sind kalt.', ['손이', 'die Hände'], ['차가워요', 'sind kalt']),
+  S('Ich habe keine Handschuhe.', ['장갑이', 'Handschuhe'], ['없어요', 'sind nicht da']),
+  S('Nehmen Sie meine Hand.', ['제', 'meine'], ['손을', 'Hand'], ['잡으세요', 'nehmen Sie']),
+  S('Der Schal ist warm.', ['목도리가', 'der Schal'], ['따뜻해요', 'ist warm']),
+  S('Ziehen Sie den Mantel an.', ['코트를', 'den Mantel'], ['입으세요', 'ziehen Sie an']),
+  S('Einen Hotteok, bitte.', ['호떡', 'Hotteok (süßer Pfannkuchen)'], ['하나', 'eins'], ['주세요', 'geben Sie mir bitte']),
+  S('Das Fischgebäck ist lecker.', ['붕어빵이', 'das Fischgebäck'], ['맛있어요', 'ist lecker']),
+  S('Ich trinke heiße Schokolade.', ['핫초코를', 'heiße Schokolade'], ['마셔요', 'trinke ich']),
+  S('Ich fahre Ski.', ['스키를', 'Ski'], ['타요', 'fahre ich']),
+  S('Ich bin erkältet.', ['감기에', 'eine Erkältung'], ['걸렸어요', 'habe ich bekommen']),
+  S('Heute ist es viel zu kalt.', ['오늘은', 'heute'], ['너무', 'viel zu'], ['추워요', 'ist kalt']),
+  S('Wollen wir auf ein Date gehen?', ['우리', 'wir'], ['데이트할까요?', 'wollen wir ein Date haben?']),
+]
+
 /** Weihnachts- und Neujahrsgrüße: kurze Sätze für die Festtage. Wortstellung möglichst eindeutig. */
 export const CHRISTMAS_SENTENCES: Sentence[] = [
   S('Frohe Weihnachten!', ['메리', 'frohe (merry)'], ['크리스마스!', 'Weihnachten']),
@@ -489,6 +528,21 @@ export const DAILY_DIALOGS: Dialog[] = [
   D('지금 뭐 해요?', 'Was machen Sie gerade?', '방을 청소해요.', 'Ich putze das Zimmer.'),
   D('저녁 먹었어요?', 'Haben Sie schon zu Abend gegessen?', '아니요, 지금 요리해요.', 'Nein, ich koche gerade.'),
   D('창문 닫을까요?', 'Soll ich das Fenster schließen?', '네, 바람이 너무 세요.', 'Ja, der Wind ist zu stark.'),
+]
+
+/** Gespräche an kalten Tagen. Jede Antwort passt nur zu ihrer Frage. */
+export const WINTER_DIALOGS: Dialog[] = [
+  D('첫눈이 와요! 봤어요?', 'Der erste Schnee fällt! Haben Sie es gesehen?', '네, 창밖을 보고 있어요.', 'Ja, ich schaue gerade aus dem Fenster.'),
+  D('손이 너무 차가워요.', 'Meine Hände sind so kalt.', '제 장갑을 끼세요.', 'Ziehen Sie meine Handschuhe an.'),
+  D('뭐 마실래요?', 'Was möchten Sie trinken?', '따뜻한 핫초코요.', 'Eine heiße Schokolade.'),
+  D('감기 걸렸어요?', 'Sind Sie erkältet?', '네, 목이 아파요.', 'Ja, mir tut der Hals weh.'),
+  D('붕어빵 얼마예요?', 'Was kostet das Fischgebäck?', '세 개에 이천 원이에요.', 'Drei Stück kosten 2.000 Won.'),
+  D('스키 탈 수 있어요?', 'Können Sie Ski fahren?', '아니요, 한 번도 안 타 봤어요.', 'Nein, das habe ich noch nie gemacht.'),
+  D('이 목도리 누가 줬어요?', 'Wer hat Ihnen diesen Schal geschenkt?', '남자친구가 줬어요.', 'Den hat mir mein Freund geschenkt.'),
+  D('왜 이렇게 늦었어요?', 'Warum kommen Sie so spät?', '미안해요, 눈 때문에 길이 막혔어요.', 'Tut mir leid, wegen des Schnees war Stau.'),
+  D('우리 어디에서 만날까요?', 'Wo wollen wir uns treffen?', '서울역 앞에서 만나요.', 'Treffen wir uns vor dem Bahnhof Seoul.'),
+  D('눈싸움 할래요?', 'Lust auf eine Schneeballschlacht?', '좋아요, 진 사람이 커피 사기!', 'Gern, wer verliert, zahlt den Kaffee!'),
+  D('오늘 데이트 어땠어요?', 'Wie war das Date heute?', '정말 행복했어요.', 'Ich war richtig glücklich.'),
 ]
 
 /** Gespräche in der Weihnachtszeit. Jede Antwort passt nur zu ihrer Frage. */
