@@ -614,11 +614,11 @@ describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
   })
 
   it('kein Lernverlust: wer vorher alles bestanden hatte, behält jede Stufe', () => {
-    const fresh = ['hoerbau1', 'familien', 'hoerbau2', 'zahlen3', 'zahlen4', 'sino1', 'sino2']
+    const fresh = ['hoerbau1', 'familien', 'hoerbau2', 'zahlen3', 'zahlen4', 'sino1', 'sino2', 'winter', 'wintersaetze', 'winterdialoge']
     const oldIds = LESSONS.map((l) => l.id).filter((id) => !fresh.includes(id))
     const p = { ...emptyProgress(), best: Object.fromEntries(oldIds.map((id) => [id, 9])) }
     // Neue Stufen, die auf neuen aufbauen, werden erst nach und nach frei – alles andere bleibt offen
-    for (const l of LESSONS) if (!['zahlen4', 'sino2'].includes(l.id)) expect(isUnlocked(l, p), l.id).toBe(true)
+    for (const l of LESSONS) if (!['zahlen4', 'sino2', 'wintersaetze', 'winterdialoge'].includes(l.id)) expect(isUnlocked(l, p), l.id).toBe(true)
     // Mitten im Lernen: Wer bis „Vokale mit j“ gekommen war, hat die Schlusskonsonanten weiterhin frei
     const mid = { ...emptyProgress(), best: { vokale1: 9, konsonanten1: 9, silben1: 9, konsonanten2: 8, vokale2: 8 } }
     expect(isUnlocked(lesson('batchim'), mid)).toBe(true)
@@ -681,6 +681,19 @@ describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
     // Beide Systeme bleiben an der Übersetzung unterscheidbar (Memory, Paare, Fehlererklärung)
     const de = new Map([...words('zahlen'), ...words('zahlen2'), ...words('zahlen3'), ...words('zahlen4'), ...words('sino1'), ...words('sino2')].map((w) => [w.ko, w.de]))
     expect(new Set(de.values()).size).toBe(de.size)
+  })
+
+  it('Winter-Paket: Voraussetzungen, Bilder und kurze Sätze; kein Satz steht in zwei Satz-Stufen', () => {
+    for (const [id, req] of Object.entries({ winter: 'bedeutung', wintersaetze: 'winter', winterdialoge: 'wintersaetze' })) expect(lesson(id).requires, id).toBe(req)
+    const words = lesson('winter')
+    if (words.kind !== 'meaning') throw new Error('winter')
+    for (const w of words.words) expect(emojiFor(w.ko), w.ko).toBeTruthy()
+    const l = lesson('wintersaetze')
+    if (l.kind !== 'sentences') throw new Error('wintersaetze')
+    for (const s of l.sentences) expect(s.tokens.length, s.ko).toBeLessThanOrEqual(3)
+    // Der Lernstand hängt am Satz – er darf nur in einer Stufe vorkommen
+    const all = LESSONS.flatMap((x) => (x.kind === 'sentences' ? x.sentences.map((s) => s.ko.replace(/[.,!?]/g, '')) : []))
+    expect(new Set(all).size).toBe(all.length)
   })
 
   it('ein Wort heißt in allen Stufen dasselbe (der Lernstand hängt am koreanischen Wort)', () => {

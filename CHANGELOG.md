@@ -15,6 +15,12 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Passend zur Season „Winterliebe“ lernst du jetzt, was man in Korea an kalten Tagen sagt, isst und anzieht.
+
+### ✨ Neu
+- **Winter & Dates** – 16 neue Wörter vom ersten Schnee (첫눈) über Schal und Handschuhe bis zum Fischgebäck vom Straßenstand (붕어빵), mit Bild, Aussprache und Merkhilfen. Du findest die Stufe unter „Lernen“ → „Wörter verstehen“, sobald du „Was heißt das?“ geschafft hast.
+- **Winter-Sätze und Winterdialoge** – Danach baust du kurze Sätze wie „Nehmen Sie meine Hand“ und führst kleine Gespräche: Fischgebäck kaufen, einen Treffpunkt ausmachen, vom Date erzählen. Beides steht unter „Dramen verstehen“. Die drei neuen Stufen zählen für die Season-Aufgabe und bleiben auch nach dem Winter da.
+
 ## 0.19.0 – 2026-12-23
 
 Du zählst jetzt bis 100 – und lernst auch die Zahlen für Preise, Datum und Minuten.
