@@ -271,7 +271,9 @@ export const WEEKLY_QUESTS: QuestDef[] = [
 export function seasonQuest(day: string): QuestDef {
   const s = seasonAt(day)
   const titles = s.theme.focus.map((id) => LESSONS.find((l) => l.id === id)?.title).filter(Boolean)
-  return { id: `season-${s.id}`, text: `Season-Aufgabe: 25 richtige Antworten in ${titles.join(', ')}`, emoji: s.theme.emoji, metric: 'season', target: 25, xp: 150 }
+  // Viele Stufen passen nicht in eine Zeile – dann auf die Markierung im Lernweg verweisen
+  const where = titles.length > 3 ? `den Stufen mit „${s.theme.emoji} Season“` : titles.join(', ')
+  return { id: `season-${s.id}`, text: `Season-Aufgabe: 25 richtige Antworten in ${where}`, emoji: s.theme.emoji, metric: 'season', target: 25, xp: 150 }
 }
 
 export const questDef = (id: string, day: string): QuestDef | undefined =>

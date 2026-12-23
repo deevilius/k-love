@@ -53,8 +53,8 @@ export interface SeasonTheme {
 /** Themen in fester Reihenfolge; danach beginnen sie von vorn */
 export const SEASON_THEMES: SeasonTheme[] = [
   { title: 'Café in Seoul', ko: '서울의 카페', emoji: '☕', focus: ['cafe', 'hoeflich', 'essen'], stickers: ['☕', '🧋', '🍰', '🥐', '🧁', '🍩', '🥤', '🍪', '🫖', '🧇'], theme: 'latte', story: 'cafe-date' },
-  { title: 'Winterliebe', ko: '겨울 사랑', emoji: '❄️', focus: ['gefuehle', 'saetze1', 'dialoge1'], stickers: ['❄️', '⛄', '🧣', '🧤', '🎄', '🔥', '🍵', '🌨️', '💝', '🕯️'], theme: 'frost', story: 'erster-schnee' },
-  { title: 'Neujahr – Seollal', ko: '설날', emoji: '🧧', focus: ['familie', 'zahlen', 'hoeflich'], stickers: ['🧧', '🎎', '🥟', '🪁', '🎍', '🍚', '🏮', '🎉', '🙇', '🍶'], theme: 'lantern' },
+  { title: 'Winterliebe', ko: '겨울 사랑', emoji: '❄️', focus: ['gefuehle', 'saetze1', 'dialoge1', 'zahlen3', 'zahlen4', 'sino1', 'sino2'], stickers: ['❄️', '⛄', '🧣', '🧤', '🎄', '🔥', '🍵', '🌨️', '💝', '🕯️'], theme: 'frost', story: 'erster-schnee' },
+  { title: 'Neujahr – Seollal', ko: '설날', emoji: '🧧', focus: ['familie', 'zahlen', 'hoeflich', 'zahlen3', 'zahlen4'], stickers: ['🧧', '🎎', '🥟', '🪁', '🎍', '🍚', '🏮', '🎉', '🙇', '🍶'], theme: 'lantern' },
   { title: 'Kirschblüte', ko: '벚꽃', emoji: '🌸', focus: ['saetze2', 'luecken', 'gefuehle'], stickers: ['🌸', '🌷', '🌺', '🦋', '🐝', '🌼', '🍡', '🧺', '🌿', '💐'], theme: 'blossom' },
   { title: 'Sommer am Meer', ko: '여름 바다', emoji: '🌊', focus: ['hoeren2', 'nachsprechen', 'essen'], stickers: ['🌊', '🏖️', '🍉', '🐚', '🦀', '🕶️', '🍧', '🌞', '🐬', '🩴'], theme: 'ocean' },
   { title: 'Chuseok-Vollmond', ko: '추석', emoji: '🌕', focus: ['familie', 'dialoge1', 'bedeutung'], stickers: ['🌕', '🍂', '🍁', '🌰', '🍐', '🥮', '🎑', '🦊', '🍄', '🌾'], theme: 'moon' },

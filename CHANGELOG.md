@@ -15,6 +15,15 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Du zählst jetzt bis 100 – und lernst auch die Zahlen für Preise, Datum und Minuten.
+
+### ✨ Neu
+- **Zählen bis 100** – Nach „Zählen 11–20“ geht es weiter: In „Zehner bis 100“ lernst du 서른 bis 백, in „Zählen 21–99“ setzt du daraus jede Zahl zusammen, zum Beispiel für dein Alter.
+- **Zahlen für Geld & Datum** – Korea hat ein zweites Zahlensystem, das du für Preise, Datum, Minuten und Telefonnummern brauchst. Zwei neue Stufen bringen dich von 일 (1) bis 백 (100). Sie werden frei, sobald du „Zählen 1–10“ geschafft hast.
+
+### 👍 Verbessert
+- **Mehr Übungen für die Season „Winterliebe“** – Die neuen Zahlen-Stufen zählen ab sofort für die Season-Aufgabe. Welche Stufen dazugehören, erkennst du unter „Lernen“ an der Markierung „❄️ Season“. Dein bisheriger Fortschritt bleibt erhalten.
+
 ## 0.18.0 – 2026-12-22
 
 Neuer Stoff für den Koreanisch-Trainer: vier Alltagsthemen, einfache Sätze und Dialoge dazu, und du zählst jetzt bis 20.
