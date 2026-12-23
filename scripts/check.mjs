@@ -1,8 +1,20 @@
 // Alles prüfen, was auch CI und der Release-Workflow prüfen:
 //   npm run check
-// Typen, Tests, App-Build und Syntax der Electron-Skripte. Bricht beim ersten Fehler ab.
+// Pakete vollständig, Typen, Tests, App-Build und Syntax der Electron-Skripte. Bricht beim ersten Fehler ab.
 import { spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
+
+// Zuerst: Sind alle Pakete aus package.json in passender Version da? Ein Worktree ohne eigenes node_modules
+// würde sonst unbemerkt die (oft veralteten) Pakete des Hauptordners benutzen.
+console.log('\n▶ Pakete prüfen')
+const ls = spawnSync('npm ls --depth=0', { encoding: 'utf8', shell: true })
+if (ls.status !== 0) {
+  const lines = (ls.stderr ?? '').split('\n')
+  const problems = lines.filter((line) => /(missing|invalid):/.test(line))
+  console.error((problems.length ? problems : lines).join('\n').trim())
+  console.error('\n❌ Pakete fehlen oder passen nicht zu package.json. Bitte in diesem Ordner ausführen: npm ci')
+  process.exit(1)
+}
 
 const steps = [
   ['Typen prüfen', 'npm', ['run', 'typecheck']],
