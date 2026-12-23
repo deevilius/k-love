@@ -9,6 +9,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createInterface } from 'node:readline/promises'
 import { nextVersion, suggestBump, unreleasedNotes } from './changelog.mjs'
+import { updateLocalMain } from './localMain.mjs'
 
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
@@ -83,11 +84,5 @@ const watch = spawnSync('gh', ['run', 'watch', String(runId), '--exit-status', '
 if (watch.status !== 0) fail(`Release fehlgeschlagen – Details: gh run view ${runId} --log-failed`)
 
 git('fetch', '--prune', '--quiet', '--tags')
-if (!git('status', '--porcelain')) {
-  git('switch', '--quiet', 'main')
-  git('pull', '--ff-only', '--quiet')
-  console.log('✅ main ist auf deinem Rechner aktuell.')
-} else {
-  console.log('ℹ️  Du hast nicht committete Änderungen – main habe ich nur geholt, nicht ausgecheckt.')
-}
+console.log(updateLocalMain())
 console.log(`🎉 K-Love ${next} ist veröffentlicht: ${gh('release', 'view', `v${next}`, '--json', 'url', '-q', '.url')}`)
