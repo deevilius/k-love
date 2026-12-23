@@ -1,10 +1,11 @@
 // K-Love Desktop – Electron-Hauptprozess
-const { app, BrowserWindow, protocol, net, shell, session, dialog, ipcMain, nativeTheme, screen } = require('electron')
+const { app, BrowserWindow, protocol, net, shell, session, dialog, ipcMain, nativeTheme, screen, utilityProcess } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const { pathToFileURL } = require('node:url')
 const { createImageCache } = require('./imageCache.cjs')
 const { setupDatabase } = require('./dbIpc.cjs')
+const { setupKi } = require('./ki.cjs')
 
 const SCHEME = 'app'
 const HOST = 'k-love'
@@ -108,6 +109,17 @@ function start() {
   }
   setupAdblock()
   app.on('will-quit', () => database?.shutdown())
+  // Lokale KI (siehe ki.cjs) – ohne Klick des Nutzers passiert hier nichts
+  const ki = setupKi({
+    ipcMain,
+    dir: path.join(app.getPath('userData'), 'ki'),
+    fetchFn: (url, opts) => net.fetch(url, opts),
+    starteProzess: (file) => utilityProcess.fork(file, [], { serviceName: 'K-Love KI' }),
+    senden: (stand) => {
+      if (win && !win.isDestroyed()) win.webContents.send('klove:ki-stand', stand)
+    },
+  })
+  app.on('will-quit', () => void ki.shutdown())
 
   createWindow()
   setupUpdater()

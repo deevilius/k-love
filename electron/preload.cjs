@@ -22,6 +22,24 @@ contextBridge.exposeInMainWorld('klove', {
       return () => ipcRenderer.removeListener('klove:update-state', handler)
     },
   },
+  // Lokale KI für Gespräche auf Koreanisch
+  ki: {
+    status: () => ipcRenderer.invoke('klove:ki-status'),
+    herunterladen: () => ipcRenderer.invoke('klove:ki-herunterladen'),
+    anhalten: () => ipcRenderer.invoke('klove:ki-anhalten'),
+    loeschen: () => ipcRenderer.invoke('klove:ki-loeschen'),
+    starten: () => ipcRenderer.invoke('klove:ki-starten'),
+    vorbereiten: (anfrage) => ipcRenderer.invoke('klove:ki-vorbereiten', anfrage),
+    antworten: (anfrage) => ipcRenderer.invoke('klove:ki-antworten', anfrage),
+    abbrechen: () => ipcRenderer.invoke('klove:ki-abbrechen'),
+    sprechen: (text, stimme) => ipcRenderer.invoke('klove:ki-sprechen', text, stimme),
+    tempo: () => ipcRenderer.invoke('klove:ki-tempo'),
+    onStand: (cb) => {
+      const handler = (_e, stand) => cb(stand)
+      ipcRenderer.on('klove:ki-stand', handler)
+      return () => ipcRenderer.removeListener('klove:ki-stand', handler)
+    },
+  },
   // Lokale Datenbank: nur benannte Operationen, kein freies SQL
   db: {
     all: (table) => ipcRenderer.invoke('klove:db-all', table),
