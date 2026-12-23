@@ -12,7 +12,7 @@ import { ListenButtons, PromptCard, useExerciseKeys } from './shared'
 import { Confetti } from './ui'
 
 /** Spiel beenden: Übungstag merken, XP und Quests einrechnen */
-async function finishGame(activity: Activity, extra?: ActivityExtra): Promise<ActivityResult> {
+export async function finishGame(activity: Activity, extra?: ActivityExtra): Promise<ActivityResult> {
   const day = today()
   let result: ActivityResult | undefined
   await updateHangul((p) => {
@@ -22,7 +22,7 @@ async function finishGame(activity: Activity, extra?: ActivityExtra): Promise<Ac
   return result!
 }
 
-function GameHeader({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
+export function GameHeader({ title, onBack, right }: { title: string; onBack: () => void; right?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3">
       <button type="button" className="btn-ghost -ml-3" onClick={onBack} title="Zurück (Esc)">
@@ -34,7 +34,7 @@ function GameHeader({ title, onBack, right }: { title: string; onBack: () => voi
   )
 }
 
-function GameOver({
+export function GameOver({
   emoji,
   title,
   text,

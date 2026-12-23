@@ -1,4 +1,5 @@
 Koreanische Aussprache-Aufnahmen für K-Love, erzeugt mit scripts/audio.mjs.
+Diese Stimmen sind maschinell (von einer KI) erzeugt, hier spricht kein Mensch.
 
 Sprachmodell: Supertonic 3 von Supertone Inc. (https://github.com/supertone-inc/supertonic),
 in der sherpa-onnx-Fassung sherpa-onnx-supertonic-3-tts-int8-2026-05-11 (https://github.com/k2-fsa/sherpa-onnx).

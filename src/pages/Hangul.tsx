@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useHangulProgress, useSettings } from '../db/repo'
 import { lessonCards, nextOpenLesson, type Lesson } from '../lib/hangul'
 import { gameOf } from '../lib/gamify'
+import type { Scene } from '../lib/koreanScenes'
 import type { Story } from '../lib/koreanStories'
 import { cardTheme } from '../lib/seasons'
 import { setSfx } from '../lib/sfx'
@@ -12,6 +13,8 @@ import Intro from '../components/hangul/Intro'
 import LearnCards from '../components/hangul/LearnCards'
 import Overview, { type OverviewTab } from '../components/hangul/Overview'
 import Quiz, { sessionLesson, type RoundResult, type Session } from '../components/hangul/Quiz'
+import SceneChat from '../components/hangul/SceneChat'
+import Scenes from '../components/hangul/Scenes'
 import SeasonPanel from '../components/hangul/SeasonPanel'
 import { CardThemeContext } from '../components/hangul/shared'
 
@@ -26,6 +29,8 @@ type View =
   | { name: 'gifts' }
   | { name: 'story'; story: Story }
   | { name: 'season' }
+  | { name: 'scenes' }
+  | { name: 'chat'; scene: Scene; round: number }
 
 let roundSeq = 0
 
@@ -44,6 +49,8 @@ export default function Hangul() {
   }, [view.name])
   const start = (session: Session) => setView({ name: 'quiz', session, round: ++roundSeq })
   const overview = () => setView({ name: 'overview' })
+  const scenes = () => setView({ name: 'scenes' })
+  const chat = (scene: Scene) => setView({ name: 'chat', scene, round: ++roundSeq })
   const season = () => setView({ name: 'season' })
   const theme = cardTheme(gameOf(progress).cosmetics.theme).gradient
 
@@ -97,6 +104,10 @@ export default function Hangul() {
         return <StoryReader story={view.story} onBack={overview} onSeason={season} />
       case 'season':
         return <SeasonPanel progress={progress} onBack={overview} />
+      case 'scenes':
+        return <Scenes progress={progress} onScene={chat} onBack={overview} />
+      case 'chat':
+        return <SceneChat key={view.round} scene={view.scene} onAgain={() => chat(view.scene)} onBack={scenes} onSeason={season} />
       default:
         return (
           <Overview
@@ -112,6 +123,7 @@ export default function Hangul() {
             onMemory={() => setView({ name: 'memory' })}
             onGifts={() => setView({ name: 'gifts' })}
             onStory={(story) => setView({ name: 'story', story })}
+            onScenes={scenes}
             onSeason={season}
           />
         )

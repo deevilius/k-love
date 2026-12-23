@@ -39,6 +39,8 @@ export type Metric =
   | 'blitzBest'
   | 'memory'
   | 'stories'
+  /** Gespräche mit der KI */
+  | 'chats'
   | 'bosses'
   | 'days'
   | 'season'
@@ -99,6 +101,8 @@ export interface GameState {
   crowns: string[]
   /** Beste Punktzahl je Geschichte */
   stories: Record<string, number>
+  /** Meiste erreichte Ziele je KI-Szene */
+  chats: Record<string, number>
   season?: SeasonState
   /** Vergangene Seasons zum Nachholen */
   archive: Record<string, SeasonState>
@@ -120,6 +124,7 @@ export const emptyGame = (): GameState => ({
   weeks: {},
   crowns: [],
   stories: {},
+  chats: {},
   archive: {},
   cosmetics: { stickers: [], titles: [], themes: [], stories: [] },
 })
@@ -346,6 +351,7 @@ export function xpFor(a: Activity): number {
     n('perfect') * 10 +
     n('bosses') * 50 +
     n('stories') * 20 +
+    n('chats') * 20 +
     n('memory') * 15 +
     n('bonus')
   )
@@ -451,6 +457,8 @@ export interface ActivityExtra {
   crown?: LessonGroup
   /** Geschichte gelesen: Punkte */
   story?: { id: string; score: number }
+  /** KI-Gespräch geführt: erreichte Ziele */
+  chat?: { id: string; score: number }
 }
 
 /**
@@ -482,6 +490,8 @@ export function applyActivity(p0: HangulProgress, activity: Activity, day: strin
   }
   if (extra.crown && !g.crowns.includes(extra.crown)) g.crowns = [...g.crowns, extra.crown]
   if (extra.story) g.stories = { ...g.stories, [extra.story.id]: Math.max(g.stories[extra.story.id] ?? 0, extra.story.score) }
+
+  if (extra.chat) g.chats = { ...g.chats, [extra.chat.id]: Math.max(g.chats[extra.chat.id] ?? 0, extra.chat.score) }
 
   // Quests
   let xp = xpFor(act)

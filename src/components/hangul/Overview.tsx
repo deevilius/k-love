@@ -39,6 +39,8 @@ import {
   type Lesson,
   type LessonGroup,
 } from '../../lib/hangul'
+import { CHAT_REQUIRES, chatUnlocked } from '../../lib/chat'
+import { SCENES } from '../../lib/koreanScenes'
 import {
   BADGES,
   DAILY_QUESTS,
@@ -94,6 +96,8 @@ export interface OverviewActions {
   /** Weihnachtsspiel „Geschenke-Fließband“ */
   onGifts: () => void
   onStory: (s: Story) => void
+  /** Gespräche mit der lokalen KI */
+  onScenes: () => void
   onSeason: () => void
 }
 
@@ -156,6 +160,7 @@ export default function Overview({
             <Games cards={practicedCards(progress).length} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} />
             <Stories progress={progress} onStory={on.onStory} />
           </section>
+          {window.klove?.ki && <ChatCard progress={progress} onOpen={on.onScenes} />}
           <SyllableTable progress={progress} />
         </div>
       )}
@@ -663,7 +668,7 @@ function VoicePicker() {
   }
   return (
     <div className="space-y-1 sm:text-right">
-      <div className="text-xs font-semibold text-stone-500 dark:text-rose-100/60">🔊 Stimme</div>
+      <div className="text-xs font-semibold text-stone-500 dark:text-rose-100/60">🔊 Stimme (KI-erzeugt)</div>
       <div className="inline-flex rounded-full bg-rose-100 p-1 dark:bg-white/10" role="radiogroup" aria-label="Stimme der Aussprache">
         {VOICE_OPTIONS.map((o) => (
           <button
@@ -859,6 +864,27 @@ function Games({ cards, blitzBest, onBlitz, onMemory }: { cards: number; blitzBe
       </button>
       {!ready && <p className="text-xs text-stone-500 dark:text-rose-100/60">Wird frei, sobald du ein paar Zeichen oder Wörter geübt hast.</p>}
     </div>
+  )
+}
+
+/** Gespräche mit der lokalen KI (nur in der Desktop-App) */
+function ChatCard({ progress, onOpen }: { progress: HangulProgress; onOpen: () => void }) {
+  const open = chatUnlocked(progress)
+  const done = SCENES.filter((s) => gameOf(progress).chats[s.id] !== undefined).length
+  const lesson = LESSONS.find((l) => l.id === CHAT_REQUIRES)
+  return (
+    <button type="button" disabled={!open} onClick={onOpen} className="card flex w-full items-center gap-4 p-4 text-left transition enabled:hover:shadow-md disabled:opacity-60">
+      <span className="text-3xl" aria-hidden>
+        {open ? '💬' : '🔒'}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="h-display block text-lg font-bold">Gespräche mit KI</span>
+        <span className="block text-sm text-stone-600 dark:text-rose-100/70">
+          {open ? 'Bestell im Café, frag nach dem Weg oder mach ein Date aus: Die KI antwortet dir auf Koreanisch, direkt auf deinem PC.' : `Wird frei mit „${lesson?.title}“ unter „Sätze verstehen & bauen“.`}
+        </span>
+      </span>
+      {open && <span className="chip shrink-0">{done ? `${done}/${SCENES.length} Szenen` : 'Neu'}</span>}
+    </button>
   )
 }
 

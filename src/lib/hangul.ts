@@ -42,6 +42,7 @@ import {
   type Word,
 } from './koreanContent'
 import { ENDING_PAIRS, ENDING_ROLE, GRAMMAR_TOPICS, type GrammarItem, type GrammarSentence, type GrammarTopic } from './koreanGrammar'
+import { SCENES } from './koreanScenes'
 import { STORIES } from './koreanStories'
 import type { GameState } from './gamify'
 
@@ -1973,6 +1974,7 @@ export function spokenTexts(): string[] {
     if (l.kind === 'grammar') [...l.topic.rules.map((r) => r.example), ...l.topic.items, ...l.topic.lab.map((v) => v.sentence)].forEach(addSentence)
   }
   for (const s of STORIES) s.lines.forEach(addSentence)
+  for (const s of SCENES) [s.start, s.fallback, ...s.words, ...s.phrases].forEach((x) => add(x.ko))
   DRAMA_WORDS.forEach((w) => add(w.ko))
   for (const row of TABLE_INITIALS) for (const v of TABLE_VOWELS.flatMap((g) => [...g.vowels])) add(compose(row, v))
   return [...out].sort()
