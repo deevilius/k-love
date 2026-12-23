@@ -75,12 +75,14 @@ jobs:
           test -f "release/K-Love-Setup-$V.exe" || { echo "::error::Installer für $V fehlt"; exit 1; }
           grep -q "^version: $V$" release/latest.yml || { echo "::error::latest.yml passt nicht zu $V"; exit 1; }
 
-      # main ist geschützt (nur per PR, Check „check“ muss grün sein). Der Versions-Commit kommt über
-      # einen eigenen Release-PR. PRs dieses Workflows starten keine anderen Workflows – deshalb meldet
-      # er „check“ selbst, nachdem er oben genau diese Prüfungen bestanden hat.
-      - name: Version committen, taggen und per PR nach main bringen
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Die fertige App einmal wirklich starten, bevor irgendetwas nach außen geht
+      - name: Starttest
+        run: npm run smoke
+
+      # Ab hier in dieser Reihenfolge, damit nie eine Version auf main steht, deren Installer fehlt:
+      # Branch → Herkunftsnachweis → Entwurf mit allen Dateien → Merge → Tag und Veröffentlichen.
+      - name: Version committen und Release-Branch hochladen
+        id: branch
         run: |
           V=${{ steps.version.outputs.version }}
           git config user.name "github-actions[bot]"
@@ -88,24 +90,64 @@ jobs:
           git switch -c "release/v$V"
           git add package.json package-lock.json CHANGELOG.md
           git commit -m "v$V"
-          git tag "v$V"
-          git push origin "release/v$V" "v$V"
-          gh api "repos/${{ github.repository }}/statuses/$(git rev-parse HEAD)" \
-            -f state=success -f context=check -f description="Im Release-Workflow geprüft" \
-            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          gh pr create --base main --head "release/v$V" --title "v$V" --body-file release-notes.md
-          # Merge-Commit (kein Squash), damit der getaggte Commit Teil von main wird
-          gh pr merge "release/v$V" --merge --delete-branch
+          git push origin "release/v$V"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Herkunftsnachweis für den Installer
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: release/K-Love-Setup-${{ steps.version.outputs.version }}.exe
 
-      - name: Release veröffentlichen
+      # Entwürfe sehen nur Mitwirkende, die App bietet sie nicht als Update an
+      - name: Release als Entwurf hochladen
+        id: entwurf
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V=${{ steps.version.outputs.version }}
-          gh release create "v$V" --title "K-Love $V" --notes-file release-notes.md \
+          gh release create "v$V" --draft --target "${{ steps.branch.outputs.sha }}" --title "K-Love $V" --notes-file release-notes.md \
             "release/K-Love-Setup-$V.exe" "release/K-Love-Setup-$V.exe.blockmap" release/latest.yml
+
+      # main ist geschützt (nur per PR, Check „check“ muss grün sein). Der Versions-Commit kommt über
+      # einen eigenen Release-PR. PRs dieses Workflows starten keine anderen Workflows – deshalb meldet
+      # er „check“ selbst, nachdem er oben genau diese Prüfungen bestanden hat.
+      - name: Per PR nach main bringen
+        id: merge
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=${{ steps.version.outputs.version }}
+          gh api "repos/${{ github.repository }}/statuses/${{ steps.branch.outputs.sha }}" \
+            -f state=success -f context=check -f description="Im Release-Workflow geprüft" \
+            -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          gh pr create --base main --head "release/v$V" --title "v$V" --body-file release-notes.md
+          # Merge-Commit (kein Squash), damit der getaggte Commit Teil von main wird
+          gh pr merge "release/v$V" --merge --delete-branch
+
+      # Scheitert nur dieser Schritt, liegt der fertige Entwurf bereit (siehe README, „Wenn ein Release hängen bleibt“)
+      - name: Taggen und veröffentlichen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=${{ steps.version.outputs.version }}
+          git tag "v$V" "${{ steps.branch.outputs.sha }}"
+          git push origin "v$V"
+          gh release edit "v$V" --draft=false --latest
+
+      # Vor dem Merge gescheitert: Spuren beseitigen, damit ein neuer Lauf einfach von vorn anfangen kann.
+      # Ist der PR doch schon gemergt, bleibt alles liegen.
+      - name: Nach einem Fehler aufräumen
+        if: (failure() || cancelled()) && steps.branch.outcome == 'success' && steps.merge.outcome != 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=${{ steps.version.outputs.version }}
+          MERGED=$(gh pr list --head "release/v$V" --state merged --json number --jq length)
+          if [ "$MERGED" != "0" ]; then
+            echo "::warning::v$V ist schon auf main – der Entwurf bleibt liegen und muss nur noch veröffentlicht werden (siehe README)."
+            exit 0
+          fi
+          if [ "$(gh release view "v$V" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
+            gh release delete "v$V" --yes
+          fi
+          git push origin --delete "release/v$V"

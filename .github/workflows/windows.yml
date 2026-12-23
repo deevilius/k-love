@@ -1,0 +1,37 @@
+name: Windows-Build
+
+# Baut den Installer und startet die fertige App, wenn sich etwas ändert, das nur dort auffällt:
+# Hauptprozess, Pakete (auch Dependabot) oder der Starttest selbst. Kein Pflicht-Check, weil er
+# bei anderen Pull Requests gar nicht läuft. Veröffentlicht wird hier nichts.
+on:
+  pull_request:
+    paths:
+      - 'electron/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/smoke.mjs'
+      - '.github/workflows/windows.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    if: ${{ !startsWith(github.head_ref, 'release/') }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Installer bauen
+        run: npm run dist
+      - name: Starttest
+        run: npm run smoke

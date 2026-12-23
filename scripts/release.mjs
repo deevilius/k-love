@@ -81,7 +81,7 @@ for (let i = 0; i < 30 && !runId; i++) {
 if (!runId) fail('Den gestarteten Lauf nicht gefunden. Bitte unter GitHub → Actions nachsehen.')
 
 const watch = spawnSync('gh', ['run', 'watch', String(runId), '--exit-status', '--interval', '10'], { stdio: 'inherit' })
-if (watch.status !== 0) fail(`Release fehlgeschlagen – Details: gh run view ${runId} --log-failed`)
+if (watch.status !== 0) fail(`Release fehlgeschlagen – Details: gh run view ${runId} --log-failed\n   Wie es weitergeht, steht in der README unter „Wenn ein Release hängen bleibt“.`)
 
 git('fetch', '--prune', '--quiet', '--tags')
 console.log(updateLocalMain())

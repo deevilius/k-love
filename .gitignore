@@ -2,7 +2,7 @@ node_modules
 dist
 dev-dist
 *.local
-release/
+/release/
 build/*.ico
 release-notes.md
 .cache/

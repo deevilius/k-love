@@ -49,7 +49,16 @@ npm run release
 
 Das Skript zeigt die Release-Notes und die neue Versionsnummer, fragt nach und startet dann die Action „Release (Windows)“. Es wartet, bis sie fertig ist, und holt danach `main` auf deinen Rechner. Der Versionssprung ergibt sich aus dem Changelog: Steht dort `### ✨ Neu` oder `### 👋 Entfernt`, wird es `minor`, sonst `patch`. Selbst festlegen geht mit `npm run release -- major` (oder `patch`/`minor`). `npm run release -- --dry-run` zeigt nur an, was passieren würde. Voraussetzung ist die angemeldete [GitHub CLI](https://cli.github.com/) (`gh auth login`).
 
-Die Action prüft alles wie `npm run check`, erhöht die Version, macht aus „Unveröffentlicht“ den Abschnitt der neuen Version, baut den Installer, committet und taggt `vX.Y.Z` (per Release-PR, weil `main` geschützt ist) und veröffentlicht das Release. Ist „Unveröffentlicht“ leer, bricht sie nach wenigen Sekunden ab. Ohne Terminal geht es auch auf GitHub über **Actions → „Release (Windows)“ → „Run workflow“**.
+Die Action prüft alles wie `npm run check`, erhöht die Version, macht aus „Unveröffentlicht“ den Abschnitt der neuen Version, baut den Installer und startet die fertige App einmal zur Probe. Erst danach lädt sie das Release als Entwurf hoch, bringt den Versions-Commit per Release-PR auf `main` (das ist geschützt), taggt `vX.Y.Z` und veröffentlicht den Entwurf. Ist „Unveröffentlicht“ leer, bricht sie nach wenigen Sekunden ab. Ohne Terminal geht es auch auf GitHub über **Actions → „Release (Windows)“ → „Run workflow“**.
+
+### Wenn ein Release hängen bleibt
+
+- **Vor dem Merge gescheitert:** Entwurf und Release-Branch werden automatisch entfernt. Ursache beheben und `npm run release` erneut starten.
+- **Nach dem Merge gescheitert** (die neue Version steht schon auf `main`): Der fertige Entwurf liegt unter **Releases** bereit und muss nur noch veröffentlicht werden, auf GitHub oder so:
+
+```powershell
+gh release edit vX.Y.Z --draft=false --latest
+```
 
 ## Download-Seite
 
@@ -71,6 +80,7 @@ npm run dev
 | `npm run dev` | Vite-Dev-Server + Electron mit Hot-Reload |
 | `npm start` | App bauen und starten wie installiert |
 | `npm run dist` | Installer lokal bauen (`release/`), ohne Veröffentlichung |
+| `npm run smoke` | Gebaute App zur Probe starten, mit leerem Datenordner (vorher `npm run dist`) |
 | `npm test` | Tests (Vitest) |
 | `npm run typecheck` | TypeScript prüfen |
 | `npm run check` | Alles prüfen wie CI: Typen, Tests, Build, Electron-Skripte |
