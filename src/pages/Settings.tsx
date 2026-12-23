@@ -10,6 +10,7 @@ import { openFeedback } from '../lib/diagnostics'
 import { showUpdateDialog, useUpdateState } from '../components/UpdateDialog'
 import { setLofiEnabled, setLofiVolume, useLofi, useLofiVolume } from '../lib/bgm'
 import { cx, localDay } from '../lib/util'
+import { formatGb, kiError, useKi } from '../lib/ki'
 import { isChristmasSeason } from '../lib/christmas'
 import { STREAMING_PROVIDERS } from '../types'
 
@@ -32,6 +33,7 @@ export default function SettingsPage() {
       <OstSection />
       <MusicSection />
       <ChristmasSection />
+      <KiSection />
       <ShortcutSection />
       <AppSection />
     </div>
@@ -291,6 +293,36 @@ function ChristmasSection() {
         Weihnachtszauber in der Weihnachtszeit zeigen
       </label>
       {!inSeason && <p className="text-xs text-stone-500 dark:text-rose-100/60">Gerade ist keine Weihnachtszeit – ab dem 1. Dezember geht es los.</p>}
+    </section>
+  )
+}
+
+/** Lokale KI für Gespräche auf Koreanisch: Speicherplatz und Löschen */
+function KiSection() {
+  const ki = useKi()
+  if (!ki) return null
+  const remove = async () => {
+    if (!(await confirmDialog('Die KI vom PC löschen? Dein Lernstand bleibt erhalten. Für neue Gespräche musst du sie wieder herunterladen.', { confirmLabel: 'KI löschen', danger: true }))) return
+    try {
+      await window.klove!.ki.loeschen()
+      toast('KI gelöscht.')
+    } catch (e) {
+      void alertDialog(kiError(e), { title: 'Löschen hat nicht geklappt' })
+    }
+  }
+  return (
+    <section className="card space-y-3 p-5" id="ki">
+      <h2 className="h-display text-lg font-bold">💬 KI für koreanische Gespräche</h2>
+      <p className={muted}>
+        {ki.geladen
+          ? `${ki.status === 'bereit' ? 'Heruntergeladen' : 'Teilweise heruntergeladen'}, belegt ${formatGb(ki.geladen)}. Die KI läuft nur auf deinem PC.`
+          : 'Nicht heruntergeladen. Du richtest sie im Koreanisch-Trainer unter „Üben & Spiele“ → „Gespräche mit KI“ ein.'}
+      </p>
+      {ki.geladen > 0 && (
+        <button className="btn-danger" onClick={remove}>
+          🗑 KI löschen
+        </button>
+      )}
     </section>
   )
 }

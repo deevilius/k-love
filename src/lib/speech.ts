@@ -2,8 +2,9 @@
  * Koreanische Aussprache.
  * 1. Mitgelieferte Aufnahmen (public/audio/ko/<Stimme>, erzeugt mit `npm run audio`) – offline, ohne Installation,
  *    wahlweise weiblich oder männlich (Einstellung `koVoice`).
- * 2. Sonst die koreanische Windows-Stimme, falls installiert (für Texte ohne Aufnahme, z. B. eigene Drama-Titel).
- * 3. Sonst bleibt es still.
+ * 2. Sonst die lokale KI-Stimme, falls heruntergeladen (Antworten im KI-Gespräch, eigene Drama-Titel) – klingt wie die Aufnahmen.
+ * 3. Sonst die koreanische Windows-Stimme, falls installiert.
+ * 4. Sonst bleibt es still.
  */
 import { useEffect, useState } from 'react'
 import { DEFAULT_SPEECH_VOICE, SPEECH_VOICES, clipDir, clipId, type SpeechVoice } from './clip'
@@ -72,8 +73,39 @@ export function clipUrl(text: string, prefer?: SpeechVoice): string | undefined 
   return v && `${clipDir(v)}/${clipId(text)}.mp3`
 }
 
+// ---------- KI-Stimme ----------
+
+/** Längster Text, den die KI-Stimme annimmt */
+const AI_MAX = 200
+let aiVoice = false
+/** Fertig gesprochene Sätze, damit „nochmal anhören“ sofort klappt */
+const spoken = new Map<string, string>()
+const SPOKEN_MAX = 30
+
+/** Ist die KI-Stimme heruntergeladen? (setzt lib/ki.ts) */
+export function setAiVoice(on: boolean) {
+  if (on === aiVoice) return
+  aiVoice = on
+  notify()
+}
+const aiCanSpeak = (text: string) => aiVoice && text.length <= AI_MAX && /[가-힣]/.test(text)
+
+async function aiUrl(text: string, v: SpeechVoice): Promise<string> {
+  const key = `${v}:${text}`
+  const known = spoken.get(key)
+  if (known) return known
+  const url = URL.createObjectURL(new Blob([await window.klove!.ki.sprechen(text, v)], { type: 'audio/wav' }))
+  spoken.set(key, url)
+  if (spoken.size > SPOKEN_MAX) {
+    const [oldest, old] = spoken.entries().next().value!
+    spoken.delete(oldest)
+    URL.revokeObjectURL(old)
+  }
+  return url
+}
+
 /** Lässt sich dieser Text gerade aussprechen? */
-export const canSpeak = (text: string) => hasClip(text) || !!koreanVoice()
+export const canSpeak = (text: string) => hasClip(text) || aiCanSpeak(text) || !!koreanVoice()
 
 let current: HTMLAudioElement | null = null
 /** Lautstärke der Hintergrundmusik während des Vorlesens */
@@ -91,26 +123,41 @@ export interface SpeakOptions {
 /** Langsam vorlesen: 75 % Tempo */
 export const SLOW_RATE = 0.75
 
+/** Zählt jede Anfrage: Kommt die KI-Stimme zu spät, weil schon etwas anderes gesprochen wird, bleibt sie still */
+let request = 0
+
 export function speakKorean(text: string, opts: SpeakOptions = {}) {
-  const s = synth()
+  const mine = ++request
   const url = clipUrl(text, opts.voice)
-  if (url) {
-    s?.cancel()
-    current?.pause()
-    const a = new Audio(url)
-    if (opts.slow) {
-      a.playbackRate = SLOW_RATE
-      a.preservesPitch = true
-    }
-    if (opts.onEnd) a.addEventListener('ended', opts.onEnd, { once: true })
-    // Hintergrundmusik leiser, solange vorgelesen wird
-    const unduck = () => current === a && duckBgm('speech', null)
-    for (const ev of ['ended', 'pause', 'error']) a.addEventListener(ev, unduck)
-    current = a
-    duckBgm('speech', SPEECH_DUCK)
-    void a.play().catch(unduck)
-    return
+  if (url) return playUrl(url, opts)
+  if (!aiCanSpeak(text)) return speakSystem(text, opts)
+  current?.pause()
+  synth()?.cancel()
+  aiUrl(text, opts.voice ?? voice).then(
+    (u) => mine === request && playUrl(u, opts),
+    () => mine === request && speakSystem(text, opts),
+  )
+}
+
+function playUrl(url: string, opts: SpeakOptions) {
+  synth()?.cancel()
+  current?.pause()
+  const a = new Audio(url)
+  if (opts.slow) {
+    a.playbackRate = SLOW_RATE
+    a.preservesPitch = true
   }
+  if (opts.onEnd) a.addEventListener('ended', opts.onEnd, { once: true })
+  // Hintergrundmusik leiser, solange vorgelesen wird
+  const unduck = () => current === a && duckBgm('speech', null)
+  for (const ev of ['ended', 'pause', 'error']) a.addEventListener(ev, unduck)
+  current = a
+  duckBgm('speech', SPEECH_DUCK)
+  void a.play().catch(unduck)
+}
+
+function speakSystem(text: string, opts: SpeakOptions) {
+  const s = synth()
   const sys = koreanVoice()
   if (!s || !sys) return
   current?.pause()
@@ -132,6 +179,7 @@ export function speakKorean(text: string, opts: SpeakOptions = {}) {
 
 /** Vorlesen anhalten */
 export function stopSpeaking() {
+  request++
   current?.pause()
   synth()?.cancel()
   duckBgm('speech', null)
@@ -155,9 +203,10 @@ export function speakAuto(text: string, opts?: SpeakOptions) {
  * Stand der Sprachausgabe für die Oberfläche; aktualisiert sich, sobald Aufnahmen-Listen geladen sind,
  * die Stimme wechselt oder Windows die Stimmen nachlädt.
  * - audio: es gibt mitgelieferte Aufnahmen
+ * - ai: die KI-Stimme ist heruntergeladen
  * - voice: die koreanische Windows-Stimme ist installiert
  */
-export function useSpeech(): { audio: boolean; voice: boolean; any: boolean; canSpeak: (text: string) => boolean } {
+export function useSpeech(): { audio: boolean; ai: boolean; voice: boolean; any: boolean; canSpeak: (text: string) => boolean } {
   const [, setTick] = useState(0)
   useEffect(() => {
     const update = () => setTick((n) => n + 1)
@@ -172,5 +221,5 @@ export function useSpeech(): { audio: boolean; voice: boolean; any: boolean; can
   }, [])
   const audio = [...clips.values()].some((c) => c.size > 0)
   const sys = !!koreanVoice()
-  return { audio, voice: sys, any: audio || sys, canSpeak }
+  return { audio, ai: aiVoice, voice: sys, any: audio || aiVoice || sys, canSpeak }
 }

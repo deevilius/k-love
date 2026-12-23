@@ -15,13 +15,16 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
-Du baust jetzt eigene koreanische Sätze: Endungen ausprobieren, selbst anhängen und verstehen, warum sie passen.
+Du baust jetzt eigene koreanische Sätze und unterhältst dich mit einer KI, die direkt auf deinem PC läuft.
 
 ### ✨ Neu
 - **Sätze verstehen & bauen** – Ein neuer Bereich im Koreanisch-Trainer mit fünf Stufen zu den wichtigsten Endungen: „ist“ (이에요/예요), Thema (은/는), wer oder was (이/가), womit du etwas tust (을/를) und Orte (에/에서). Jede Stufe erklärt dir zuerst die Regel und hat Lernkarten mit Aussprache. Du findest ihn unter „Lernen“, sobald du „Erste Drama-Sätze“ geschafft hast.
 - **Satz-Labor** – Tausch Wörter und Satzteile aus und sieh sofort, wie sich die Endung ändert und warum. Es steht am Anfang jeder neuen Stufe, ganz ohne Punkte und Fehler.
 - **Endungen anhängen** – Statt nur auszuwählen, ziehst du die passende Endung ans Wort oder tippst sie an. Liegst du daneben, erklärt dir K-Love den Grund. Sitzt die Endung, baust du den ganzen Satz.
 - **Satz-Boss** – Auch der neue Bereich endet mit einer Boss-Runde und einem eigenen Abzeichen. Für „Alle Kronen“ brauchst du jetzt fünf Kronen, ein schon verdientes Abzeichen behältst du.
+- **Gespräche mit KI** – Bestell im Café, frag nach dem Weg oder mach ein Date aus: In acht Szenen antwortet dir eine KI auf Koreanisch, mit Stimme und Übersetzung. Vorher lernst du die wichtigsten Wörter und Sätze. Du findest das unter „Üben & Spiele“, sobald du „Das ist …“ geschafft hast.
+- **Alles bleibt bei dir** – Die KI kostet nichts und braucht nach dem Download (etwa 4,4 GB) kein Internet. Deine Gespräche verlassen den PC nicht. Du entscheidest selbst, ob du sie lädst, und löschst sie jederzeit in den Einstellungen. Wie jede KI macht sie manchmal Fehler.
+- **Koreanische Tastatur** – Im Gespräch tippst du koreanische Buchstaben am Bildschirm oder auf deiner normalen Tastatur, K-Love setzt die Silben zusammen. Falsche Endungen erklärt dir K-Love, und wenn du nicht weiterweißt, schreibst du einfach auf Deutsch.
 
 ## 0.20.0 – 2026-12-23
 
