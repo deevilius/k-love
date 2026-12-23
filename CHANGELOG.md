@@ -15,6 +15,8 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+## 0.22.0 – 2026-12-23
+
 Im neuen Spiel „Bonbon-Regen“ lässt du Bonbons platzen und übst dabei Koreanisch.
 
 ### ✨ Neu
