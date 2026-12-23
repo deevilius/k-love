@@ -3,7 +3,8 @@
 //   npm run neu -- --dry-run         nur zeigen, was aufgeräumt würde
 //
 // Räumt dabei lokale Branches weg, die erledigt sind: deren Stand schon in main ist
-// (Remote-Branch gelöscht) oder genau so per PR gemergt wurde. Branches mit weiteren Commits bleiben.
+// (Remote-Branch gelöscht) oder genau so per PR gemergt wurde. Branches mit weiteren Commits bleiben,
+// ebenso solche, die in einem anderen Ordner (Worktree) offen sind.
 import { execFileSync } from 'node:child_process'
 
 const args = process.argv.slice(2)
@@ -40,14 +41,16 @@ try {
 }
 
 const done = []
-for (const line of git('for-each-ref', '--format=%(refname:short)|%(objectname)|%(upstream:track)', 'refs/heads').split('\n')) {
-  const [branch, sha, track] = line.split('|')
+for (const line of git('for-each-ref', '--format=%(refname:short)|%(objectname)|%(upstream:track)|%(worktreepath)', 'refs/heads').split('\n')) {
+  const [branch, sha, track, worktree] = line.split('|')
   if (!branch || branch === 'main' || branch === current) continue
-  if (merged.get(sha) === branch) done.push(branch)
-  else if (track === '[gone]') {
-    // Remote-Branch weg: nur löschen, wenn nichts verloren geht (Stand ist schon in main)
-    if (isInMain(sha)) done.push(branch)
-    else console.log(`ℹ️  „${branch}“ ist auf GitHub gelöscht, hat aber eigene Commits – bleibt erhalten.`)
+  // Remote-Branch weg: nur löschen, wenn nichts verloren geht (Stand ist schon in main)
+  if (merged.get(sha) === branch || (track === '[gone]' && isInMain(sha))) {
+    // Git löscht keinen Branch, der noch in einem Ordner offen ist
+    if (worktree) console.log(`ℹ️  „${branch}“ ist erledigt, aber noch in ${worktree} offen – bleibt erhalten.`)
+    else done.push(branch)
+  } else if (track === '[gone]') {
+    console.log(`ℹ️  „${branch}“ ist auf GitHub gelöscht, hat aber eigene Commits – bleibt erhalten.`)
   }
 }
 
