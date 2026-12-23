@@ -5,18 +5,9 @@
  * Sie liest den aktuellen Stand, sammelt alle Schreibvorgänge und übergibt sie dem Speicher in EINEM Schritt
  * (alles oder nichts). Schreibvorgänge laufen nacheinander, damit sich schnelle Klicks nicht überschreiben.
  */
-import {
-  DEFAULT_RATING_CATEGORIES,
-  DEFAULT_SETTINGS,
-  type Drama,
-  type Playlist,
-  type RatingCategory,
-  type Settings,
-  type Song,
-  type Tombstone,
-} from '../types'
-import { today } from '../lib/util'
-import { normalizeProgress, type HangulProgress } from '../lib/hangul'
+import { DEFAULT_RATING_CATEGORIES, DEFAULT_SETTINGS, type Drama, type Playlist, type RatingCategory, type Settings, type Song, type Tombstone } from '../types'
+import { today } from '../shared/util'
+import { normalizeProgress, type HangulProgress } from '../features/korean/logic/progress'
 import { getStore, keyOf, type DbOp, type DbTable } from './store'
 import { useDbQuery } from './live'
 
@@ -202,7 +193,7 @@ export function episodeChanges(d: Drama, delta: 1 | -1, day = today()): Partial<
   const max = d.episodes ?? Infinity
   const next = Math.max(0, Math.min(max, cur + delta))
   if (next === cur) return {}
-  const log = { ...(d.watchLog ?? {}) }
+  const log = { ...d.watchLog }
   log[day] = Math.max(0, (log[day] ?? 0) + delta)
   if (!log[day]) delete log[day]
   const changes: Partial<Drama> = { currentEpisode: next, watchLog: log }
@@ -615,7 +606,7 @@ export async function importLegacyProfile(b: Backup): Promise<RestoreResult> {
     const cur = (await tx.kvGet<Partial<Settings>>(SETTINGS_KEY)) ?? {}
     const { hangul: _h, ...curSettings } = cur
     tx.kvPut(SETTINGS_KEY, withoutObsolete({ ...theirSettings, ...curSettings }))
-    if (b.ui) tx.kvPut(UI_KEY, { ...b.ui, ...((await tx.kvGet<Record<string, string>>(UI_KEY)) ?? {}) })
+    if (b.ui) tx.kvPut(UI_KEY, { ...b.ui, ...(await tx.kvGet<Record<string, string>>(UI_KEY)) })
   })
   return r
 }

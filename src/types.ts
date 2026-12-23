@@ -1,4 +1,4 @@
-import type { HangulProgress } from './lib/hangul'
+import type { HangulProgress } from './features/korean/logic/progress'
 
 export type WatchStatus = 'watchlist' | 'watching' | 'completed' | 'on-hold' | 'dropped'
 

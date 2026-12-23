@@ -1,8 +1,8 @@
 /** Fortschritt: Lernstände, Wiederholung, Herzen, Freischaltung und Fehlerheft. */
 
-import { localDay } from '../../../lib/util'
-import { addDays, cardFromLevel, LEVEL_DAYS, levelFor, review, type Grade, type SrsCard } from '../../../lib/srs'
-import type { GameState } from '../../../lib/gamify'
+import { localDay } from '../../../shared/util'
+import { addDays, cardFromLevel, LEVEL_DAYS, levelFor, review, type Grade, type SrsCard } from './srs'
+import type { GameState } from './gamify'
 import { LETTERS } from './letters'
 import { LESSONS, isSpecial, CORE_LESSONS, SPECIAL_LESSONS, lessonGroup, ROUND_SIZE, PASS_SCORE, KNOWN_LEVEL, MAX_LEVEL, type Lesson } from './lessons'
 

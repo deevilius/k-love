@@ -1,6 +1,6 @@
 /** Einzelne Fragen zu Zeichen, Silben, Wörtern, Sätzen und Dialogen. */
 
-import { DRAMA_WORDS, emojiFor, type Contrast, type Dialog, type Sentence, type Word } from '../../../lib/koreanContent'
+import { DRAMA_WORDS, emojiFor, type Contrast, type Dialog, type Sentence, type Word } from '../content/koreanContent'
 import { romanizeSyllable, jamoOf, blockParts } from './syllables'
 import { letter, confusables, CONSONANT_FAMILIES, familyOf, stepTo, BASIC_LETTERS, stepText, type Letter } from './letters'
 import { LESSONS, blockVariants, type Lesson } from './lessons'

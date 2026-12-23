@@ -5,9 +5,9 @@ description: Neue Stufe oder neue koreanische Inhalte (Wörter, Sätze, Dialoge,
 
 # Koreanisch-Stufe anlegen
 
-Die Trainer-Logik wird umgebaut (`src/lib/hangul.ts` → `src/features/korean/logic/`). Suche die Namen unten deshalb per Grep, statt dich auf Dateien oder Zeilen zu verlassen.
+Der Trainer liegt in `src/features/korean/`: Texte in `content/`, Logik in `logic/`, Aussprache und KI in `speech/`, Oberfläche in `components/`.
 
-1. **Inhalte** in `src/lib/korean*.ts` anlegen, im Stil der vorhandenen Listen. Reine Daten, keine Logik.
+1. **Inhalte** in `src/features/korean/content/korean*.ts` anlegen, im Stil der vorhandenen Listen. Reine Daten, keine Logik.
    - Ein Wort hat in allen Stufen dieselbe Übersetzung. Derselbe Satz steht nur in einer Satz-Stufe, dieselbe Dialogzeile nur in einem Dialog. Der Lernstand hängt am koreanischen Text.
    - Neue Themenwörter brauchen ein Bild (`EMOJI`, abgefragt über `emojiFor`).
 2. **Stufe** in `LESSONS` eintragen: neue, eindeutige ID und ausdrückliches `requires` auf eine Stufe, die weiter oben steht.

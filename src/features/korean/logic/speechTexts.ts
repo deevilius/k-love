@@ -1,10 +1,10 @@
 /** Alle Texte, die die App vorliest. */
 
-import { normalizeSpoken } from '../../../lib/clip'
-import { DRAMA_WORDS, type Sentence } from '../../../lib/koreanContent'
-import type { GrammarSentence } from '../../../lib/koreanGrammar'
-import { SCENES } from '../../../lib/koreanScenes'
-import { STORIES } from '../../../lib/koreanStories'
+import { normalizeSpoken } from '../speech/clip'
+import { DRAMA_WORDS, type Sentence } from '../content/koreanContent'
+import type { GrammarSentence } from '../content/koreanGrammar'
+import { SCENES } from '../content/koreanScenes'
+import { STORIES } from '../content/koreanStories'
 import { compose, hasHangul, TABLE_INITIALS, TABLE_VOWELS } from './syllables'
 import { LETTERS } from './letters'
 import { LESSONS, allBlocks, speakItems } from './lessons'

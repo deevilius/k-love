@@ -15,7 +15,7 @@ const CSP = [
   "font-src 'self' data:",
   "connect-src 'self' https://api.tvmaze.com https://en.wikipedia.org https://query.wikidata.org https://www.wikidata.org https://api.github.com klove-img:",
   'frame-src https://www.youtube-nocookie.com https://www.youtube.com https://open.spotify.com',
-  // Internetradios der Hintergrundmusik (lib/bgm.ts → STATIONS)
+  // Internetradios der Hintergrundmusik (features/music/logic/bgm.ts → STATIONS)
   "media-src 'self' blob: data: https://stream.yojosuknam.com https://antares.dribbcast.com https://listen.moe",
   "object-src 'none'",
   "base-uri 'self'",
