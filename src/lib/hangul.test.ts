@@ -614,10 +614,11 @@ describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
   })
 
   it('kein Lernverlust: wer vorher alles bestanden hatte, behält jede Stufe', () => {
-    const fresh = ['hoerbau1', 'familien', 'hoerbau2']
+    const fresh = ['hoerbau1', 'familien', 'hoerbau2', 'zahlen3', 'zahlen4', 'sino1', 'sino2']
     const oldIds = LESSONS.map((l) => l.id).filter((id) => !fresh.includes(id))
     const p = { ...emptyProgress(), best: Object.fromEntries(oldIds.map((id) => [id, 9])) }
-    for (const l of LESSONS) expect(isUnlocked(l, p), l.id).toBe(true)
+    // Neue Stufen, die auf neuen aufbauen, werden erst nach und nach frei – alles andere bleibt offen
+    for (const l of LESSONS) if (!['zahlen4', 'sino2'].includes(l.id)) expect(isUnlocked(l, p), l.id).toBe(true)
     // Mitten im Lernen: Wer bis „Vokale mit j“ gekommen war, hat die Schlusskonsonanten weiterhin frei
     const mid = { ...emptyProgress(), best: { vokale1: 9, konsonanten1: 9, silben1: 9, konsonanten2: 8, vokale2: 8 } }
     expect(isUnlocked(lesson('batchim'), mid)).toBe(true)
@@ -652,6 +653,34 @@ describe('Buchstaben-Familien, Hören & bauen, Silbentabelle', () => {
     const dialogs = LESSONS.flatMap((l) => (l.kind === 'dialog' ? l.dialogs : []))
     expect(new Set(dialogs.map((d) => d.a.ko)).size).toBe(dialogs.length)
     expect(new Set(dialogs.map((d) => d.b.ko)).size).toBe(dialogs.length)
+  })
+
+  it('Zahlen bis 100: Aufbau, Übersetzung und Voraussetzungen stimmen in beiden Systemen', () => {
+    for (const [id, req] of Object.entries({ zahlen3: 'zahlen2', zahlen4: 'zahlen3', sino1: 'zahlen', sino2: 'sino1' })) expect(lesson(id).requires, id).toBe(req)
+    const words = (id: string) => {
+      const l = lesson(id)
+      if (l.kind !== 'meaning') throw new Error(id)
+      return l.words
+    }
+    const value = (w: { de: string }) => Number(/\((\d+)/.exec(w.de)![1])
+    const units = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉']
+    const tens = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔']
+    const sino = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구']
+    const native = (n: number) => (n === 100 ? '백' : tens[Math.floor(n / 10)] + units[n % 10])
+    const chinese = (n: number) => (n === 100 ? '백' : (n >= 20 ? sino[Math.floor(n / 10)] : '') + (n >= 10 ? '십' : '') + sino[n % 10])
+    for (const id of ['zahlen', 'zahlen2', 'zahlen3', 'zahlen4']) for (const w of words(id)) expect(w.ko, w.de).toBe(native(value(w)))
+    for (const id of ['sino1', 'sino2']) for (const w of words(id)) expect(w.ko, w.de).toBe(chinese(value(w)))
+    expect(words('zahlen3').map(value)).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90, 100])
+    // Jeder Zehner und jeder Einer kommt in den zusammengesetzten Zahlen vor
+    const n4 = words('zahlen4').map(value)
+    expect(new Set(n4.map((n) => Math.floor(n / 10))).size).toBe(8)
+    expect(new Set(n4.map((n) => n % 10)).size).toBe(9)
+    const s2 = words('sino2').map(value)
+    for (let n = 20; n <= 100; n += 10) expect(s2).toContain(n)
+    expect(new Set(s2.map((n) => n % 10)).size).toBe(10)
+    // Beide Systeme bleiben an der Übersetzung unterscheidbar (Memory, Paare, Fehlererklärung)
+    const de = new Map([...words('zahlen'), ...words('zahlen2'), ...words('zahlen3'), ...words('zahlen4'), ...words('sino1'), ...words('sino2')].map((w) => [w.ko, w.de]))
+    expect(new Set(de.values()).size).toBe(de.size)
   })
 
   it('ein Wort heißt in allen Stufen dasselbe (der Lernstand hängt am koreanischen Wort)', () => {

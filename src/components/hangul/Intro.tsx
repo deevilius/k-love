@@ -17,6 +17,10 @@ const PREVIEW: Record<string, string> = {
   gefuehle: '설레 행복해',
   zahlen: '하나 둘 셋',
   zahlen2: '열하나 열둘 스물',
+  zahlen3: '서른 마흔 쉰 … 백',
+  zahlen4: '서른 + 셋 = 서른셋',
+  sino1: '일 이 삼 사 오',
+  sino2: '이 + 십 + 오 = 25',
   antippen: '사 + 랑 + 해',
   saetze1: '나는 너를 좋아해',
   saetze2: '왜 전화 안 받아?',
@@ -74,13 +78,33 @@ const LESSON_TIPS: Record<string, string[]> = {
   ],
   zahlen: [
     'Koreanisch hat zwei Zahlensysteme. Hier lernst du die koreanischen Zahlwörter von 하나 (1) bis 열 (10).',
-    'Damit zählt man Dinge, sagt sein Alter und die Uhrzeit (die Stunden). Für Geld, Datum und Minuten gibt es ein zweites System, das später kommt.',
+    'Damit zählt man Dinge, sagt sein Alter und die Uhrzeit (die Stunden). Für Geld, Datum und Minuten gibt es ein zweites System – das lernst du in „Geld & Datum: 1–10“.',
     'Geh die Karten in Ruhe durch und zähl laut mit – die Merkhilfen helfen bei den Zahlen, die sich ähnlich anhören.',
   ],
   zahlen2: [
     'Von 11 bis 19 brauchst du kein einziges neues Zahlwort: Du sagst 열 (10) und hängst die Zahl von 1 bis 9 an. 열 + 하나 = 열하나 (11).',
     'Nur die 20 ist neu: 스물.',
     'Vor einem Zählwort werden einige Zahlen kürzer: 하나 → 한, 둘 → 두, 셋 → 세, 넷 → 네, 스물 → 스무. Darum heißt elf Uhr 열한 시 und zwanzig Jahre alt 스무 살.',
+  ],
+  zahlen3: [
+    'Jeder Zehner hat ein eigenes Wort, von 서른 (30) bis 아흔 (90). 열 und 스물 kennst du schon.',
+    'Ab 60 helfen dir die Einer: 여섯 → 예순, 일곱 → 일흔, 여덟 → 여든, 아홉 → 아흔. Nur 서른, 마흔 und 쉰 musst du dir einzeln merken.',
+    'Die 100 heißt 백. Dieses Wort gilt für beide koreanischen Zahlensysteme.',
+  ],
+  zahlen4: [
+    'Jetzt setzt du zusammen: erst der Zehner, dann der Einer. 서른 (30) + 셋 (3) = 서른셋 (33). Anders als im Deutschen also „dreißig-drei“.',
+    'Hier übst du 15 Beispiele. Mit demselben Bauplan kannst du danach jede Zahl von 21 bis 99 sagen.',
+    'So nennst du auch dein Alter: 서른세 살 heißt 33 Jahre alt. Vor 살 werden 하나, 둘, 셋, 넷 wieder zu 한, 두, 세, 네.',
+  ],
+  sino1: [
+    'Das ist das zweite Zahlensystem. Es kommt aus dem Chinesischen, darum heißt es sinokoreanisch – auf den Karten steht kurz „sino“.',
+    'Du brauchst es für Geld, Datum, Minuten und Telefonnummern: 삼월 오일 ist der 5. März, 십 분 sind zehn Minuten.',
+    'Für Alter, Stunden und Dinge bleibst du bei 하나, 둘, 셋. Bei der Uhrzeit triffst du beide: 세 시 십 분 heißt 3:10 Uhr.',
+  ],
+  sino2: [
+    'Hier reicht Rechnen: 이 (2) + 십 (10) = 이십 (20), dazu 오 (5) = 이십오 (25). Neue Wörter brauchst du bis 99 keine.',
+    'Neu ist nur 백 (100). Preise gehen danach mit 천 (1.000) und 만 (10.000) weiter: 오천 원 sind 5.000 Won.',
+    'Achte auf den Klang: Vor einem Vokal rutscht das ㅂ von 십 zur nächsten Silbe (십일 → „si-bil“), und 십육 spricht man „sim-nyuk“.',
   ],
   antippen: ['Du kennst diese Wörter vom Lesen. Jetzt schreibst du sie selbst – geh sie vorher noch einmal durch und achte darauf, welche Silben dazugehören.'],
   cafe: [

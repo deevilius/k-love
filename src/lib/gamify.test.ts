@@ -9,13 +9,14 @@ import {
   gameOf,
   ghost,
   questsFor,
+  seasonQuest,
   rerollQuest,
   streakInfo,
   weekId,
   xpFor,
 } from './gamify'
-import { emptyProgress, finishPractice, type HangulProgress } from './hangul'
-import { SEASON_DAYS, SEASON_EPOCH, TIERS, XP_PER_TIER, expectedTier, isBehind, rewardFor, seasonAt, tierOf } from './seasons'
+import { LESSONS, emptyProgress, finishPractice, lessonCards, type HangulProgress } from './hangul'
+import { SEASON_DAYS, SEASON_EPOCH, SEASON_THEMES, TIERS, XP_PER_TIER, expectedTier, isBehind, rewardFor, seasonAt, tierOf } from './seasons'
 import { addDays } from './srs'
 import { CORE_STORIES, STORIES, XMAS_STORIES } from './koreanStories'
 
@@ -156,6 +157,17 @@ describe('Seasonpass', () => {
     // Die Heiligabend-Geschichte gehört zum Weihnachtsspecial und zählt nicht für „Alle Geschichten gelesen“
     expect(XMAS_STORIES.map((x) => x.id)).toEqual(['heiligabend'])
     expect(CORE_STORIES.some((x) => x.special)).toBe(false)
+  })
+
+  it('Season-Aufgabe: alle Stufen gibt es, die laufende und die nächste Season haben genug Stoff', () => {
+    for (const t of SEASON_THEMES) for (const id of t.focus) expect(LESSONS.some((l) => l.id === id), id).toBe(true)
+    for (const n of [1, 2]) {
+      const cards = SEASON_THEMES[n].focus.flatMap((id) => lessonCards(LESSONS.find((l) => l.id === id)!).map((c) => c.ko))
+      expect(new Set(cards).size, SEASON_THEMES[n].title).toBeGreaterThanOrEqual(55)
+    }
+    // Wenige Stufen werden genannt, viele über die Markierung beschrieben
+    expect(seasonQuest(SEASON_EPOCH).text).toContain('Café & Alltag')
+    expect(seasonQuest('2026-12-23').text).toContain('❄️ Season')
   })
 
   it('XP füllen den Pass, Belohnungen lassen sich abholen', () => {

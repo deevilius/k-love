@@ -127,6 +127,78 @@ export const NUMBER_WORDS_2: Word[] = [
   { ko: '스물', rom: 'seumul', de: 'zwanzig (20)', hint: 'Ein ganz neues Wort – 열 kommt darin nicht mehr vor.' },
 ]
 
+/** Koreanische Zehner: 열 und 스물 zur Wiederholung, dann die neuen bis 백 */
+export const TENS_WORDS: Word[] = [
+  ...NUMBER_WORDS.filter((w) => w.ko === '열'),
+  ...NUMBER_WORDS_2.filter((w) => w.ko === '스물'),
+  { ko: '서른', rom: 'seoreun', de: 'dreißig (30)', hint: 'Ein eigenes Wort, ohne 셋 (3) darin. 서른 und 마흔 (40) enden beide auf „-eun“.' },
+  { ko: '마흔', rom: 'maheun', de: 'vierzig (40)', hint: '„Ma-heun“ – reimt sich auf 일흔 (70) und 아흔 (90).' },
+  { ko: '쉰', rom: 'swin', de: 'fünfzig (50)', hint: 'Der einzige Zehner nach der 10 mit nur einer Silbe – kurz wie „Swing“ ohne g.' },
+  { ko: '예순', rom: 'yesun', de: 'sechzig (60)', hint: 'Fängt ähnlich an wie 여섯 (6): „ye-sun“.' },
+  { ko: '일흔', rom: 'ilheun', de: 'siebzig (70)', hint: 'Fängt an wie 일곱 (7): 일곱 → 일흔.' },
+  { ko: '여든', rom: 'yeodeun', de: 'achtzig (80)', hint: 'Fängt an wie 여덟 (8): 여덟 → 여든.' },
+  { ko: '아흔', rom: 'aheun', de: 'neunzig (90)', hint: 'Fängt an wie 아홉 (9): 아홉 → 아흔.' },
+  { ko: '백', rom: 'baek', de: 'hundert (100)', hint: 'Hier treffen sich beide Zahlensysteme: 백 gilt immer, egal was du zählst.' },
+]
+
+/** Zusammengesetzte Zahlen 21–99: Auswahl, in der jeder Zehner und jeder Einer vorkommt */
+export const NUMBER_WORDS_3: Word[] = [
+  { ko: '스물하나', rom: 'seumulhana', de: 'einundzwanzig (21)', hint: '스물 (20) + 하나 (1) – erst der Zehner, dann der Einer.' },
+  { ko: '스물둘', rom: 'seumuldul', de: 'zweiundzwanzig (22)', hint: '스물 (20) + 둘 (2).' },
+  { ko: '스물다섯', rom: 'seumuldaseot', de: 'fünfundzwanzig (25)', hint: '스물 (20) + 다섯 (5).' },
+  { ko: '스물아홉', rom: 'seumurahop', de: 'neunundzwanzig (29)', hint: '스물 (20) + 아홉 (9). Das ㄹ rutscht zur nächsten Silbe: „seu-mu-ra-hop“.' },
+  { ko: '서른셋', rom: 'seoreunset', de: 'dreiunddreißig (33)', hint: '서른 (30) + 셋 (3).' },
+  { ko: '서른여섯', rom: 'seoreunnyeoseot', de: 'sechsunddreißig (36)', hint: '서른 (30) + 여섯 (6). Dazwischen hörst du ein zweites n: „seo-reun-nyeo-seot“.' },
+  { ko: '마흔넷', rom: 'maheunnet', de: 'vierundvierzig (44)', hint: '마흔 (40) + 넷 (4).' },
+  { ko: '마흔여덟', rom: 'maheunnyeodeol', de: 'achtundvierzig (48)', hint: '마흔 (40) + 여덟 (8). Auch hier kommt ein n dazu: „ma-heun-nyeo-deol“.' },
+  { ko: '쉰하나', rom: 'swinhana', de: 'einundfünfzig (51)', hint: '쉰 (50) + 하나 (1).' },
+  { ko: '쉰다섯', rom: 'swindaseot', de: 'fünfundfünfzig (55)', hint: '쉰 (50) + 다섯 (5).' },
+  { ko: '예순둘', rom: 'yesundul', de: 'zweiundsechzig (62)', hint: '예순 (60) + 둘 (2).' },
+  { ko: '예순일곱', rom: 'yesunnilgop', de: 'siebenundsechzig (67)', hint: '예순 (60) + 일곱 (7). Dazwischen hörst du ein zweites n: „ye-sun-nil-gop“.' },
+  { ko: '일흔셋', rom: 'ilheunset', de: 'dreiundsiebzig (73)', hint: '일흔 (70) + 셋 (3).' },
+  { ko: '여든여덟', rom: 'yeodeunnyeodeol', de: 'achtundachtzig (88)', hint: '여든 (80) + 여덟 (8) – beide fangen mit „yeo“ an.' },
+  { ko: '아흔아홉', rom: 'aheunahop', de: 'neunundneunzig (99)', hint: '아흔 (90) + 아홉 (9) – danach kommt 백 (100).' },
+]
+
+/**
+ * Sinokoreanische Zahlen (Geld, Datum, Minuten). „sino“ steht in der Übersetzung, damit 하나 und 일
+ * in Spielen und Erklärungen unterscheidbar bleiben.
+ */
+export const SINO_WORDS: Word[] = [
+  { ko: '일', rom: 'il', de: 'eins (1, sino)', hint: 'Steckt in 일월 (Januar), dem „Monat 1“.' },
+  { ko: '이', rom: 'i', de: 'zwei (2, sino)', hint: 'Nur ein langes „i“ – wie zwei gleiche Striche nebeneinander.' },
+  { ko: '삼', rom: 'sam', de: 'drei (3, sino)', hint: 'Kennst du aus 삼겹살: das Fleisch mit den drei Schichten.' },
+  { ko: '사', rom: 'sa', de: 'vier (4, sino)', hint: 'Klingt wie das Wort für „Tod“ – darum steht in manchen Aufzügen F statt 4.' },
+  { ko: '오', rom: 'o', de: 'fünf (5, sino)', hint: 'Ein rundes „o“ – fünf Finger formen ein O.' },
+  { ko: '육', rom: 'yuk', de: 'sechs (6, sino)', hint: '„Yuk“. Im Monatsnamen Juni fällt das k weg: 유월.' },
+  { ko: '칠', rom: 'chil', de: 'sieben (7, sino)', hint: '„Chil“ – am siebten Tag wird gechillt.' },
+  { ko: '팔', rom: 'pal', de: 'acht (8, sino)', hint: 'Heißt auch „Arm“ – acht Arme hat der Krake.' },
+  { ko: '구', rom: 'gu', de: 'neun (9, sino)', hint: 'Kurz und weich: „gu“.' },
+  { ko: '십', rom: 'sip', de: 'zehn (10, sino)', hint: '„Sip“ – daraus baust du gleich alle Zahlen bis 99.' },
+]
+
+/** Sinokoreanisch weiterzählen: alle Zehner, dazu Beispiele mit jedem Einer. 백 heißt in beiden Systemen gleich. */
+export const SINO_WORDS_2: Word[] = [
+  { ko: '십일', rom: 'sibil', de: 'elf (11, sino)', hint: '십 (10) + 일 (1). Das ㅂ rutscht hinüber: „si-bil“.' },
+  { ko: '십육', rom: 'simnyuk', de: 'sechzehn (16, sino)', hint: '십 (10) + 육 (6). Gesprochen ganz anders als geschrieben: „sim-nyuk“.' },
+  { ko: '이십', rom: 'isip', de: 'zwanzig (20, sino)', hint: '이 (2) + 십 (10) – zwei Zehner.' },
+  { ko: '이십오', rom: 'isibo', de: 'fünfundzwanzig (25, sino)', hint: '이십 (20) + 오 (5). Das ㅂ rutscht hinüber: „i-si-bo“.' },
+  { ko: '삼십', rom: 'samsip', de: 'dreißig (30, sino)', hint: '삼 (3) + 십 (10) – drei Zehner.' },
+  { ko: '삼십칠', rom: 'samsipchil', de: 'siebenunddreißig (37, sino)', hint: '삼십 (30) + 칠 (7).' },
+  { ko: '사십', rom: 'sasip', de: 'vierzig (40, sino)', hint: '사 (4) + 십 (10).' },
+  { ko: '사십팔', rom: 'sasippal', de: 'achtundvierzig (48, sino)', hint: '사십 (40) + 팔 (8).' },
+  { ko: '오십', rom: 'osip', de: 'fünfzig (50, sino)', hint: '오 (5) + 십 (10).' },
+  { ko: '육십', rom: 'yuksip', de: 'sechzig (60, sino)', hint: '육 (6) + 십 (10).' },
+  { ko: '육십삼', rom: 'yuksipsam', de: 'dreiundsechzig (63, sino)', hint: '육십 (60) + 삼 (3).' },
+  { ko: '칠십', rom: 'chilsip', de: 'siebzig (70, sino)', hint: '칠 (7) + 십 (10).' },
+  { ko: '칠십사', rom: 'chilsipsa', de: 'vierundsiebzig (74, sino)', hint: '칠십 (70) + 사 (4).' },
+  { ko: '팔십', rom: 'palsip', de: 'achtzig (80, sino)', hint: '팔 (8) + 십 (10).' },
+  { ko: '팔십이', rom: 'palsibi', de: 'zweiundachtzig (82, sino)', hint: '팔십 (80) + 이 (2). Das ㅂ rutscht hinüber: „pal-si-bi“.' },
+  { ko: '구십', rom: 'gusip', de: 'neunzig (90, sino)', hint: '구 (9) + 십 (10).' },
+  { ko: '구십구', rom: 'gusipgu', de: 'neunundneunzig (99, sino)', hint: '구십 (90) + 구 (9) – neun, zehn, neun.' },
+  ...TENS_WORDS.filter((w) => w.ko === '백'),
+]
+
 /** Café, Laden und unterwegs – das, was man in Seoul als Erstes braucht */
 export const CAFE_WORDS: Word[] = [
   { ko: '카페', rom: 'kape', de: 'Café' },
