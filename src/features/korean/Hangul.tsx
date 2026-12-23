@@ -9,6 +9,7 @@ import type { Story } from './content/koreanStories'
 import { cardTheme } from './logic/seasons'
 import { setSfx } from './speech/sfx'
 import { setAutoplay, setSpeechVoice } from './speech/speech'
+import { CandyGame } from './components/CandyGame'
 import Done from './components/Done'
 import { BlitzRound, GiftBeltGame, MemoryGame, StoryReader } from './components/Games'
 import Intro from './components/Intro'
@@ -29,6 +30,7 @@ type View =
   | { name: 'blitz' }
   | { name: 'memory' }
   | { name: 'gifts' }
+  | { name: 'candy' }
   | { name: 'story'; story: Story }
   | { name: 'season' }
   | { name: 'scenes' }
@@ -102,6 +104,8 @@ export default function Hangul() {
         return <MemoryGame progress={progress} onBack={overview} onSeason={season} />
       case 'gifts':
         return <GiftBeltGame progress={progress} onBack={overview} onSeason={season} />
+      case 'candy':
+        return <CandyGame progress={progress} onBack={overview} onSeason={season} />
       case 'story':
         return <StoryReader story={view.story} onBack={overview} onSeason={season} />
       case 'season':
@@ -123,6 +127,7 @@ export default function Hangul() {
             onBoss={(group) => start({ kind: 'boss', group })}
             onBlitz={() => setView({ name: 'blitz' })}
             onMemory={() => setView({ name: 'memory' })}
+            onCandy={() => setView({ name: 'candy' })}
             onGifts={() => setView({ name: 'gifts' })}
             onStory={(story) => setView({ name: 'story', story })}
             onScenes={scenes}

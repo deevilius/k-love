@@ -16,6 +16,7 @@ import {
 } from '../logic/progress'
 import { KNOWN_LEVEL, LESSONS, PASS_SCORE, ROUND_SIZE, lessonGroup, CORE_LESSONS, SPECIAL_LESSONS, type Lesson, type LessonGroup } from '../logic/lessons'
 import { LETTERS, letter } from '../logic/letters'
+import { candyStars } from '../logic/candyLevels'
 import { practicedCards, wordOfDay } from '../logic/games'
 import { skillLevels, SKILLS } from '../logic/skills'
 import { TABLE_INITIALS, TABLE_VOWELS, compose, decompose, romanizeSyllable, syllableLevel, syllableSeen } from '../logic/syllables'
@@ -73,6 +74,8 @@ export interface OverviewActions {
   onBoss: (g: LessonGroup) => void
   onBlitz: () => void
   onMemory: () => void
+  /** Bonbon-Regen (Drei gewinnt mit Koreanisch-Fragen) */
+  onCandy: () => void
   /** Weihnachtsspiel „Geschenke-Fließband“ */
   onGifts: () => void
   onStory: (s: Story) => void
@@ -137,7 +140,7 @@ export default function Overview({
         <div className="space-y-6" role="tabpanel" aria-label="Üben & Spiele">
           <section className="grid gap-3 lg:grid-cols-3">
             <WordOfDay day={day} />
-            <Games cards={practicedCards(progress).length} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} />
+            <Games cards={practicedCards(progress).length} blitzBest={g.blitzWeek?.best} onBlitz={on.onBlitz} onMemory={on.onMemory} candyStars={candyStars(g.candy)} onCandy={on.onCandy} />
             <Stories progress={progress} onStory={on.onStory} />
           </section>
           {window.klove?.ki && <ChatCard progress={progress} onOpen={on.onScenes} />}
@@ -819,11 +822,34 @@ function WordOfDay({ day }: { day: string }) {
   )
 }
 
-function Games({ cards, blitzBest, onBlitz, onMemory }: { cards: number; blitzBest?: number; onBlitz: () => void; onMemory: () => void }) {
+function Games({
+  cards,
+  blitzBest,
+  candyStars,
+  onBlitz,
+  onMemory,
+  onCandy,
+}: {
+  cards: number
+  blitzBest?: number
+  candyStars: number
+  onBlitz: () => void
+  onMemory: () => void
+  onCandy: () => void
+}) {
   const ready = cards >= 6
   return (
     <div className="card space-y-3 p-4">
       <h2 className="h-display text-lg font-bold">🎮 Zwischendurch</h2>
+      <button type="button" disabled={!ready} onClick={onCandy} className="flex w-full items-center gap-3 rounded-xl bg-rose-50 p-3 text-left transition enabled:hover:bg-rose-100 disabled:opacity-50 dark:bg-white/5 dark:enabled:hover:bg-white/10">
+        <span className="text-2xl" aria-hidden>
+          🍬
+        </span>
+        <span className="flex-1">
+          <span className="block font-bold">Bonbon-Regen</span>
+          <span className="block text-xs text-stone-500 dark:text-rose-100/60">Drei gleiche Bonbons in eine Reihe, dazu Koreanisch-Fragen{candyStars ? `. Deine Sterne: ${candyStars}` : ''}</span>
+        </span>
+      </button>
       <button type="button" disabled={!ready} onClick={onBlitz} className="flex w-full items-center gap-3 rounded-xl bg-rose-50 p-3 text-left transition enabled:hover:bg-rose-100 disabled:opacity-50 dark:bg-white/5 dark:enabled:hover:bg-white/10">
         <span className="text-2xl" aria-hidden>
           ⚡

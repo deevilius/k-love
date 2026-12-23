@@ -19,6 +19,15 @@ function audio(): AudioContext | undefined {
   return ctx
 }
 
+/** Platzende Bonbons: mit jedem Schritt einer Kaskade ein Stück höher */
+export function playPop(step: number) {
+  const a = enabled ? audio() : undefined
+  if (!a) return
+  const f = 440 * 2 ** (Math.min(step, 8) / 6)
+  tone(a, f, 0, 0.09, 'sine', 0.05)
+  tone(a, f * 1.5, 0.05, 0.1, 'sine', 0.035)
+}
+
 /** Ein Ton: Frequenz, Start (s, relativ), Dauer (s) */
 function tone(a: AudioContext, freq: number, start: number, dur: number, type: OscillatorType = 'sine', volume = 0.07) {
   const t = a.currentTime + start

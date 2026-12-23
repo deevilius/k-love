@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { updateHangul } from '../../../db/repo'
 import { BOSS_LIVES, makeBossRound, makeHangulRound, makeMistakesRound, makeMix, requeue } from '../logic/review'
 import { PASS_SCORE, type Lesson, type LessonGroup } from '../logic/lessons'
-import { PERFECT_BONUS, finishPractice, finishRound, isDue, isOldMistake, recordAnswer, recordMistake, type HangulProgress } from '../logic/progress'
+import { PERFECT_BONUS, finishPractice, finishRound, isDue, isOldMistake, saveAnswer, type HangulProgress } from '../logic/progress'
 import { answerText, fastMs, isListening, isProduction, pointsFor, type Question } from '../logic/questionTypes'
 import { makeRound } from '../logic/rounds'
 import { whyWrong } from '../logic/mistakes'
@@ -116,15 +116,8 @@ export default function Quiz({
     if (!pd) return Promise.resolve()
     const day = today()
     return updateHangul((p) => {
-      let next = p
-      if (pd.itemResults) {
-        next = pd.itemResults.reduce((acc, r) => recordAnswer(acc, r.itemId, r.ok, day), next)
-        for (const r of pd.itemResults) if (!r.ok) next = recordMistake(next, r.itemId, '', day)
-      } else {
-        next = recordAnswer(next, pd.q.itemId, pd.ok, day, pointsFor(pd.q), pd.guessed ? 1 : pd.grade)
-        if (!pd.ok) next = recordMistake(next, pd.q.itemId, pd.given ?? '', day)
-      }
-      return next
+      if (pd.itemResults) return pd.itemResults.reduce((acc, r) => saveAnswer(acc, r, day), p)
+      return saveAnswer(p, { itemId: pd.q.itemId, ok: pd.ok, given: pd.given, points: pointsFor(pd.q), grade: pd.guessed ? 1 : pd.grade }, day)
     })
   }
 

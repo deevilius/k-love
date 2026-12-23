@@ -7,6 +7,7 @@
 import { LESSONS, type LessonGroup } from './lessons'
 import { LETTERS } from './letters'
 import { groupPassed } from './review'
+import { candyStars } from './candyLevels'
 import { hashString, practicedCards } from './games'
 import { isUnlocked, knownLetters, type HangulProgress } from './progress'
 import { sureWords } from './skills'
@@ -35,6 +36,8 @@ export type Metric =
   | 'stories'
   /** Gespräche mit der KI */
   | 'chats'
+  /** Geschaffte Level im Bonbon-Regen */
+  | 'candy'
   | 'bosses'
   | 'days'
   | 'season'
@@ -97,6 +100,8 @@ export interface GameState {
   stories: Record<string, number>
   /** Meiste erreichte Ziele je KI-Szene */
   chats: Record<string, number>
+  /** Sterne je Level im Bonbon-Regen */
+  candy: Record<string, number>
   season?: SeasonState
   /** Vergangene Seasons zum Nachholen */
   archive: Record<string, SeasonState>
@@ -119,6 +124,7 @@ export const emptyGame = (): GameState => ({
   crowns: [],
   stories: {},
   chats: {},
+  candy: {},
   archive: {},
   cosmetics: { stickers: [], titles: [], themes: [], stories: [] },
 })
@@ -253,6 +259,7 @@ export const DAILY_QUESTS: QuestDef[] = [
   { id: 'd-fixed', text: '2 alte Fehler richtig beantworten', emoji: '🩹', metric: 'fixed', target: 2, xp: 40, available: (p) => (p.mistakes?.length ?? 0) >= 2 },
   { id: 'd-blitz', text: 'Spiel eine Blitzrunde', emoji: '⚡', metric: 'blitz', target: 1, xp: 25, available: canPlayGames },
   { id: 'd-memory', text: 'Spiel eine Runde Memory', emoji: '🃏', metric: 'memory', target: 1, xp: 25, available: canPlayGames },
+  { id: 'd-candy', text: 'Schaff ein Level im Bonbon-Regen', emoji: '🍬', metric: 'candy', target: 1, xp: 30, available: canPlayGames },
 ]
 
 export const WEEKLY_QUESTS: QuestDef[] = [
@@ -347,6 +354,7 @@ export function xpFor(a: Activity): number {
     n('stories') * 20 +
     n('chats') * 20 +
     n('memory') * 15 +
+    n('candy') * 15 +
     n('bonus')
   )
 }
@@ -396,6 +404,8 @@ export const BADGES: BadgeDef[] = [
   { id: 'storyAll', emoji: '📜', name: 'Bücherwurm', text: 'Alle Geschichten gelesen', check: ({ g }) => CORE_STORIES.every((s) => g.stories[s.id] !== undefined) },
   { id: 'blitz20', emoji: '🌩️', name: 'Blitzmerker:in', text: '20 Punkte in einer Blitzrunde', check: ({ g }) => stat(g, 'blitzBest') >= 20 },
   { id: 'memory1', emoji: '🃏', name: 'Gutes Gedächtnis', text: 'Eine Runde Memory gespielt', check: ({ g }) => stat(g, 'memory') >= 1 },
+  { id: 'candy1', emoji: '🍬', name: 'Naschkatze', text: 'Ein Level im Bonbon-Regen geschafft', check: ({ g }) => candyStars(g.candy) >= 1 },
+  { id: 'candy30', emoji: '🍭', name: 'Zuckerprofi', text: '30 Sterne im Bonbon-Regen', check: ({ g }) => candyStars(g.candy) >= 30 },
   { id: 'night', emoji: '🦉', name: 'Nachteule', text: 'Nach 22 Uhr geübt', check: ({ g }) => stat(g, 'night') >= 1 },
   { id: 'early', emoji: '🐦', name: 'Frühaufsteher:in', text: 'Vor 7 Uhr geübt', check: ({ g }) => stat(g, 'early') >= 1 },
   { id: 'quests10', emoji: '📋', name: 'Questmeister:in', text: '10 Quests erledigt', check: ({ g }) => stat(g, 'quests') >= 10 },
@@ -453,6 +463,8 @@ export interface ActivityExtra {
   story?: { id: string; score: number }
   /** KI-Gespräch geführt: erreichte Ziele */
   chat?: { id: string; score: number }
+  /** Level im Bonbon-Regen geschafft: Sterne */
+  candy?: { id: string; score: number }
 }
 
 /**
@@ -486,6 +498,7 @@ export function applyActivity(p0: HangulProgress, activity: Activity, day: strin
   if (extra.story) g.stories = { ...g.stories, [extra.story.id]: Math.max(g.stories[extra.story.id] ?? 0, extra.story.score) }
 
   if (extra.chat) g.chats = { ...g.chats, [extra.chat.id]: Math.max(g.chats[extra.chat.id] ?? 0, extra.chat.score) }
+  if (extra.candy) g.candy = { ...g.candy, [extra.candy.id]: Math.max(g.candy[extra.candy.id] ?? 0, extra.candy.score) }
 
   // Quests
   let xp = xpFor(act)

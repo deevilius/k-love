@@ -15,6 +15,12 @@ So schreiben wir Einträge (Release-Notes für Nutzerinnen und Nutzer):
 
 ## Unveröffentlicht
 
+Im neuen Spiel „Bonbon-Regen“ lässt du Bonbons platzen und übst dabei Koreanisch.
+
+### ✨ Neu
+- **Bonbon-Regen** – Tausch Bonbons, bis drei gleiche in einer Reihe liegen, und schaff 30 Level mit bis zu drei Sternen. Zwischendurch kommen Koreanisch-Fragen: Richtige Antworten bringen dir Streifenbonbons, Bomben und Regenbögen. Du findest das Spiel unter „Üben & Spiele“, sobald du ein paar Zeichen oder Wörter geübt hast.
+- **Spielend wiederholen** – Im Bonbon-Regen kommt nur, was du schon geübt hast, und was heute dran ist, zuerst. Jede Antwort zählt für deinen Lernstand, auch wenn du ein Level nicht schaffst. Dazu gibt es eine neue Tagesquest und zwei Abzeichen.
+
 ## 0.21.0 – 2026-12-23
 
 Du baust jetzt eigene koreanische Sätze und unterhältst dich mit einer KI, die direkt auf deinem PC läuft.
